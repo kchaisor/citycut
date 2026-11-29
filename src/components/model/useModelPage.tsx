@@ -2367,7 +2367,15 @@ export function useModelPage({
       const inner = window.innerWidth - 28;
       const compass = center.querySelector(".studio-compass");
       const compassSpan = compass instanceof HTMLElement ? compass.offsetWidth + 8 : 0;
-      const bundle = center.offsetWidth + 2 * (Math.max(left.offsetWidth, right.offsetWidth) + compassSpan) + barGap * 2;
+      const chip = left.querySelector(".place-chip");
+      let chipSlack = 0;
+      if (chip instanceof HTMLElement) {
+        const cap = Number.parseFloat(getComputedStyle(chip).maxWidth);
+        const natural = Number.isFinite(cap) ? Math.min(chip.scrollWidth, cap) : chip.scrollWidth;
+        chipSlack = Math.max(0, natural - chip.clientWidth);
+      }
+      const leftWidth = left.offsetWidth + chipSlack;
+      const bundle = center.offsetWidth + 2 * (Math.max(leftWidth, right.offsetWidth) + compassSpan) + barGap * 2;
       setTopbarLayout(bundle <= inner + 0.5 ? "centered" : "flow");
     };
     measure();
