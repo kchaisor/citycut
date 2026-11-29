@@ -5629,3 +5629,14 @@ body,
 .arrow-list li.is-on .arrow-list-select { font-weight: 600; }
 .arrow-list button { background: transparent; border: 0; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 0; }
 .arrow-swatch { display: block; }
+
+@media (min-width: 1360px) and (max-width: 1439px) {
+  .model .top-bar-center .mode-btn,
+  .model .top-bar-center .tabs .mode-btn {
+    padding: 0 7px !important;
+  }
+
+  .model .top-bar-center .proj-btn {
+    padding: 0 5.5px !important;
+  }
+}

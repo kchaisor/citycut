@@ -410,7 +410,9 @@ describe("model top bar group layout", () => {
               const bar = document.querySelector(".model .bottom-bar.env-console");
               const compass = document.querySelector(".model .studio-compass");
               if (!bar || !compass) return -1;
-              return compass.getBoundingClientRect().left - bar.getBoundingClientRect().right;
+              const a = bar.getBoundingClientRect();
+              const c = compass.getBoundingClientRect();
+              return Math.max(c.left - a.right, a.left - c.right, c.top - a.bottom, a.top - c.bottom);
             });
             expect(gap).toBeGreaterThanOrEqual(16);
             await page.keyboard.press("Escape").catch(() => {});
