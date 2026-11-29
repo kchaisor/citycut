@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defaultExplodedAxoSettings } from "./explodedAxo";
 import { explodedAxoAi, sitePlanAi8 } from "./aiPlan";
 import { model } from "./aiExport.test";
 import { DEFAULT_LINE_STYLES } from "./drawingStyle";
 import { cityModelTo3dm, loadRhino } from "./rhinoExport";
 import type { CityModel, TreeFeat } from "../types";
+
+vi.mock("./explodedAxoOverlays", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./explodedAxoOverlays")>()),
+  loadExplodedAxoOverlayBundle: async () => ({}),
+}));
 
 function normalizeAiBytes(bytes: Uint8Array): string {
   return new TextDecoder("latin1")

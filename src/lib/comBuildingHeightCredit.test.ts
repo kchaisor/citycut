@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PDFArray, PDFContentStream, PDFDocument, PDFRawStream, PDFStream, decodePDFRawStream } from "pdf-lib";
 import { figureGroundAi8, sitePlanAi8, sitePlanPdf } from "./aiPlan";
 import {
@@ -14,6 +14,11 @@ import { shotFromCamera } from "./cameraShot";
 import type { CityModel } from "../types";
 import { explodedAxoAi } from "./aiPlan";
 import { COM_TREES_CREDIT } from "./comTreesCredit";
+
+vi.mock("./explodedAxoOverlays", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./explodedAxoOverlays")>()),
+  loadExplodedAxoOverlayBundle: async () => ({}),
+}));
 
 const TREES_RE = /Trees: Trees, with species and dimensions \\?\(Urban Forest\\?\) .*City of Melbourne, CC BY 4\.0/;
 
