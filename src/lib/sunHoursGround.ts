@@ -4,7 +4,7 @@ import { cssColorToHex } from "./cssVars";
 export const SUN_HOURS_GROUND_CELL_M = 3;
 export const SUN_HOURS_GROUND_STEP_MINUTES = 15;
 
-const DIRECT_PALETTE_STOPS: { t: number; key: ColourKey }[] = [
+export const DIRECT_PALETTE_STOPS: { t: number; key: ColourKey }[] = [
   { t: 0, key: "--sun-hours-direct-0" },
   { t: 0.12, key: "--sun-hours-direct-15" },
   { t: 0.28, key: "--sun-hours-direct-30" },

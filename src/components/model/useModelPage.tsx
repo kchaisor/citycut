@@ -146,6 +146,7 @@ import type { CameraMemoryRef, CameraRestoreRequest } from "../../lib/cameraMemo
 import type { NamedViewSnapshot } from "../../lib/namedViews";
 import type { WindSheetSource } from "../../lib/windSheet";
 import { useNamedViews } from "./useNamedViews";
+import { useSolarSheetExport, type SunHoursSheetState } from "./useSolarSheetExport";
 import { useDiagramArrows } from "./useDiagramArrows";
 import { explodeSettledOnCanvas, waitForExplodeSettled, waitForStudies, type StudyReadySignals } from "../../lib/studyReady";import { ExportBusy } from "../../lib/exportTiles";
 
@@ -2093,6 +2094,34 @@ export function useModelPage({
     };
   });
 
+  const solarRef = useRef(solar);
+  const sunHoursSheetState = useRef<SunHoursSheetState>({
+    hasResult: false,
+    pending: false,
+    pendingSurfaces: false,
+    study: sunHoursGround.study,
+    scaleMaxHours: 0,
+    resolution: null,
+  });
+  useEffect(() => {
+    solarRef.current = solar;
+    sunHoursSheetState.current = {
+      hasResult: sunHoursGround.grid != null,
+      pending: sunHoursGround.pending,
+      pendingSurfaces: sunHoursGround.pendingSurfaces,
+      study: sunHoursGround.study,
+      scaleMaxHours: sunHoursGround.scaleMaxHours || sunHoursGround.grid?.maxSunHours || 0,
+      resolution: sunHoursGround.resolution,
+    };
+  });
+  const solarSheets = useSolarSheetExport({
+    model,
+    getSolar: () => solarRef.current,
+    setSolar,
+    getSunHours: () => sunHoursSheetState.current,
+    getExporter: () => exportRef.current,
+  });
+
   const namedViews = useNamedViews({
     model,
     getSnapshot: namedViewSnapshot,
@@ -2408,6 +2437,7 @@ export function useModelPage({
     cameraMemory,
     cameraRestore,
     namedViews,
+    solarSheets,
     onCameraRestored,
     introPlayed,
     colourByUse,
