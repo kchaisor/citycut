@@ -18,7 +18,7 @@ Screens this touches:
     - **Legend:** the Direct Sun Hours scale.
     - **Notes:** the source.
   - **Wind sheet:** exactly as today, but for each season in turn.
-- **Views panel:** keeps saving and restoring camera views. Its own PNG export stays for now (see Open questions).
+- **Views panel:** keeps saving and restoring camera views. Its own PNG export stays.
 
 Sketch or screenshot:
 
@@ -45,12 +45,12 @@ Observable checks (tick these on the real desktop view, not implementation detai
 - [ ] The solar and wind sheets share one layout: same margins, type sizes, north arrow and scale bar.
 - [ ] typecheck, test, build and verify:ui pass, with desktop screenshots of one solar and one wind sheet.
 
-## Open questions for Kelvin
+## Decisions (Kelvin, 30 Nov 2026)
 
-1. **Wind variations:** 5 seasons, all day? Or seasons × Morning / Afternoon (15 sheets)? Or the 3 design winds (NE, S, W)?
-2. **Wind map:** export only the map on screen (Wind speed or Comfort), or both for every season? Comfort is slow to compute.
-3. **Solar view:** export the view on screen (3D or Plan) for each date? Or always Plan for the sun hours map plus one 3D view?
-4. **Views panel:** keep its PNG export, or remove it now that the cards export?
+1. **Wind variations:** 5 seasons, all day.
+2. **Wind map:** only the map on screen (Wind speed or Comfort).
+3. **Solar view:** the view on screen (3D or Plan) for each date.
+4. **Views panel:** keeps its PNG export.
 
 ## Out of scope
 
