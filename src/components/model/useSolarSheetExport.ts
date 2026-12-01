@@ -4,7 +4,7 @@ import { HQ_DEFAULT_SCALE as HQ_EXPORT_SCALE } from "../../lib/captureViewportPn
 import { downloadBytes } from "../../lib/download";
 import { SUN_STUDY_DATES } from "../../lib/solar";
 import { composeSolarSheet, solarSheetFilename, solarSheetInput, solarSheetsZipName, type SolarSheetDate } from "../../lib/solarSheet";
-import { STUDY_READY_CAP_MS, STUDY_READY_POLL_MS } from "../../lib/studyReady";
+import { STUDY_READY_POLL_MS } from "../../lib/studyReady";
 import type { SunHoursResolution } from "../../lib/sunHoursQuality";
 import { DEFAULT_SUN_HOURS_WINDOW, type SunHoursStudy, type SunHoursWindow } from "../../lib/sunHoursWindow";
 import type { ViewPngOptions } from "../../lib/viewPngOptions";
@@ -33,6 +33,7 @@ type Args = {
 };
 
 const STABLE_POLLS = 2;
+export const SHEET_READY_CAP_MS = 300_000;
 const RENDER_SETTLE_FRAMES = 4;
 
 function nextFrame(): Promise<void> {
@@ -60,7 +61,7 @@ function waitForSunHours(read: () => SunHoursSheetState, date: SolarSheetDate, w
     const poll = () => {
       stable = sunHoursReadyFor(read(), date, window) ? stable + 1 : 0;
       if (stable >= STABLE_POLLS) return resolve(true);
-      if (Date.now() - started >= STUDY_READY_CAP_MS) return resolve(false);
+      if (Date.now() - started >= SHEET_READY_CAP_MS) return resolve(false);
       setTimeout(poll, STUDY_READY_POLL_MS);
     };
     poll();
