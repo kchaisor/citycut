@@ -119,6 +119,7 @@ export function AnalysisHudHarness({
     siteWind: null,
     solar,
     solarSheets: { progress: null, warning: null, exportSheets: async () => undefined, cancel: () => undefined },
+    windSheets: { progress: null, warning: null, exportSheets: async () => undefined, cancel: () => undefined },
     sunDome: { range, chosenM: sunDomeSizeM, radiusM: resolveSunDomeRadiusM(range, sunDomeSizeM) },
     sunHoursGround: sunHoursReady
       ? {

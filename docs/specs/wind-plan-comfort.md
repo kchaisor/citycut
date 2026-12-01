@@ -159,3 +159,10 @@ These replace earlier layout and card details where they differ. The 8:42 AM str
 ## Estimated runs
 
 - 3 Claude Code runs (build, fix, polish), about 1 to 1.5 hours, then one screenshot to Kelvin.
+
+## A3 sheets (Kelvin's OK, 30 Nov 2026)
+
+- In Plan with Wind Rose on, the foot of the Wind Rose card has an "A3 sheets" section with High quality, Transparent and "Export 5 sheets".
+- It keeps the camera and the map on screen (Wind speed or Comfort) and steps through Annual, Summer, Autumn, Winter and Spring, all day, with no design wind.
+- For each season it waits for the wind map to finish, then composes the A3 wind sheet. The sheets download as one zip, `CityCut_<site>_Wind_Sheets.zip`, and the season, time of day and design wind are put back afterwards.
+- A season with no records at the station, or one whose map does not finish within 5 minutes, is skipped and named under the button.

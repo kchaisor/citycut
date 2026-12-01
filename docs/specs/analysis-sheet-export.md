@@ -9,7 +9,7 @@ The Solar Study card and the Wind Rose card on the right each get an **Export** 
 Screens this touches:
 
 - **Solar Study card (right):** an "A3 sheets" section at the foot of the card, in 3D only, with High quality, Transparent and "Export 3 sheets". While it runs the section shows "2 of 3" and a Cancel button. (Built as a section rather than a pop-up menu, so the options stay visible.)
-- **Wind Rose card (right):** the same button and menu, with "Export 5 sheets".
+- **Wind Rose card (right):** an "A3 sheets" section at the foot of the card, shown in Plan with Wind Rose on, with High quality, Transparent and "Export 5 sheets".
 - **A3 sheet:** the existing A3 wind sheet layout (map left; right column with site name, title, key figures, legend, north arrow, scale bar and source notes) becomes a shared template:
   - **Solar sheet:**
     - **Map:** the view as it is on screen, with sun hours on.
@@ -39,7 +39,7 @@ Sketch or screenshot:
 Observable checks (tick these on the real desktop view, not implementation details):
 
 - [x] With Solar Study and Sun hours on, Export on the Solar Study card downloads a zip of 3 A3 PNGs: winter solstice, equinox and summer solstice. Each sheet has its own sun hours colours, title and legend, and the screen is unchanged afterwards.
-- [ ] With Wind Rose on in Plan, Export on the Wind Rose card downloads 5 A3 PNGs, one per season, each matching that season on screen.
+- [x] With Wind Rose on in Plan, Export on the Wind Rose card downloads 5 A3 PNGs, one per season, each matching that season on screen.
 - [ ] High quality gives 4961 × 3508 px sheets, and Transparent background gives sheets with no page fill. Each works on its own.
 - [ ] Cancelling stops after the current sheet and puts the screen back.
 - [x] The solar and wind sheets share one layout: same margins, type sizes, north arrow and scale bar.
