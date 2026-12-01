@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright";
+import { createModel } from "./waitForModel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -383,8 +384,7 @@ describe("model top bar group layout", () => {
         });
         await page.goto(`${baseUrl}?${q.toString()}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
         await page.waitForSelector("button.create-fab", { timeout: 60_000 });
-        await page.locator("button.create-fab").click({ timeout: 30_000 });
-        await page.waitForSelector(".model", { timeout: 360_000 });
+        await createModel(page);
         await page.waitForFunction(
           () => {
             const left = document.querySelector(".model .top-bar-left");

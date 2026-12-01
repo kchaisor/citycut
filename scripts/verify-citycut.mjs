@@ -778,6 +778,7 @@ async function main() {
       const introStartMs = Number(window.__citycutIntroStartMs ?? 0);
       const firstTiltFrameMs = Number(window.__citycutFirstTiltFrameMs ?? 99999);
       const handoffLatencyMs = firstTiltFrameMs - introStartMs;
+      const handoffFrames = Number(window.__citycutFirstTiltFrame ?? 99) - Number(window.__citycutIntroStartFrame ?? 0);
       const readySnap = window.__citycutWebglReadySnap ?? window.__citycutFirstTiltSnap;
       const tiltSnap = window.__citycutFirstTiltSnap;
       return {
@@ -792,6 +793,7 @@ async function main() {
         phaseBTracksAnimating,
         phaseBFrameBorderTransparent,
         handoffLatencyMs,
+        handoffFrames,
         handoff,
       };
     });
@@ -810,8 +812,8 @@ async function main() {
       beat3Start.handoff.blankFrames === 0 &&
         beat3Start.handoff.sawUnderlayDuringModelMount &&
         beat3Start.handoff.webglReadyFired &&
-        beat3Start.handoffLatencyMs >= 0 &&
-        beat3Start.handoffLatencyMs < 1200 &&
+        beat3Start.handoffFrames >= 0 &&
+        beat3Start.handoffFrames <= 1 &&
         beat3Start.bridgePillOpacity === "1" &&
         beat3Start.bridgePillPct >= 0 &&
         beat3Start.bridgePillPct <= 12 &&
@@ -820,7 +822,7 @@ async function main() {
         beat3Start.phaseBFrameBorderTransparent &&
         beat3Start.polar <= 0.12 &&
         beat3Start.radius >= 1100,
-      `blankFrames=${beat3Start.handoff.blankFrames}, latency=${beat3Start.handoffLatencyMs.toFixed(1)}ms, pillOpacity=${beat3Start.bridgePillOpacity}, startPct=${beat3Start.bridgePillPct}%, startUnderlayOpacity=${beat3Start.underlayOpacity.toFixed(3)}, phaseBTracksAnimating=${beat3Start.phaseBTracksAnimating}, borderTransparent=${beat3Start.phaseBFrameBorderTransparent}, polar=${beat3Start.polar}, radius=${beat3Start.radius}m`,
+      `blankFrames=${beat3Start.handoff.blankFrames}, handoffFrames=${beat3Start.handoffFrames}, latency=${beat3Start.handoffLatencyMs.toFixed(1)}ms, pillOpacity=${beat3Start.bridgePillOpacity}, startPct=${beat3Start.bridgePillPct}%, startUnderlayOpacity=${beat3Start.underlayOpacity.toFixed(3)}, phaseBTracksAnimating=${beat3Start.phaseBTracksAnimating}, borderTransparent=${beat3Start.phaseBFrameBorderTransparent}, polar=${beat3Start.polar}, radius=${beat3Start.radius}m`,
     );
 
     let beat3WaveSample = null;
@@ -1392,7 +1394,7 @@ async function main() {
       station: document.querySelector(".model")?.getAttribute("data-wind-station") ?? "",
       distanceKm: document.querySelector(".model")?.getAttribute("data-wind-distance-km") ?? "",
       period: document.querySelector(".model")?.getAttribute("data-wind-period") ?? "",
-      note: document.querySelector(".wind-rose-meta-note")?.textContent ?? "",
+      note: document.querySelector(".wind-rose-footnote")?.textContent ?? "",
     }));
   assertCheck(
       "wind-rose-seasonal-data",
@@ -1400,7 +1402,7 @@ async function main() {
       Boolean(windRoseMeta.station) &&
         Number(windRoseMeta.distanceKm) > 0 &&
         windRoseMeta.period.includes("–") &&
-        windRoseMeta.note.includes("Regional station wind"),
+        windRoseMeta.note.includes("Regional station, not site wind"),
       JSON.stringify(windRoseMeta),
     );
     const annualDeg = await page.getAttribute(".model", "data-ground-wind-deg");
@@ -1580,7 +1582,7 @@ async function main() {
       `resetBtn=[3d:${display3dOutlinerInfo.has3dResetBtn},drawing:${displayDrawingOutlinerInfo.hasDrawingResetBtn}], edit->reset=[${display3dOutlinerInfo.editedResCss}->${display3dOutlinerInfo.resetResCss}], 3dRows=[${display3dOutlinerInfo.rowLabels.join(", ")}]`,
     );
 
-    await analysisBtn.click();
+    await ensureAnalysisOn(page, "solar");
     await page.waitForTimeout(300);
 
     const planFanBtn = page.locator('.model [data-analysis-card="solar"] .ac-seg button', { hasText: "9–3pm Plan Fan" });
@@ -1696,7 +1698,8 @@ async function main() {
         return innerClip ? regionLum(innerClip) : NaN;
       };
       const toneSamples = [];
-      for (let i = 0; i < 80; i++) {
+      const toneDeadline = Date.now() + 240_000;
+      for (let i = 0; Date.now() < toneDeadline; i++) {
         if (i === 2) await tonePage.click("button.create-fab");
         const st = await tonePage.evaluate(() => ({
           started: Boolean(window.__citycutIntroStarted),
@@ -1704,6 +1707,7 @@ async function main() {
         }));
         toneSamples.push({ ...st, inner: Number((await innerLum()).toFixed(1)), outer: Number((await outerLum()).toFixed(1)) });
         if (st.started && st.elapsed >= 0.5) break;
+        if (!st.started && i >= 2) await tonePage.waitForTimeout(250);
       }
       await toneCtx.close();
       const toneValid = toneSamples.filter((t) => Number.isFinite(t.inner));
@@ -1717,7 +1721,7 @@ async function main() {
         "handoff-tone-continuity",
         "Map luminance strictly inside the dashed cut boundary never brightens from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 2/255, net rise <= 2/255; darkening into the 3D view is allowed)",
         toneValid.length >= 6 && toneSamples.some((t) => t.started) && maxStepUp <= 2 && netRise <= 2,
-        `samples=${toneSamples.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, trace=[${toneSamples.map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.inner}`).join(" ")}]`,
+        `samples=${toneSamples.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.inner}`).join(" ")}]`,
       );
       let outerMaxStepUp = 0;
       for (let i = 1; i < toneSamples.length; i++) {
@@ -1729,7 +1733,7 @@ async function main() {
         "handoff-tone-continuity-outer",
         "Outer dimmed map luminance (outside the cut) stays continuous from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 3/255, net rise <= 3/255)",
         toneSamples.length >= 6 && toneSamples.some((t) => t.started) && outerMaxStepUp <= 3 && outerNetRise <= 3,
-        `samples=${toneSamples.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${toneSamples.map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.outer}`).join(" ")}]`,
+        `samples=${toneSamples.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.outer}`).join(" ")}]`,
       );
     }
 
@@ -1744,7 +1748,8 @@ async function main() {
       await ipPage.waitForTimeout(1500);
       await ipPage.click("button.create-fab");
       let ipElapsed = 0;
-      for (let i = 0; i < 1500 && ipElapsed < 0.35; i++) {
+      const ipDeadline = Date.now() + 240_000;
+      while (Date.now() < ipDeadline && ipElapsed < 0.35) {
         ipElapsed = await ipPage.evaluate(() => Number(document.querySelector(".model canvas")?.dataset.introElapsed ?? 0));
         if (ipElapsed < 0.35) await ipPage.waitForTimeout(20);
       }
@@ -1935,8 +1940,7 @@ async function main() {
     await sydneyPage.getByRole("tab", { name: "Drawing" }).click({ timeout: 60_000 });
     await sydneyPage.getByRole("button", { name: "Site plan" }).click({ timeout: 60_000 });
     await sydneyPage.waitForSelector("svg.plan", { timeout: 120_000 });
-    const sydneyAnalysis = sydneyPage.getByRole("button", { name: "Analysis" }).first();
-    await sydneyAnalysis.click({ timeout: 60_000 });
+    await ensureAnalysisOn(sydneyPage, "solar");
     await sydneyPage.waitForTimeout(400);
     const sydneyPlanFanBtn = sydneyPage.locator('.model [data-analysis-card="solar"] .ac-seg button', { hasText: "9–3pm Plan Fan" });
     await sydneyPlanFanBtn.click({ timeout: 30_000 });

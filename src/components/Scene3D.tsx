@@ -1338,6 +1338,7 @@ function City({
             window.__citycutIntroReadyToFire = true;
             window.__citycutIntroStarted = true;
             window.__citycutIntroStartMs = performance.now();
+            window.__citycutIntroStartFrame = state.gl.info.render.frame;
             window.__citycutLoadProgress = 0;
             window.__citycutProgressSamples = [0];
             if (typeof document !== "undefined") {
@@ -1367,6 +1368,7 @@ function City({
       intro.elapsedSec = 0.02;
       if (typeof window !== "undefined" && window.__citycutFirstTiltFrameMs === undefined) {
         window.__citycutFirstTiltFrameMs = performance.now();
+        window.__citycutFirstTiltFrame = state.gl.info.render.frame;
       }
     } else if (introPaused) {
       (intro as { wasPaused?: boolean }).wasPaused = true;

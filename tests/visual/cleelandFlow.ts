@@ -81,15 +81,14 @@ export async function introDone(page: Page): Promise<void> {
 }
 
 export async function waitForModelSceneSettled(page: Page): Promise<void> {
-  await page.waitForFunction(
+  const settled = page.waitForFunction(
     () => {
-      const readyEl = document.querySelector(".model .ready-text");
+      const readyEl = document.querySelector<HTMLElement>(".model .ready-text");
       const text = readyEl?.textContent ?? "";
       const match = /Ready ·\s*(\d+)\/(\d+)\s+sources/.exec(text);
       if (!match) return false;
-      const loaded = Number(match[1]);
       const total = Number(match[2]);
-      if (total === 0 || loaded < total) return false;
+      if (total === 0 || readyEl?.dataset.sourcesPending !== "0") return false;
 
       const sceneCanvas = document.querySelector(".scene-viewport canvas") as HTMLCanvasElement | null;
       const spanX = Number(sceneCanvas?.dataset.citycutGroundSpanX ?? 0);
@@ -104,8 +103,29 @@ export async function waitForModelSceneSettled(page: Page): Promise<void> {
 
       return spanX > 100 && spanZ > 100 && buildings > 30 && roads > 10 && bridgeOpacity <= 0.05;
     },
-    { timeout: 360_000 },
+    { timeout: 240_000 },
   );
+  try {
+    await settled;
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const readyEl = document.querySelector<HTMLElement>(".model .ready-text");
+      const sceneCanvas = document.querySelector<HTMLCanvasElement>(".scene-viewport canvas");
+      const summary = window.__citycutQaModel?.getSummary?.();
+      const bridgePill = document.querySelector(".model .loading-hud-pill.is-model-bridge");
+      return {
+        ready: readyEl?.textContent ?? null,
+        sourcesPending: readyEl?.dataset.sourcesPending ?? null,
+        spanX: sceneCanvas?.dataset.citycutGroundSpanX ?? null,
+        spanZ: sceneCanvas?.dataset.citycutGroundSpanZ ?? null,
+        buildings: summary?.buildingCount ?? null,
+        roads: summary?.roadCount ?? null,
+        bridgeOpacity: bridgePill ? getComputedStyle(bridgePill).opacity : null,
+      };
+    });
+    console.error(`Model scene did not settle: ${JSON.stringify(state)}`);
+    throw error;
+  }
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {

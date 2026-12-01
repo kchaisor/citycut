@@ -365,9 +365,13 @@ export function nswDataSourceRows(model: CityModel): DataSourceRow[] {
   return rows;
 }
 
-export function countLoaded(rows: readonly DataSourceRow[]): { loaded: number; total: number } {
+export function countLoaded(rows: readonly DataSourceRow[]): { loaded: number; total: number; pending: number } {
   const counted = rows.filter((row) => row.status !== "idle");
-  return { loaded: counted.filter((row) => row.status === "ok").length, total: counted.length };
+  return {
+    loaded: counted.filter((row) => row.status === "ok").length,
+    total: counted.length,
+    pending: counted.filter((row) => row.status === "loading").length,
+  };
 }
 
 export const WIKIDATA_ROW_LABEL = "Wikidata landmarks";

@@ -3,10 +3,13 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { createModel } from "./waitForModel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+const SETTLE_ATTEMPTS = 40;
+const SETTLE_POLL_MS = 100;
 const DANDENONG = {
   lat: -37.98382,
   lon: 145.21555,
@@ -71,7 +74,6 @@ describe("studio compass needle", () => {
   });
 
   async function waitForUserPathReady(page: import("playwright").Page) {
-    await page.waitForSelector(".model", { timeout: 360_000 });
     await page.waitForFunction(
       () => !document.querySelector(".model[data-intro-hold]"),
       undefined,
@@ -104,6 +106,18 @@ describe("studio compass needle", () => {
       const bearing = Number(canvas.getAttribute("data-cam-bearing") ?? "999");
       return { needleDeg, bearing };
     });
+  }
+
+  async function settledNeedle(page: import("playwright").Page) {
+    let last = await readNeedleAndBearing(page);
+    for (let attempt = 0; attempt < SETTLE_ATTEMPTS; attempt += 1) {
+      await page.waitForTimeout(SETTLE_POLL_MS);
+      const next = await readNeedleAndBearing(page);
+      const still = Math.abs(next.bearing - last.bearing) < 0.05;
+      last = next;
+      if (still && Math.abs(next.needleDeg + next.bearing) <= 1) break;
+    }
+    return last;
   }
 
   async function orbitDrag(page: import("playwright").Page) {
@@ -140,14 +154,14 @@ describe("studio compass needle", () => {
         });
         await page.goto(`${baseUrl}?${q.toString()}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
         await page.waitForSelector("button.create-fab", { timeout: 60_000 });
-        await page.locator("button.create-fab").click({ timeout: 30_000 });
+        await createModel(page);
         await waitForUserPathReady(page);
         const persp = page.locator(".model .proj-btn.studio-submode-pill", { hasText: "Perspective" }).first();
         if ((await persp.count()) > 0) await persp.click();
         await page.waitForTimeout(350);
 
         await orbitDrag(page);
-        const afterOrbit = await readNeedleAndBearing(page);
+        const afterOrbit = await settledNeedle(page);
         expect(Math.abs(afterOrbit.needleDeg + afterOrbit.bearing)).toBeLessThanOrEqual(1);
 
         const compass = page.locator(".studio-compass").first();
@@ -159,7 +173,7 @@ describe("studio compass needle", () => {
 
         await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2);
         await page.waitForTimeout(400);
-        const afterClick = await readNeedleAndBearing(page);
+        const afterClick = await settledNeedle(page);
         const northErrAfter = northErrorDeg(afterClick.bearing);
         expect(northErrAfter).toBeGreaterThan(10);
         expect(Math.abs(northErrAfter - northErrBefore)).toBeLessThan(5);
