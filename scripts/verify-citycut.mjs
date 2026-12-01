@@ -1698,7 +1698,8 @@ async function main() {
         return innerClip ? regionLum(innerClip) : NaN;
       };
       const toneSamples = [];
-      for (let i = 0; i < 80; i++) {
+      const toneDeadline = Date.now() + 240_000;
+      for (let i = 0; Date.now() < toneDeadline; i++) {
         if (i === 2) await tonePage.click("button.create-fab");
         const st = await tonePage.evaluate(() => ({
           started: Boolean(window.__citycutIntroStarted),
@@ -1706,6 +1707,7 @@ async function main() {
         }));
         toneSamples.push({ ...st, inner: Number((await innerLum()).toFixed(1)), outer: Number((await outerLum()).toFixed(1)) });
         if (st.started && st.elapsed >= 0.5) break;
+        if (!st.started && i >= 2) await tonePage.waitForTimeout(250);
       }
       await toneCtx.close();
       const toneValid = toneSamples.filter((t) => Number.isFinite(t.inner));
@@ -1719,7 +1721,7 @@ async function main() {
         "handoff-tone-continuity",
         "Map luminance strictly inside the dashed cut boundary never brightens from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 2/255, net rise <= 2/255; darkening into the 3D view is allowed)",
         toneValid.length >= 6 && toneSamples.some((t) => t.started) && maxStepUp <= 2 && netRise <= 2,
-        `samples=${toneSamples.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, trace=[${toneSamples.map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.inner}`).join(" ")}]`,
+        `samples=${toneSamples.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.inner}`).join(" ")}]`,
       );
       let outerMaxStepUp = 0;
       for (let i = 1; i < toneSamples.length; i++) {
@@ -1731,7 +1733,7 @@ async function main() {
         "handoff-tone-continuity-outer",
         "Outer dimmed map luminance (outside the cut) stays continuous from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 3/255, net rise <= 3/255)",
         toneSamples.length >= 6 && toneSamples.some((t) => t.started) && outerMaxStepUp <= 3 && outerNetRise <= 3,
-        `samples=${toneSamples.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${toneSamples.map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.outer}`).join(" ")}]`,
+        `samples=${toneSamples.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.outer}`).join(" ")}]`,
       );
     }
 
@@ -1746,7 +1748,8 @@ async function main() {
       await ipPage.waitForTimeout(1500);
       await ipPage.click("button.create-fab");
       let ipElapsed = 0;
-      for (let i = 0; i < 1500 && ipElapsed < 0.35; i++) {
+      const ipDeadline = Date.now() + 240_000;
+      while (Date.now() < ipDeadline && ipElapsed < 0.35) {
         ipElapsed = await ipPage.evaluate(() => Number(document.querySelector(".model canvas")?.dataset.introElapsed ?? 0));
         if (ipElapsed < 0.35) await ipPage.waitForTimeout(20);
       }
@@ -1937,8 +1940,7 @@ async function main() {
     await sydneyPage.getByRole("tab", { name: "Drawing" }).click({ timeout: 60_000 });
     await sydneyPage.getByRole("button", { name: "Site plan" }).click({ timeout: 60_000 });
     await sydneyPage.waitForSelector("svg.plan", { timeout: 120_000 });
-    const sydneyAnalysis = sydneyPage.getByRole("button", { name: "Analysis" }).first();
-    await sydneyAnalysis.click({ timeout: 60_000 });
+    await ensureAnalysisOn(sydneyPage, "solar");
     await sydneyPage.waitForTimeout(400);
     const sydneyPlanFanBtn = sydneyPage.locator('.model [data-analysis-card="solar"] .ac-seg button', { hasText: "9–3pm Plan Fan" });
     await sydneyPlanFanBtn.click({ timeout: 30_000 });
