@@ -47,11 +47,6 @@ jobs:
           else
             npm run test:visual
           fi
-      - name: Browser layout tests
-        if: ${{ !cancelled() }}
-        run: |
-          node node_modules/playwright/cli.js install chromium
-          npm run test:e2e
       - name: Upload PR screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -75,6 +70,46 @@ jobs:
             test-results/**
             tests/visual/**/*-diff.png
           if-no-files-found: ignore
+
+  browser-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Decide whether the browser layout tests are needed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${EVENT}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "${BASE}...HEAD")"
+          printf '%s\n' "${changed}"
+          if printf '%s\n' "${changed}" | grep -qE '^(src/.*\.(tsx|css)$|src/e2e/|index\.html$|package(-lock)?\.json$|vite\.config|vitest\.e2e\.config|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No UI files changed, so the browser layout tests are skipped."
+          fi
+      - name: Setup Node
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: npm ci
+      - name: Browser layout tests
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run test:e2e
 
   pr-screenshots:
     needs: verify
