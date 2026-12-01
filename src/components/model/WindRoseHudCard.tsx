@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { WindRosePanel } from "../WindRosePanel";
 import { WindStreaksSlider } from "../WindStreaksSlider";
 import { PrevailingStreamsLegend } from "../PrevailingStreamsLegend";
@@ -33,8 +34,12 @@ export function WindRoseHudCard({ vm }: { vm: ModelPageViewModel }) {
     windPlan,
     windSettings,
     windStreams,
+    windSheets,
     windStreaksOn,
   } = vm;
+  const [sheetHighQuality, setSheetHighQuality] = useState(false);
+  const [sheetTransparent, setSheetTransparent] = useState(false);
+  const sheetProgress = windSheets.progress;
   const planWind = windPlan.active;
   const inPlan = tab === "3d" && view.projection === "plan";
   const flowing = tab === "3d" && windSettings.enabled;
@@ -204,6 +209,53 @@ export function WindRoseHudCard({ vm }: { vm: ModelPageViewModel }) {
           ) : null}
         </div>
       )}
+
+      {planWind && siteWind ? (
+        <div className="ac-section" role="group" aria-label="Export wind sheets" data-wind-sheet-export>
+          <div className="ac-slider-head">
+            <span className="ac-kicker">A3 sheets</span>
+            <output className="ac-value mono" aria-live="polite">
+              {sheetProgress
+                ? sheetProgress.cancelling
+                  ? "Cancelling…"
+                  : `${sheetProgress.done + 1} of ${sheetProgress.total}`
+                : `${WIND_SEASON_IDS.length} seasons · ${WIND_DAYPARTS.all.label}`}
+            </output>
+          </div>
+          <div className="ac-seg ac-seg-2">
+            {[
+              ["High quality", sheetHighQuality, () => setSheetHighQuality(!sheetHighQuality)] as const,
+              ["Transparent", sheetTransparent, () => setSheetTransparent(!sheetTransparent)] as const,
+            ].map(([label, on, toggle]) => (
+              <button
+                key={label}
+                type="button"
+                className={on ? "ac-seg-btn is-on" : "ac-seg-btn"}
+                aria-pressed={on}
+                disabled={sheetProgress != null}
+                onClick={toggle}
+              >
+                <span className="ac-dot" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          {sheetProgress ? (
+            <button type="button" className="ac-seg-btn" onClick={windSheets.cancel} disabled={sheetProgress.cancelling}>
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ac-seg-btn is-ink"
+              onClick={() => void windSheets.exportSheets({ highQuality: sheetHighQuality, transparent: sheetTransparent })}
+            >
+              Export {WIND_SEASON_IDS.length} sheets
+            </button>
+          )}
+          {windSheets.warning ? <p className="ac-note">{windSheets.warning}</p> : null}
+        </div>
+      ) : null}
     </AnalysisHudCard>
   );
 }

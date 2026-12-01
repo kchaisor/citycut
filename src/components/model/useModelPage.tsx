@@ -147,6 +147,7 @@ import type { NamedViewSnapshot } from "../../lib/namedViews";
 import type { WindSheetSource } from "../../lib/windSheet";
 import { useNamedViews } from "./useNamedViews";
 import { useSolarSheetExport, type SunHoursSheetState } from "./useSolarSheetExport";
+import { useWindSheetExport, type WindPlanSheetState } from "./useWindSheetExport";
 import { useDiagramArrows } from "./useDiagramArrows";
 import { explodeSettledOnCanvas, waitForExplodeSettled, waitForStudies, type StudyReadySignals } from "../../lib/studyReady";import { ExportBusy } from "../../lib/exportTiles";
 
@@ -2122,6 +2123,36 @@ export function useModelPage({
     getExporter: () => exportRef.current,
   });
 
+  const windSettingsRef = useRef(windSettings);
+  const windPlanSheetState = useRef<WindPlanSheetState>({
+    period: windSettings.period,
+    daypart: windSettings.daypart,
+    designWind: windSettings.designWind,
+    mapShown: false,
+    hasData: false,
+    ready: false,
+  });
+  useEffect(() => {
+    windSettingsRef.current = windSettings;
+    windPlanSheetState.current = {
+      period: windSettings.period,
+      daypart: windSettings.daypart,
+      designWind: windSettings.designWind,
+      mapShown: windPlan.active && windPlan.view === "map",
+      hasData: siteWind != null && windPlan.hasData,
+      ready: windPlan.ready,
+    };
+  });
+  const windSheets = useWindSheetExport({
+    model,
+    getWind: () => windSettingsRef.current,
+    setWind: commitWind,
+    getPlan: () => windPlanSheetState.current,
+    getSnapshot: namedViewSnapshot,
+    getSource: () => windSheetSource.current,
+    getExporter: () => exportRef.current,
+  });
+
   const namedViews = useNamedViews({
     model,
     getSnapshot: namedViewSnapshot,
@@ -2438,6 +2469,7 @@ export function useModelPage({
     cameraRestore,
     namedViews,
     solarSheets,
+    windSheets,
     onCameraRestored,
     introPlayed,
     colourByUse,

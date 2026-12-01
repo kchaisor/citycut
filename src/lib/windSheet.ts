@@ -7,7 +7,7 @@ import { formatCalmPercent, WIND_BAND_COLOUR_VARS, windSpeedBinRangeLabel } from
 import { COMFORT_CLASSES, COMFORT_CLASS_LABELS, COMFORT_THRESHOLDS_MS } from "./windComfort";
 import { comfortShareLabel, type ComfortShares } from "./windComfortShares";
 import { windPlanLegendStops, windPlanSpeedTicks, type WindPlanMode } from "./windPlanField";
-import type { WindPeriodStats } from "./windRose";
+import type { WindPeriodId, WindPeriodStats } from "./windRose";
 import { formatStationLine1, windRoseStationLines } from "./windRoseCaptions";
 import {
   DEFAULT_WIND_ROSE_LAYOUT,
@@ -17,6 +17,7 @@ import {
 } from "./windRoseChart";
 import type { SiteWindSelection } from "./windRoseData";
 import { analyzeSiteWind } from "./windRoseStats";
+import { sunStudySiteSlug } from "./sunStudyExport";
 import {
   A3_SHEET_SIZES,
   composeSheet,
@@ -296,6 +297,18 @@ export function drawWindSheet(
   const notes = [{ text: input.stationLine }, { text: input.sourceLine }, { text: REGIONAL_NOTE }, { text: CFD_NOTE, strong: true }];
   const footer = drawSheetFooter(pen, capture, image, notes, planLegendEnd);
   return { planLegendEnd, ...footer };
+}
+
+export function windSeasonSheetFilename(placeLabel: string, center: { lat: number; lon: number }, period: WindPeriodId): string {
+  return `CityCut_${sunStudySiteSlug(placeLabel, center)}_Wind_${windPlanSeasonLabel(period).replace(/\s+/g, "")}.png`;
+}
+
+export function windSeasonSheetsZipName(placeLabel: string, center: { lat: number; lon: number }): string {
+  return `CityCut_${sunStudySiteSlug(placeLabel, center)}_Wind_Sheets.zip`;
+}
+
+export function windSeasonSheetViewName(mode: WindPlanMode): string {
+  return `Wind Rose · ${mode === "comfort" ? "Pedestrian comfort" : "Wind speed"}`;
 }
 
 export async function composeWindSheet(capture: Blob, input: WindSheetInput, options: SheetComposeOptions): Promise<Uint8Array> {
