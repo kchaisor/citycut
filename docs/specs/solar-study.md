@@ -98,6 +98,10 @@ Approved by Kelvin as one draft. The paper mock was skipped.
 
 47. **Sun dome off hides the dome in Drawing too.** Kelvin, 24 Nov 2026 (Rozelle NSW, site plan): with Sun dome off, the Drawing views (site plan, figure-ground, exploded axo drawing and isometric drawing) show no sun dome, the same as the 3D view: no sun discs, no sun-path arcs, no concentric rings and no outer degree / compass ring. Turning Sun dome back on restores them. Shadows and the 9–3pm Plan Fan do not depend on Sun dome, and Sun dome does not depend on them. The north arrow is not part of the dome and stays.
 
+### A3 sheets (Kelvin's OK, 30 Nov 2026)
+
+- In 3D, the foot of the Solar Study card exports one A3 sheet per study date (21 Jun, 22 Sep, 22 Dec) as a zip, using the on-screen view and the A3 template shared with the wind sheet. See `docs/specs/analysis-sheet-export.md`.
+
 ## How we'll know it works
 
 Open 40 Cleeland St, Dandenong (`?lat=-37.983826&lon=145.21555&label=40+Cleeland+St%2C+Dandenong+VIC+3175&km=1`), turn Solar Study on in the Analysis bar, pick 21 Jun · Winter on the Solar Study card around 15:00, Perspective, Shadows on.

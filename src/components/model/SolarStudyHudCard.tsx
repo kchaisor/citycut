@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   RESCODE_WINDOW_END_HOUR,
   RESCODE_WINDOW_START_HOUR,
@@ -41,6 +41,7 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
     setSunDomeSizeM,
     setSunStudySelected,
     solar,
+    solarSheets,
     sunDome,
     sunHoursGround,
     sunHoursPickedIds,
@@ -67,6 +68,9 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
   });
   const sunHoursWindow = solar.sunHoursWindow ?? DEFAULT_SUN_HOURS_WINDOW;
   const sunHoursPickedOnly = Boolean(solar.sunHoursPickedOnly);
+  const [sheetHighQuality, setSheetHighQuality] = useState(false);
+  const [sheetTransparent, setSheetTransparent] = useState(false);
+  const sheetProgress = solarSheets.progress;
   const overlay = (label: string, on: boolean, toggle: () => void, attrs: Record<string, boolean> = {}) => (
     <button type="button" className={on ? "ac-seg-btn is-on" : "ac-seg-btn"} aria-pressed={on} onClick={toggle} {...attrs}>
       <span className="ac-dot" aria-hidden="true" />
@@ -271,6 +275,39 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
             </p>
           ) : null}
           <SunHoursLegendDock sunHoursGround={sunHoursGround} embedded pickedOnly={sunHoursPickedOnly} />
+        </div>
+      ) : null}
+
+      {tab === "3d" ? (
+        <div className="ac-section" role="group" aria-label="Export solar sheets" data-solar-sheet-export>
+          <div className="ac-slider-head">
+            <span className="ac-kicker">A3 sheets</span>
+            <output className="ac-value mono" aria-live="polite">
+              {sheetProgress
+                ? sheetProgress.cancelling
+                  ? "Cancelling…"
+                  : `${sheetProgress.done + 1} of ${sheetProgress.total}`
+                : SUN_STUDY_DATES.map((date) => date.label).join(" · ")}
+            </output>
+          </div>
+          <div className="ac-seg ac-seg-2">
+            {overlay("High quality", sheetHighQuality, () => setSheetHighQuality(!sheetHighQuality), { disabled: sheetProgress != null })}
+            {overlay("Transparent", sheetTransparent, () => setSheetTransparent(!sheetTransparent), { disabled: sheetProgress != null })}
+          </div>
+          {sheetProgress ? (
+            <button type="button" className="ac-seg-btn" onClick={solarSheets.cancel} disabled={sheetProgress.cancelling}>
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ac-seg-btn is-ink"
+              onClick={() => void solarSheets.exportSheets({ highQuality: sheetHighQuality, transparent: sheetTransparent })}
+            >
+              Export {SUN_STUDY_DATES.length} sheets
+            </button>
+          )}
+          {solarSheets.warning ? <p className="ac-note">{solarSheets.warning}</p> : null}
         </div>
       ) : null}
     </AnalysisHudCard>
