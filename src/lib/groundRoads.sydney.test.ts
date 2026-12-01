@@ -4,12 +4,13 @@ import { squareBBox } from "./geo";
 import { fetchNswLayers } from "./nswLayers";
 import { groundRoadPartition } from "./groundRoads";
 import { unionCarriageways, carriagewaysOf } from "./roadFill";
+import { networkTestsEnabled } from "./test/networkTests";
 
 const center = { lon: 151.18147, lat: -33.86727 };
 const sideM = 1300;
 const shape = "square" as const;
 
-describe("Sydney harbour road partition", () => {
+describe.skipIf(!networkTestsEnabled())("Sydney harbour road partition", () => {
   it(
     "partitions NSW corridors with Overture roads without throwing",
     async () => {

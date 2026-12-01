@@ -111,9 +111,9 @@ describe("buildDataSources", () => {
     expect(rows.find((row) => row.id === "trees-vicmap")?.status).toBe("idle");
   });
 
-  it("counts loaded rows, leaving out sources that are not used", () => {
+  it("counts loaded and still-loading rows, leaving out sources that are not used", () => {
     const rows = buildDataSources({ model: model(), comHeights: "loading", comMeasuredCount: 0, comError: null });
-    expect(countLoaded(rows)).toEqual({ loaded: 3, total: 4 });
+    expect(countLoaded(rows)).toEqual({ loaded: 3, total: 4, pending: 1 });
   });
 });
 

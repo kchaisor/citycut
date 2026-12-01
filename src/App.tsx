@@ -452,6 +452,8 @@ export default function App() {
       window.__citycutModelPrewarmMounted = false;
       window.__citycutIntroStartMs = undefined;
       window.__citycutFirstTiltFrameMs = undefined;
+      window.__citycutIntroStartFrame = undefined;
+      window.__citycutFirstTiltFrame = undefined;
       window.__citycutLoadProgress = 0;
       window.__citycutProgressSamples = [];
     }

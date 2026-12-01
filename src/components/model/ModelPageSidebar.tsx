@@ -331,7 +331,7 @@ export function ModelPageSidebar({ vm }: { vm: import("./useModelPage").ModelPag
             headerRight={
               <>
                 <span className="ready-dot status-dot is-ready" aria-hidden="true" />
-                <span className="ready-text studio-status-pill mono">
+                <span className="ready-text studio-status-pill mono" data-sources-pending={sourcesLoaded.pending}>
                   Ready · {sourcesLoaded.loaded}/{sourcesLoaded.total} sources
                 </span>
                 <span className="v-sep" aria-hidden="true" />

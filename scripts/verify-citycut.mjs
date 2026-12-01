@@ -778,6 +778,7 @@ async function main() {
       const introStartMs = Number(window.__citycutIntroStartMs ?? 0);
       const firstTiltFrameMs = Number(window.__citycutFirstTiltFrameMs ?? 99999);
       const handoffLatencyMs = firstTiltFrameMs - introStartMs;
+      const handoffFrames = Number(window.__citycutFirstTiltFrame ?? 99) - Number(window.__citycutIntroStartFrame ?? 0);
       const readySnap = window.__citycutWebglReadySnap ?? window.__citycutFirstTiltSnap;
       const tiltSnap = window.__citycutFirstTiltSnap;
       return {
@@ -792,6 +793,7 @@ async function main() {
         phaseBTracksAnimating,
         phaseBFrameBorderTransparent,
         handoffLatencyMs,
+        handoffFrames,
         handoff,
       };
     });
@@ -810,8 +812,8 @@ async function main() {
       beat3Start.handoff.blankFrames === 0 &&
         beat3Start.handoff.sawUnderlayDuringModelMount &&
         beat3Start.handoff.webglReadyFired &&
-        beat3Start.handoffLatencyMs >= 0 &&
-        beat3Start.handoffLatencyMs < 1200 &&
+        beat3Start.handoffFrames >= 0 &&
+        beat3Start.handoffFrames <= 1 &&
         beat3Start.bridgePillOpacity === "1" &&
         beat3Start.bridgePillPct >= 0 &&
         beat3Start.bridgePillPct <= 12 &&
@@ -820,7 +822,7 @@ async function main() {
         beat3Start.phaseBFrameBorderTransparent &&
         beat3Start.polar <= 0.12 &&
         beat3Start.radius >= 1100,
-      `blankFrames=${beat3Start.handoff.blankFrames}, latency=${beat3Start.handoffLatencyMs.toFixed(1)}ms, pillOpacity=${beat3Start.bridgePillOpacity}, startPct=${beat3Start.bridgePillPct}%, startUnderlayOpacity=${beat3Start.underlayOpacity.toFixed(3)}, phaseBTracksAnimating=${beat3Start.phaseBTracksAnimating}, borderTransparent=${beat3Start.phaseBFrameBorderTransparent}, polar=${beat3Start.polar}, radius=${beat3Start.radius}m`,
+      `blankFrames=${beat3Start.handoff.blankFrames}, handoffFrames=${beat3Start.handoffFrames}, latency=${beat3Start.handoffLatencyMs.toFixed(1)}ms, pillOpacity=${beat3Start.bridgePillOpacity}, startPct=${beat3Start.bridgePillPct}%, startUnderlayOpacity=${beat3Start.underlayOpacity.toFixed(3)}, phaseBTracksAnimating=${beat3Start.phaseBTracksAnimating}, borderTransparent=${beat3Start.phaseBFrameBorderTransparent}, polar=${beat3Start.polar}, radius=${beat3Start.radius}m`,
     );
 
     let beat3WaveSample = null;
@@ -1392,7 +1394,7 @@ async function main() {
       station: document.querySelector(".model")?.getAttribute("data-wind-station") ?? "",
       distanceKm: document.querySelector(".model")?.getAttribute("data-wind-distance-km") ?? "",
       period: document.querySelector(".model")?.getAttribute("data-wind-period") ?? "",
-      note: document.querySelector(".wind-rose-meta-note")?.textContent ?? "",
+      note: document.querySelector(".wind-rose-footnote")?.textContent ?? "",
     }));
   assertCheck(
       "wind-rose-seasonal-data",
@@ -1400,7 +1402,7 @@ async function main() {
       Boolean(windRoseMeta.station) &&
         Number(windRoseMeta.distanceKm) > 0 &&
         windRoseMeta.period.includes("–") &&
-        windRoseMeta.note.includes("Regional station wind"),
+        windRoseMeta.note.includes("Regional station, not site wind"),
       JSON.stringify(windRoseMeta),
     );
     const annualDeg = await page.getAttribute(".model", "data-ground-wind-deg");
@@ -1580,7 +1582,7 @@ async function main() {
       `resetBtn=[3d:${display3dOutlinerInfo.has3dResetBtn},drawing:${displayDrawingOutlinerInfo.hasDrawingResetBtn}], edit->reset=[${display3dOutlinerInfo.editedResCss}->${display3dOutlinerInfo.resetResCss}], 3dRows=[${display3dOutlinerInfo.rowLabels.join(", ")}]`,
     );
 
-    await analysisBtn.click();
+    await ensureAnalysisOn(page, "solar");
     await page.waitForTimeout(300);
 
     const planFanBtn = page.locator('.model [data-analysis-card="solar"] .ac-seg button', { hasText: "9–3pm Plan Fan" });
