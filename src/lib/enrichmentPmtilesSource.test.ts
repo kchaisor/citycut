@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EtagMismatch } from "pmtiles";
-import { EnrichmentPmtilesSource } from "./enrichmentPmtilesSource";
+import { busyMessage, busyRetryDelayMs, EnrichmentPmtilesSource } from "./enrichmentPmtilesSource";
 
 describe("EnrichmentPmtilesSource", () => {
   afterEach(() => {
@@ -87,5 +87,63 @@ describe("EnrichmentPmtilesSource", () => {
     );
     const source = new EnrichmentPmtilesSource("https://example.test/enrichment.pmtiles");
     await expect(source.getBytes(900, 1, undefined, '"old"')).rejects.toBeInstanceOf(EtagMismatch);
+  });
+
+  it("waits and retries when the tile server is rate limiting, then reads the tile", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) return new Response(null, { status: 429, headers: { "Retry-After": "1" } });
+        return new Response(new Uint8Array([7]).buffer, { status: 206 });
+      }),
+    );
+    const read = new EnrichmentPmtilesSource("https://tiles.example.test/busy-once.pmtiles").getBytes(0, 1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    const result = await read;
+    expect(calls).toBe(2);
+    expect(result.data.byteLength).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it("stops after three refusals with a plain message naming the server", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        return new Response(null, { status: 429 });
+      }),
+    );
+    const read = new EnrichmentPmtilesSource("https://tiles.example.test/busy-always.pmtiles").getBytes(0, 1);
+    const outcome = expect(read).rejects.toThrow("tiles.example.test refused the map data (HTTP 429, too many requests) after 3 tries. Try again in a minute.");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await outcome;
+    expect(calls).toBe(3);
+    vi.useRealTimers();
+  });
+
+  it("does not retry other errors", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        return new Response(null, { status: 404 });
+      }),
+    );
+    await expect(new EnrichmentPmtilesSource("https://tiles.example.test/missing.pmtiles").getBytes(0, 1)).rejects.toThrow("Bad response code: 404");
+    expect(calls).toBe(1);
+  });
+
+  it("follows the server's Retry-After within a 10 s cap, and backs off 2 s then 5 s without one", () => {
+    expect(busyRetryDelayMs(0, "3")).toBe(3_000);
+    expect(busyRetryDelayMs(0, "600")).toBe(10_000);
+    expect(busyRetryDelayMs(0, null)).toBe(2_000);
+    expect(busyRetryDelayMs(1, "Wed, 21 Oct 2026 07:28:00 GMT")).toBe(5_000);
+    expect(busyMessage("https://tiles.overturemaps.org/x/buildings.pmtiles", 503)).toContain("tiles.overturemaps.org refused the map data (HTTP 503, server busy)");
   });
 });
