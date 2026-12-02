@@ -46,10 +46,19 @@ export function attachConsoleSentinel(page: Page, errors: string[]): void {
     if (msg.type() === "error") errors.push(msg.text());
   });
   page.on("pageerror", (err) => errors.push(err.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400) errors.push(`HTTP ${response.status()} from ${response.url().slice(0, 160)}`);
+  });
 }
 
 export async function modelReady(page: Page): Promise<void> {
-  await page.waitForSelector(".model", { timeout: 360_000 });
+  try {
+    await page.waitForSelector(".model", { timeout: 360_000 });
+  } catch (error) {
+    const footer = await page.evaluate(() => document.querySelector(".sidebar-foot-error")?.textContent ?? "none");
+    console.error(`Model did not open. Footer error: ${footer}`);
+    throw error;
+  }
   await page.waitForFunction(
     () => {
       const left = document.querySelector(".model .top-bar-left");
