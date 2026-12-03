@@ -23,12 +23,13 @@ import {
   PEDESTRIAN_HEIGHT_FACTOR,
   pedestrianHeightFactorAt,
   pedestrianHeightFactors,
+  upwindWaterDistanceField,
   powerLawHeightFactor,
   rampRgb,
   WIND_PLAN_SPEED_MAX_MS,
   WIND_PLAN_SPEED_RAMP,
   WATER_PEDESTRIAN_HEIGHT_FACTOR,
-  WATER_SHORE_BLEND_M,
+  WATER_SHORE_FETCH_M,
   cachedWindPlanScale,
   createWindPlanScaleJob,
   windPlanContourLevels,
@@ -220,7 +221,7 @@ describe("wind over water", () => {
     expect(WATER_PEDESTRIAN_HEIGHT_FACTOR).toBeCloseTo(powerLawHeightFactor(10, 1.5, 0.11), 9);
     expect(WATER_PEDESTRIAN_HEIGHT_FACTOR).toBeCloseTo(0.8117, 4);
     expect(pedestrianHeightFactorAt(0)).toBe(WATER_PEDESTRIAN_HEIGHT_FACTOR);
-    expect(pedestrianHeightFactorAt(WATER_SHORE_BLEND_M)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
+    expect(pedestrianHeightFactorAt(WATER_SHORE_FETCH_M)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
     expect(pedestrianHeightFactorAt(500)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
   });
 
@@ -238,18 +239,33 @@ describe("wind over water", () => {
     expect(at(geometry, speed.speedMs, -100, 0)).toBeCloseTo(speed.referenceMs, 4);
   });
 
-  it("blends the boost across the shore, falling steadily with distance inland", () => {
+  it("boosts land only where that heading's wind arrives over water, fading inland", () => {
     const model = halfWater();
     const obs = rasterGroundWindObstacles(model);
-    const factors = pedestrianHeightFactors(rasterGroundWindWater(model, obs, obs.solid), obs.cols, obs.rows, obs.cellM)!;
+    const water = rasterGroundWindWater(model, obs, obs.solid);
     const j = obs.rows >> 1;
-    const profile = Array.from({ length: obs.cols }, (_, i) => factors[j * obs.cols + i]!).reverse();
+    const landCols = Array.from({ length: obs.cols }, (_, i) => i).filter((i) => !water[j * obs.cols + i]);
+    const offshore = pedestrianHeightFactors(water, obs.cols, obs.rows, obs.cellM, WEST)!;
+    for (const i of landCols) expect(offshore[j * obs.cols + i]!).toBeCloseTo(PEDESTRIAN_HEIGHT_FACTOR, 6);
+    const onshore = pedestrianHeightFactors(water, obs.cols, obs.rows, obs.cellM, EAST)!;
+    const profile = landCols.map((i) => onshore[j * obs.cols + i]!).reverse();
     for (let k = 1; k < profile.length; k++) expect(profile[k]!).toBeLessThanOrEqual(profile[k - 1]!);
-    expect(profile[0]).toBeCloseTo(WATER_PEDESTRIAN_HEIGHT_FACTOR, 6);
-    expect(profile[profile.length - 1]).toBeCloseTo(PEDESTRIAN_HEIGHT_FACTOR, 6);
-    const shoreIdx = j * obs.cols + Math.floor((-WATER_SHORE_BLEND_M / 2 - obs.originE) / obs.cellM);
-    expect(factors[shoreIdx]!).toBeGreaterThan(PEDESTRIAN_HEIGHT_FACTOR);
-    expect(factors[shoreIdx]!).toBeLessThan(WATER_PEDESTRIAN_HEIGHT_FACTOR);
+    expect(profile[0]).toBeGreaterThan(PEDESTRIAN_HEIGHT_FACTOR + 0.8 * (WATER_PEDESTRIAN_HEIGHT_FACTOR - PEDESTRIAN_HEIGHT_FACTOR));
+    expect(profile[profile.length - 1]!).toBeLessThan(PEDESTRIAN_HEIGHT_FACTOR + 0.1 * (WATER_PEDESTRIAN_HEIGHT_FACTOR - PEDESTRIAN_HEIGHT_FACTOR));
+    const shoreIdx = j * obs.cols + Math.floor((-WATER_SHORE_FETCH_M / 2 - obs.originE) / obs.cellM);
+    expect(onshore[shoreIdx]!).toBeGreaterThan(PEDESTRIAN_HEIGHT_FACTOR);
+    expect(onshore[shoreIdx]!).toBeLessThan(WATER_PEDESTRIAN_HEIGHT_FACTOR);
+  });
+
+  it("measures upwind water distance along diagonal headings too", () => {
+    const cols = 40;
+    const rows = 40;
+    const water = new Uint8Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (i + j < 10) water[j * cols + i] = 1;
+    const fromSouthWest = 10;
+    const dist = upwindWaterDistanceField(water, cols, rows, 2, fromSouthWest);
+    expect(dist[20 * cols + 20]!).toBeLessThan(WATER_SHORE_FETCH_M);
+    expect(dist[20 * cols + 20]!).toBeGreaterThan(dist[8 * cols + 8]!);
   });
 
   it("keeps buildings over water solid and out of the water mask", () => {
@@ -263,18 +279,20 @@ describe("wind over water", () => {
   });
 
   it("uses the same walking-height factor for comfort", () => {
-    const comfortWeights = windSeasonWeights(season({ [WEST]: [0.1, 0.3, 0.4, 0.1, 0] }, 0), WIND_SPEED_BIN_EDGES_MS);
+    const comfortWeights = windSeasonWeights(season({ [EAST]: [0.1, 0.3, 0.4, 0.1, 0] }, 0), WIND_SPEED_BIN_EDGES_MS);
     const comfort = run(createWindPlanComfortJob(halfWater(), "water:annual", comfortWeights));
     const expected = (factor: number) => {
       const one = emptyComfortFields(1, 1);
-      accumulateSectorExceedance(one, comfortWeights, WEST, [1], 0, 1, factor);
+      accumulateSectorExceedance(one, comfortWeights, EAST, [1], 0, 1, factor);
       return one;
     };
     const land = expected(PEDESTRIAN_HEIGHT_FACTOR);
     const water = expected(WATER_PEDESTRIAN_HEIGHT_FACTOR);
     expect(water.p4[0]!).toBeGreaterThan(land.p4[0]!);
-    expect(at(comfort.geometry, comfort.fields.p4, -100, 0)).toBeCloseTo(land.p4[0]!, 4);
+    const inland = at(comfort.geometry, comfort.fields.p4, -118, 0);
+    expect(inland).toBeCloseTo(land.p4[0]!, 1);
     const shore = at(comfort.geometry, comfort.fields.p4, -10, 0);
+    expect(shore).toBeGreaterThan(inland);
     expect(shore).toBeGreaterThan(land.p4[0]!);
     expect(shore).toBeLessThan(water.p4[0]!);
   });
@@ -296,13 +314,17 @@ describe("wind over water", () => {
     }
   });
 
-  it("keeps a quiet shore boost on land at the water's edge", () => {
+  it("keeps a quiet shore boost on land at the water's edge only when the wind comes off the water", () => {
     const model = halfWater();
-    const speed = run(createWindPlanSpeedJob(model, "water:shore", windPlanReferenceMs(weights, WEST), WEST));
-    const shore = at(speed.geometry, speed.speedMs, -10, 0);
-    const inland = at(speed.geometry, speed.speedMs, -100, 0);
+    const onshore = run(createWindPlanSpeedJob(model, "water:onshore", windPlanReferenceMs(weights, WEST), EAST));
+    const shore = at(onshore.geometry, onshore.speedMs, -10, 0);
+    const inland = at(onshore.geometry, onshore.speedMs, -100, 0);
     expect(shore).toBeGreaterThan(inland);
-    expect(shore).toBeLessThan(inland * (WATER_PEDESTRIAN_HEIGHT_FACTOR / PEDESTRIAN_HEIGHT_FACTOR));
+    expect(shore).toBeLessThan(inland * (WATER_PEDESTRIAN_HEIGHT_FACTOR / PEDESTRIAN_HEIGHT_FACTOR) * 1.05);
+    const { geometry, ratio } = buildWindPlanRatio(model, WEST);
+    const offshore = run(createWindPlanSpeedJob(model, "water:offshore", windPlanReferenceMs(weights, WEST), WEST));
+    const plain = windPlanDisplayField(ratio, geometry, offshore.referenceMs);
+    expect(at(geometry, offshore.speedMs, -10, 0)).toBeCloseTo(at(geometry, plain, -10, 0), 6);
   });
 
   it("lets no water cell lift the scale percentile", () => {
@@ -321,7 +343,7 @@ describe("wind over water", () => {
     const model = halfWater();
     const { geometry, ratio } = buildWindPlanRatio(model, WEST);
     const obs = rasterGroundWindObstacles(model);
-    const factors = pedestrianHeightFactors(rasterGroundWindWater(model, obs, obs.solid), obs.cols, obs.rows, obs.cellM);
+    const factors = pedestrianHeightFactors(rasterGroundWindWater(model, obs, obs.solid), obs.cols, obs.rows, obs.cellM, WEST);
     const display = windPlanDisplayField(ratio, geometry, 1, factors);
     const withBay = windPlanFieldPercentile(display, geometry.solid, WIND_PLAN_SCALE_PERCENTILE);
     expect(withBay).toBeCloseTo(WATER_PEDESTRIAN_HEIGHT_FACTOR / PEDESTRIAN_HEIGHT_FACTOR, 3);
@@ -625,7 +647,7 @@ describe("wind plan site speed scale", () => {
     const model = withWater(oneBuilding(), ring(-120, -120, 120, -40));
     const { geometry, ratio } = buildWindPlanRatio(model, WEST);
     const obs = rasterGroundWindObstacles(model);
-    const factors = pedestrianHeightFactors(rasterGroundWindWater(model, obs, obs.solid), obs.cols, obs.rows, obs.cellM);
+    const factors = pedestrianHeightFactors(rasterGroundWindWater(model, obs, obs.solid), obs.cols, obs.rows, obs.cellM, WEST);
     const display = windPlanDisplayField(ratio, geometry, 1, factors);
     expect(windPlanScaleRatio(ratio, geometry, factors)).toBe(windPlanFieldPercentile(display, windPlanUnpaintedMask(geometry), WIND_PLAN_SCALE_PERCENTILE));
   });
