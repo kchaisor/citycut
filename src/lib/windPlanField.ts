@@ -96,12 +96,12 @@ export const PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, P
 
 export const OPEN_WATER_PROFILE_ALPHA = 0.11;
 export const WATER_PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, PEDESTRIAN_HEIGHT_M, OPEN_WATER_PROFILE_ALPHA);
-export const WATER_SHORE_FETCH_M = 150;
+export const WATER_SHORE_FETCH_M = 250;
 export const WIND_PLAN_WATER_VERSION = 3;
 
 export function pedestrianHeightFactorAt(upwindWaterM: number): number {
   const s = Math.min(1, Math.max(0, upwindWaterM / WATER_SHORE_FETCH_M));
-  const t = (1 - s) * (1 - s);
+  const t = 0.5 * (1 + Math.cos(Math.PI * s));
   return PEDESTRIAN_HEIGHT_FACTOR + (WATER_PEDESTRIAN_HEIGHT_FACTOR - PEDESTRIAN_HEIGHT_FACTOR) * t;
 }
 
