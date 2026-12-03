@@ -96,51 +96,48 @@ export const PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, P
 
 export const OPEN_WATER_PROFILE_ALPHA = 0.11;
 export const WATER_PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, PEDESTRIAN_HEIGHT_M, OPEN_WATER_PROFILE_ALPHA);
-export const WATER_SHORE_FETCH_M = 250;
+export const WATER_FETCH_DEVELOP_M = 250;
+export const WATER_SHORE_FADE_M = 200;
 export const WIND_PLAN_WATER_VERSION = 3;
 
-export function pedestrianHeightFactorAt(upwindWaterM: number): number {
-  const s = Math.min(1, Math.max(0, upwindWaterM / WATER_SHORE_FETCH_M));
-  const t = 0.5 * (1 + Math.cos(Math.PI * s));
+export function pedestrianHeightFactorAt(waterExposure: number): number {
+  const t = Math.min(1, Math.max(0, waterExposure));
   return PEDESTRIAN_HEIGHT_FACTOR + (WATER_PEDESTRIAN_HEIGHT_FACTOR - PEDESTRIAN_HEIGHT_FACTOR) * t;
 }
 
-export function upwindWaterDistanceField(water: Uint8Array, cols: number, rows: number, cellM: number, sector: number): Float32Array {
+export function upwindWaterExposureField(water: Uint8Array, cols: number, rows: number, cellM: number, sector: number): Float32Array {
   const down = downwindFromSector(sector);
-  const ue = down.east;
-  const un = down.north;
-  const sx = ue >= 0 ? 1 : -1;
-  const sy = un >= 0 ? 1 : -1;
-  const ax = Math.abs(ue);
-  const ay = Math.abs(un);
+  const sx = down.east >= 0 ? 1 : -1;
+  const sy = down.north >= 0 ? 1 : -1;
+  const ax = Math.abs(down.east);
+  const ay = Math.abs(down.north);
   const wSelf = (1 - ax) * (1 - ay);
   const wX = ax * (1 - ay);
   const wY = (1 - ax) * ay;
   const wXY = ax * ay;
-  const far = WATER_SHORE_FETCH_M;
-  const dist = new Float32Array(water.length);
-  const at = (i: number, j: number) => (i < 0 || j < 0 || i >= cols || j >= rows ? far : dist[j * cols + i]!);
+  const gainWater = 1 - Math.exp(-cellM / WATER_FETCH_DEVELOP_M);
+  const gainLand = 1 - Math.exp(-cellM / WATER_SHORE_FADE_M);
+  const exposure = new Float32Array(water.length);
   for (let jj = 0; jj < rows; jj++) {
     const j = sy > 0 ? jj : rows - 1 - jj;
     for (let ii = 0; ii < cols; ii++) {
       const i = sx > 0 ? ii : cols - 1 - ii;
       const idx = j * cols + i;
-      if (water[idx]) {
-        dist[idx] = 0;
-        continue;
-      }
+      const target = water[idx] ? 1 : 0;
+      const gain = target ? gainWater : gainLand;
+      const at = (x: number, y: number) => (x < 0 || y < 0 || x >= cols || y >= rows ? target : exposure[y * cols + x]!);
       const rest = wX * at(i - sx, j) + wY * at(i, j - sy) + wXY * at(i - sx, j - sy);
-      dist[idx] = Math.min(far, (rest + cellM) / (1 - wSelf));
+      exposure[idx] = (rest * (1 - gain) + target * gain) / (1 - wSelf * (1 - gain));
     }
   }
-  return dist;
+  return exposure;
 }
 
 export function pedestrianHeightFactors(water: Uint8Array, cols: number, rows: number, cellM: number, sector: number): Float32Array | null {
   if (!water.some((cell) => cell === 1)) return null;
-  const dist = upwindWaterDistanceField(water, cols, rows, cellM, sector);
-  const out = new Float32Array(dist.length);
-  for (let idx = 0; idx < out.length; idx++) out[idx] = pedestrianHeightFactorAt(dist[idx]!);
+  const exposure = upwindWaterExposureField(water, cols, rows, cellM, sector);
+  const out = new Float32Array(exposure.length);
+  for (let idx = 0; idx < out.length; idx++) out[idx] = water[idx] ? WATER_PEDESTRIAN_HEIGHT_FACTOR : pedestrianHeightFactorAt(exposure[idx]!);
   return out;
 }
 

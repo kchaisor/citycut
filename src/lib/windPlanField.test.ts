@@ -23,13 +23,12 @@ import {
   PEDESTRIAN_HEIGHT_FACTOR,
   pedestrianHeightFactorAt,
   pedestrianHeightFactors,
-  upwindWaterDistanceField,
+  upwindWaterExposureField,
   powerLawHeightFactor,
   rampRgb,
   WIND_PLAN_SPEED_MAX_MS,
   WIND_PLAN_SPEED_RAMP,
   WATER_PEDESTRIAN_HEIGHT_FACTOR,
-  WATER_SHORE_FETCH_M,
   cachedWindPlanScale,
   createWindPlanScaleJob,
   windPlanContourLevels,
@@ -220,9 +219,9 @@ describe("wind over water", () => {
   it("brings open-water wind down to walking height with a smooth-surface power law", () => {
     expect(WATER_PEDESTRIAN_HEIGHT_FACTOR).toBeCloseTo(powerLawHeightFactor(10, 1.5, 0.11), 9);
     expect(WATER_PEDESTRIAN_HEIGHT_FACTOR).toBeCloseTo(0.8117, 4);
-    expect(pedestrianHeightFactorAt(0)).toBe(WATER_PEDESTRIAN_HEIGHT_FACTOR);
-    expect(pedestrianHeightFactorAt(WATER_SHORE_FETCH_M)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
-    expect(pedestrianHeightFactorAt(500)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
+    expect(pedestrianHeightFactorAt(1)).toBe(WATER_PEDESTRIAN_HEIGHT_FACTOR);
+    expect(pedestrianHeightFactorAt(0)).toBe(PEDESTRIAN_HEIGHT_FACTOR);
+    expect(pedestrianHeightFactorAt(0.5)).toBeCloseTo((PEDESTRIAN_HEIGHT_FACTOR + WATER_PEDESTRIAN_HEIGHT_FACTOR) / 2, 9);
   });
 
   it("flags water cells and paints only open land", () => {
@@ -257,15 +256,27 @@ describe("wind over water", () => {
     expect(onshore[shoreIdx]!).toBeLessThan(WATER_PEDESTRIAN_HEIGHT_FACTOR);
   });
 
-  it("measures upwind water distance along diagonal headings too", () => {
+  it("carries water exposure downwind along diagonal headings and fades it over land", () => {
     const cols = 40;
     const rows = 40;
     const water = new Uint8Array(cols * rows);
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (i + j < 10) water[j * cols + i] = 1;
     const fromSouthWest = 10;
-    const dist = upwindWaterDistanceField(water, cols, rows, 2, fromSouthWest);
-    expect(dist[20 * cols + 20]!).toBeLessThan(WATER_SHORE_FETCH_M);
-    expect(dist[20 * cols + 20]!).toBeGreaterThan(dist[8 * cols + 8]!);
+    const exposure = upwindWaterExposureField(water, cols, rows, 2, fromSouthWest);
+    expect(exposure[20 * cols + 20]!).toBeGreaterThan(0);
+    expect(exposure[20 * cols + 20]!).toBeLessThan(exposure[8 * cols + 8]!);
+    expect(exposure[8 * cols + 8]!).toBeLessThanOrEqual(1);
+  });
+
+  it("gives a narrow strip of water less boost than a wide reach", () => {
+    const cols = 400;
+    const strip = (widthCells: number) => {
+      const water = new Uint8Array(cols);
+      for (let i = 100; i < 100 + widthCells; i++) water[i] = 1;
+      return upwindWaterExposureField(water, cols, 1, 2, WEST)[100 + widthCells]!;
+    };
+    expect(strip(25)).toBeLessThan(strip(200) * 0.5);
+    expect(strip(200)).toBeGreaterThan(0.75);
   });
 
   it("keeps buildings over water solid and out of the water mask", () => {
