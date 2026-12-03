@@ -8,6 +8,10 @@ export const INSPECT_CLICK_MAX_PX = 14;
 export const INSPECT_ADDITIVE_CLICK_MAX_PX = 14;
 export const INSPECT_NEAR_MISS_PX = 8;
 
+export function picksThroughCard(selection: SceneSelection | null): boolean {
+  return selection?.kind === "building" || selection?.kind === "tree";
+}
+
 export function isInspectClick(movementPx: number, additive: boolean): boolean {
   return movementPx <= (additive ? INSPECT_ADDITIVE_CLICK_MAX_PX : INSPECT_CLICK_MAX_PX);
 }
@@ -268,7 +272,7 @@ export function attachSceneInspectPick(
         }
       }
     }
-    if (downThroughCard && selection?.kind !== "building") return;
+    if (downThroughCard && !picksThroughCard(selection)) return;
     if (selection) {
       handlers.onPick(selection);
       return;
