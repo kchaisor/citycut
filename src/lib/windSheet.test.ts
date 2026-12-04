@@ -31,7 +31,7 @@ function snapshot(period: NamedViewSnapshot["wind"]["period"], daypart: NamedVie
   return {
     ...flags("3d", "plan", true),
     wind: { enabled: false, period, designWind: null, daypart },
-    windPlan: { mode: "speed", vectorsOn: true, sector: null, view: "map" },
+    windPlan: { vectorsOn: true, sector: null, view: "map" },
   } as NamedViewSnapshot;
 }
 
@@ -70,21 +70,14 @@ describe("isWindSheetView", () => {
 
 describe("Plan Flow wind sheet", () => {
   it("applies the sheet to Plan with Wind Rose on whichever Plan wind view is chosen", () => {
-    const flow = { ...flags("3d", "plan", true), windPlan: { mode: "speed", vectorsOn: true, sector: null, view: "flow" } };
+    const flow = { ...flags("3d", "plan", true), windPlan: { vectorsOn: true, sector: null, view: "flow" } };
     expect(isWindSheetView(flow)).toBe(true);
     expect(isWindSheetView({ ...flow, view: { projection: "perspective", corner: "ne", freeRotate: false } })).toBe(false);
   });
 
-  it("carries the chosen Plan wind view into the sheet input", () => {
-    const flow = { ...snapshot("annual", "all"), windPlan: { mode: "speed", vectorsOn: true, sector: null, view: "flow" } } as NamedViewSnapshot;
-    const source = { selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null };
-    expect(windSheetInput(source, flow, "Rozelle NSW", "Flow")!.planView).toBe("flow");
-    expect(windSheetInput(source, snapshot("annual", "all"), "Rozelle NSW", "Map")!.planView).toBe("map");
-  });
-
-  it("shows the on-screen Velocity (m/s) legend in Flow, even when the saved mode is comfort", () => {
+  it("shows the Velocity (m/s) legend on Map and Flow, even for a view saved on the old Comfort map", () => {
     vi.stubGlobal("Path2D", class {});
-    const source = { selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null };
+    const source = { selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 };
     const draw = (view: "map" | "flow") => {
       const input = windSheetInput(source, { ...snapshot("annual", "all"), windPlan: { mode: "comfort", vectorsOn: true, sector: null, view } } as NamedViewSnapshot, "Rozelle NSW", "V")!;
       const { ctx, texts } = stubContext();
@@ -96,7 +89,9 @@ describe("Plan Flow wind sheet", () => {
     expect(flow).not.toContain("Velocity (× open ground)");
     expect(flow).not.toContain("FLOW SPEED");
     expect(flow).toEqual(expect.arrayContaining(["Rozelle NSW", "Annual · All day", "Indicative only, not a CFD study"]));
-    expect(draw("map")).toContain("Comfort (m/s, 5% of the time)");
+    const map = draw("map");
+    expect(map).toContain("Velocity (m/s)");
+    expect(map.some((line) => line.includes("Comfort"))).toBe(false);
   });
 
   it("trims a Flow render to its content: streaks on the ground over the page colour", () => {
@@ -148,7 +143,7 @@ describe("windSheetCropOption", () => {
 describe("drawWindSheet", () => {
   it("draws the site, view, season and time, prevailing, calm, station, source and CFD lines", () => {
     vi.stubGlobal("Path2D", class {});
-    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring");
+    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring");
     expect(input).not.toBeNull();
     const { ctx, texts } = stubContext();
     const layout = windSheetLayout(2480, 1754);
@@ -167,7 +162,7 @@ describe("drawWindSheet", () => {
 
   it("puts the ring percentages in a key under the rose, never as labels on the rose", () => {
     vi.stubGlobal("Path2D", class {});
-    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring");
+    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring");
     const { ctx, texts } = stubContext();
     drawWindSheet(ctx, windSheetLayout(2480, 1754), { source: {} as CanvasImageSource, width: 1200, height: 800, frame: null }, input!, STYLE, { transparent: false });
     expect(texts).toContain("Rings 33% / 66%");
@@ -176,16 +171,14 @@ describe("drawWindSheet", () => {
   });
 
   it.each([
-    ["speed", 2480, 1754],
-    ["comfort", 2480, 1754],
-    ["speed", 4961, 3508],
-    ["comfort", 4961, 3508],
-  ] as const)("keeps the %s legend, scale bar and north arrow clear of the pinned notes at %i", (mode, width, height) => {
+    [2480, 1754],
+    [4961, 3508],
+  ] as const)("keeps the legend, scale bar and north arrow clear of the pinned notes at %i", (width, height) => {
     vi.stubGlobal("Path2D", class {});
-    const base = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring - Morning");
+    const base = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS - Spring - Morning");
     const { ctx, texts } = stubContext();
     const frame = { metresAcross: 1470, northRad: 0 };
-    const metrics = drawWindSheet(ctx, windSheetLayout(width, height), { source: {} as CanvasImageSource, width: 1600, height: 1100, frame }, { ...base!, mode }, STYLE, { transparent: false });
+    const metrics = drawWindSheet(ctx, windSheetLayout(width, height), { source: {} as CanvasImageSource, width: 1600, height: 1100, frame }, base!, STYLE, { transparent: false });
     expect(metrics.furniture).not.toBeNull();
     expect(metrics.furniture!.top).toBeGreaterThan(metrics.planLegendEnd);
     expect(metrics.furniture!.bottom).toBeLessThan(metrics.notesRule);
@@ -195,7 +188,7 @@ describe("drawWindSheet", () => {
 
   it("skips the scale bar and north arrow when the camera gives no frame", () => {
     vi.stubGlobal("Path2D", class {});
-    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
+    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
     const { ctx, texts } = stubContext();
     const metrics = drawWindSheet(ctx, windSheetLayout(2480, 1754), { source: {} as CanvasImageSource, width: 1600, height: 1100, frame: null }, input!, STYLE, { transparent: false });
     expect(metrics.furniture).toBeNull();
@@ -205,7 +198,7 @@ describe("drawWindSheet", () => {
   it("sets the minimum text at 18 px on a 2480 px sheet and scales it with the sheet", () => {
     vi.stubGlobal("Path2D", class {});
     const fonts: string[] = [];
-    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
+    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
     const { ctx } = stubContext();
     const tracked = new Proxy(ctx, {
       set: (target, key, value) => {
@@ -221,11 +214,11 @@ describe("drawWindSheet", () => {
   });
 
   it("uses each view's own period and daypart and returns null without wind data", () => {
-    const spring = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: null, comfortShares: null }, snapshot("spring", "morning"), "Site", "A");
-    const winter = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: null, comfortShares: null }, snapshot("winter", "all"), "Site", "B");
+    const spring = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: null }, snapshot("spring", "morning"), "Site", "A");
+    const winter = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: null }, snapshot("winter", "all"), "Site", "B");
     expect(spring?.seasonTimeLabel).toBe("Spring · Morning");
     expect(winter?.seasonTimeLabel).toBe("Winter · All day");
-    expect(windSheetInput({ selection: null, scaleMaxMs: null, comfortShares: null }, snapshot("spring", "all"), "Site", "A")).toBeNull();
+    expect(windSheetInput({ selection: null, scaleMaxMs: null }, snapshot("spring", "all"), "Site", "A")).toBeNull();
   });
 });
 
@@ -271,7 +264,7 @@ describe("trimmedFrame", () => {
 
   it("keeps the scale bar true to the drawn pixels when the map is trimmed and refitted", () => {
     vi.stubGlobal("Path2D", class {});
-    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
+    const input = windSheetInput({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }, snapshot("spring", "morning"), "Rozelle NSW", "WS");
     const layout = windSheetLayout(2480, 1754);
     const trim = { x: 200, y: 100, width: 1200, height: 1200 };
     const { ctx, texts } = stubContext();

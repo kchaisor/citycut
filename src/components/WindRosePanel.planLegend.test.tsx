@@ -9,13 +9,11 @@ import { WindRosePanel } from "./WindRosePanel";
 
 const pyrmont = siteWindFromPublishedAsset(-33.86627, 151.18389)!;
 
-function stubPlan(mode: WindPlanState["mode"], scaleMaxMs: number | null, comfortShares: WindPlanState["comfortShares"] = null): WindPlanState {
+function stubPlan(scaleMaxMs: number | null): WindPlanState {
   return {
     active: true,
     view: "map",
     setView: () => {},
-    mode,
-    setMode: () => {},
     vectorsOn: true,
     setVectorsOn: () => {},
     sector: 8,
@@ -30,8 +28,6 @@ function stubPlan(mode: WindPlanState["mode"], scaleMaxMs: number | null, comfor
     ready: true,
     scaleMaxMs,
     speed: null,
-    comfort: null,
-    comfortShares,
   };
 }
 
@@ -53,7 +49,7 @@ describe("WindRosePanel plan legend", () => {
   afterEach(cleanup);
 
   it("puts the velocity scale inside the plan wind card and no separate card", () => {
-    const { container } = renderCard(stubPlan("speed", 8));
+    const { container } = renderCard(stubPlan(8));
     const card = container.querySelector(".wind-rose-panel.is-plan")!;
     const legend = card.querySelector(".wind-plan-velocity")!;
     expect(legend).toBeTruthy();
@@ -61,51 +57,24 @@ describe("WindRosePanel plan legend", () => {
     expect(legend.querySelector(".wind-plan-velocity-bar")).toBeTruthy();
     expect(card.lastElementChild).toBe(legend);
     expect(document.querySelector(".wind-plan-velocity.hud-card")).toBeNull();
-    expect(card.querySelector(".wind-plan-comfort-shares")).toBeNull();
-  });
-
-  it("puts the Lawson bar, limits and site shares in the left comfort card, after the rose", () => {
-    const shares = { sitting: 0.002, standing: 0.14, strolling: 0.71, walking: 0.148, uncomfortable: 0 };
-    const { container } = renderCard(stubPlan("comfort", 8, shares));
-    const card = container.querySelector(".wind-rose-panel.is-plan")!;
-    const legend = card.querySelector(".wind-plan-comfort-legend")!;
-    expect(legend.querySelector(".wind-plan-legend-title")?.textContent).toBe("Comfort (m/s, 5% of the time)");
-    expect(legend.querySelectorAll(".wind-plan-comfort-bar > span")).toHaveLength(5);
-    expect([...legend.querySelectorAll(".wind-plan-comfort-ticks > span")].map((el) => el.textContent)).toEqual(["4", "6", "8", "10"]);
-    expect([...legend.querySelectorAll(".wind-plan-comfort-shares li")].map((li) => li.textContent)).toEqual([
-      "Sitting<1%",
-      "Standing14%",
-      "Strolling71%",
-      "Walking15%",
-      "Uncomfortable0%",
-    ]);
-    expect(card.lastElementChild).toBe(legend);
-    expect(card.querySelector(".wind-rose-panel-svg")!.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.querySelector(".wind-plan-comfort-legend.hud-card")).toBeNull();
-    expect(card.querySelector(".wind-plan-velocity")).toBeNull();
-  });
-
-  it("names the comfort classes without shares until comfort is computed", () => {
-    const { container } = renderCard(stubPlan("comfort", 8));
-    const names = [...container.querySelectorAll(".wind-plan-comfort-shares li")].map((li) => li.textContent);
-    expect(names).toEqual(["Sitting", "Standing", "Strolling", "Walking", "Uncomfortable"]);
-    expect(container.querySelector(".wind-plan-comfort-share")).toBeNull();
+    expect(card.querySelector(".wind-plan-comfort-legend")).toBeNull();
+    expect(card.querySelector(".wind-plan-unsafe")).toBeNull();
   });
 
   it("fits the ticks to the site scale and hides them until it is known", () => {
-    expect(ticks(renderCard(stubPlan("speed", 4)).container)).toEqual(["0", "1", "2", "3", "4"]);
+    expect(ticks(renderCard(stubPlan(4)).container)).toEqual(["0", "1", "2", "3", "4"]);
     cleanup();
-    const eight = renderCard(stubPlan("speed", 8)).container;
+    const eight = renderCard(stubPlan(8)).container;
     expect(ticks(eight)).toEqual(["0", "2", "4", "6", "8"]);
     const spans = [...eight.querySelectorAll<HTMLElement>(".wind-plan-velocity-ticks > span")];
     expect(spans[0]!.style.left).toBe("0%");
     expect(spans.at(-1)!.style.left).toBe("100%");
     cleanup();
-    expect(ticks(renderCard(stubPlan("speed", null)).container)).toEqual([]);
+    expect(ticks(renderCard(stubPlan(null)).container)).toEqual([]);
   });
 
   it("tucks the closer stations behind a closed Nearby stations disclosure, distances unbroken", () => {
-    const { container } = renderCard(stubPlan("speed", 8));
+    const { container } = renderCard(stubPlan(8));
     expect(container.querySelector(".wind-rose-meta-skipped")).toBeNull();
     const line = container.querySelector<HTMLDetailsElement>("details.wind-rose-nearby")!;
     expect(line.open).toBe(false);
@@ -130,7 +99,7 @@ describe("WindRosePanel plan legend", () => {
   });
 
   it("draws Nearby stations as a 28px disclosure row with a chevron", () => {
-    const { container } = renderCard(stubPlan("speed", 8));
+    const { container } = renderCard(stubPlan(8));
     const summary = container.querySelector("details.wind-rose-nearby summary")!;
     expect(summary.querySelector("svg.wind-rose-nearby-chevron")).toBeTruthy();
     const css = source("src/index.css");
@@ -138,7 +107,7 @@ describe("WindRosePanel plan legend", () => {
   });
 
   it("puts Calm in the rose centre and one station footnote with the TMYx link", () => {
-    const { container } = renderCard(stubPlan("speed", 8));
+    const { container } = renderCard(stubPlan(8));
     const card = container.querySelector(".wind-rose-panel.is-plan")!;
     expect(card.querySelector(".wind-rose-calm-caption")).toBeNull();
     expect(card.querySelector(".wind-rose-chart .wind-rose-calm")?.textContent).toMatch(/^Calm \d+\.\d%$/);

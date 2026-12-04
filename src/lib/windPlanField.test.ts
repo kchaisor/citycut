@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CityModel, Pt } from "../types";
 import { WIND_SPEED_BIN_EDGES_MS } from "./windBins";
-import {
-  accumulateSectorExceedance,
-  comfortClassAt,
-  emptyComfortFields,
-  sectorReferenceSpeedMs,
-  windSeasonWeights,
-} from "./windComfort";
+import { sectorReferenceSpeedMs, windSeasonWeights } from "./windSeasonWeights";
 import { rasterGroundWindObstacles, rasterGroundWindWater } from "./groundWindField";
 import type { ColourKey } from "./colours";
 import type { WindRoseSeasonRecord } from "./windRoseData";
@@ -16,7 +10,6 @@ import {
   boxBlur3,
   buildWindPlanRatio,
   cachedWindPlanSpeed,
-  createWindPlanComfortJob,
   createWindPlanSpeedJob,
   fillSolidCells,
   gaussianBlur,
@@ -39,7 +32,6 @@ import {
   windPlanLegendStops,
   windPlanPaintsCell,
   windPlanUnpaintedMask,
-  finishWindPlanComfort,
   windPlanScaleRatio,
   windPlanSiteFingerprint,
   windPlanSpeedRamp,
@@ -203,13 +195,6 @@ describe("pedestrian height", () => {
     expect(at(speed.geometry, speed.speedMs, 0, 0)).toBeCloseTo(station * PEDESTRIAN_HEIGHT_FACTOR, 4);
   });
 
-  it("classes comfort on the pedestrian-height speed", () => {
-    const weights = windSeasonWeights(season({ [WEST]: [0, 0, 1, 0, 0] }, 0), WIND_SPEED_BIN_EDGES_MS);
-    const comfort = run(createWindPlanComfortJob(modelOf(240, []), "height:annual", weights));
-    const centre = (comfort.geometry.rows >> 1) * comfort.geometry.cols + (comfort.geometry.cols >> 1);
-    expect(comfort.fields.p6[centre]).toBe(0);
-    expect(comfortClassAt(comfort.fields, centre)).toBe("standing");
-  });
 });
 
 describe("wind over water", () => {
@@ -289,25 +274,6 @@ describe("wind over water", () => {
     expect(water[idx + 10]).toBe(1);
   });
 
-  it("uses the same walking-height factor for comfort", () => {
-    const comfortWeights = windSeasonWeights(season({ [EAST]: [0.1, 0.3, 0.4, 0.1, 0] }, 0), WIND_SPEED_BIN_EDGES_MS);
-    const comfort = run(createWindPlanComfortJob(halfWater(), "water:annual", comfortWeights));
-    const expected = (factor: number) => {
-      const one = emptyComfortFields(1, 1);
-      accumulateSectorExceedance(one, comfortWeights, EAST, [1], 0, 1, factor);
-      return one;
-    };
-    const land = expected(PEDESTRIAN_HEIGHT_FACTOR);
-    const water = expected(WATER_PEDESTRIAN_HEIGHT_FACTOR);
-    expect(water.p4[0]!).toBeGreaterThan(land.p4[0]!);
-    const inland = at(comfort.geometry, comfort.fields.p4, -118, 0);
-    expect(inland).toBeGreaterThanOrEqual(land.p4[0]!);
-    const shore = at(comfort.geometry, comfort.fields.p4, -10, 0);
-    expect(shore).toBeGreaterThan(inland);
-    expect(shore).toBeGreaterThan(land.p4[0]!);
-    expect(shore).toBeLessThan(water.p4[0]!);
-  });
-
   it("leaves a site with no water exactly as before", () => {
     const model = scatteredHouses(300, 120, 7);
     const speed = run(createWindPlanSpeedJob(model, "dry:annual", windPlanReferenceMs(weights, WEST), WEST));
@@ -315,14 +281,6 @@ describe("wind over water", () => {
     expect(Array.from(speed.speedMs)).toEqual(Array.from(windPlanDisplayField(ratio, geometry, speed.referenceMs)));
     expect(geometry.water.every((cell) => cell === 0)).toBe(true);
     expect(cachedWindPlanSpeed(model, windPlanSpeedKey("dry:annual", WEST))).toBe(speed);
-
-    const comfort = run(createWindPlanComfortJob(model, "dry:annual", weights));
-    const expected = emptyComfortFields(geometry.cols, geometry.rows);
-    accumulateSectorExceedance(expected, weights, WEST, ratio, 0, ratio.length, PEDESTRIAN_HEIGHT_FACTOR);
-    for (let idx = 0; idx < ratio.length; idx++) {
-      if (geometry.solid[idx]) continue;
-      expect(comfort.fields.p4[idx]).toBe(expected.p4[idx]);
-    }
   });
 
   it("keeps a quiet shore boost on land at the water's edge only when the wind comes off the water", () => {
@@ -361,34 +319,6 @@ describe("wind over water", () => {
     expect(windPlanScaleRatio(ratio, geometry, factors)).toBeLessThan(withBay);
   });
 
-  it("never counts a water cell as an unsafe area", () => {
-    const cols = 4;
-    const rows = 1;
-    const fields = emptyComfortFields(cols, rows);
-    fields.p15.set([0, 0, 0.5, 0.5]);
-    const geometry: WindPlanGeometry = {
-      cols,
-      rows,
-      cellM: 2,
-      originE: 0,
-      originN: 0,
-      solid: new Uint8Array(cols),
-      water: Uint8Array.from([0, 0, 1, 1]),
-    };
-    const comfort = finishWindPlanComfort(geometry, fields, "water:unsafe");
-    expect(comfort.unsafeAreas).toHaveLength(0);
-    expect(Array.from(comfort.fields.p15)).toEqual([0, 0, 0, 0]);
-  });
-
-  it("finds unsafe areas on a gale-swept shore only on land", () => {
-    const gale = windSeasonWeights(season({ [WEST]: [0, 0, 0, 0, 0.9] }), WIND_SPEED_BIN_EDGES_MS);
-    const comfort = run(createWindPlanComfortJob(halfWater(), "water:gale", gale));
-    const { geometry } = comfort;
-    expect(comfort.unsafeAreas.length).toBeGreaterThan(0);
-    for (const area of comfort.unsafeAreas) expect(geometry.originE + (area.maxI + 0.5) * geometry.cellM).toBeLessThan(0);
-    expect(at(geometry, comfort.fields.p15, 100, 0)).toBe(0);
-  });
-
   it("keeps cached water fields apart from dry ones for the same season", () => {
     const model = halfWater();
     const speed = run(createWindPlanSpeedJob(model, "water:annual", windPlanReferenceMs(weights, WEST), WEST));
@@ -398,14 +328,9 @@ describe("wind over water", () => {
 });
 
 describe("wind plan field edges", () => {
-  it("keeps a uniform open field uniform to the edge with no unsafe area", () => {
+  it("keeps a uniform open field uniform to the edge", () => {
     const weights = windSeasonWeights(season({ [WEST]: [0.3, 0.3, 0.2, 0.1, 0.0005], [EAST]: [0.05, 0.05, 0, 0, 0] }), WIND_SPEED_BIN_EDGES_MS);
     const model = modelOf(300, []);
-    const comfort = run(createWindPlanComfortJob(model, "open:annual", weights));
-    expect(comfort.unsafeAreas).toHaveLength(0);
-    for (const field of [comfort.fields.p4, comfort.fields.p6, comfort.fields.p8, comfort.fields.p10, comfort.fields.p15]) {
-      expect(Math.max(...field) - Math.min(...field)).toBeLessThan(1e-6);
-    }
     const speed = run(createWindPlanSpeedJob(model, "open:annual", windPlanReferenceMs(weights, WEST), WEST));
     expect(Math.max(...speed.speedMs) - Math.min(...speed.speedMs)).toBeLessThan(1e-4);
   });
@@ -438,24 +363,6 @@ describe("wind plan field edges", () => {
       expect(Math.abs(edge.sum / edge.n - inner.sum / inner.n)).toBeLessThan(0.1);
       expect(edge.fast / edge.n).toBeLessThan(Math.max(0.003, (inner.fast / inner.n) * 2));
     }
-  });
-});
-
-describe("wind plan comfort field", () => {
-  it("finds no unsafe area in light wind", () => {
-    const weights = windSeasonWeights(season({ [WEST]: [0.5, 0.4, 0, 0, 0] }), WIND_SPEED_BIN_EDGES_MS);
-    const comfort = run(createWindPlanComfortJob(oneBuilding(), "light:annual", weights));
-    expect(comfort.unsafeAreas).toHaveLength(0);
-    expect(Math.max(...comfort.fields.p15)).toBe(0);
-  });
-
-  it("flags open ground as unsafe in a gale and keeps the lee calmer", () => {
-    const weights = windSeasonWeights(season({ [WEST]: [0, 0, 0, 0, 0.9] }), WIND_SPEED_BIN_EDGES_MS);
-    const comfort = run(createWindPlanComfortJob(oneBuilding(), "gale:annual", weights));
-    expect(comfort.unsafeAreas.length).toBeGreaterThan(0);
-    const { geometry, fields } = comfort;
-    expect(at(geometry, fields.p15, 30, 0)).toBeLessThan(at(geometry, fields.p15, -30, 0));
-    expect(at(geometry, fields.p15, 0, 0)).toBe(0);
   });
 });
 

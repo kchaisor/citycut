@@ -1,5 +1,7 @@
 # Feature: Plan wind diagrams (Wind speed + Pedestrian comfort)
 
+> **Comfort removed (Kelvin's call, 4 Dec 2026).** The Pedestrian comfort map is gone. Plan view with Wind Rose on shows the Wind speed map only, with the Arrows toggle; there is no Wind speed | Comfort switch, no Lawson legend, no "Unsafe: N areas" line and no site-parcel clip. Views saved on Comfort open on Wind speed, and the A3 wind sheets are always Wind speed. The Comfort sections below are kept as a record of what was built.
+
 ## What it does
 
 In Plan view with Wind Rose on, the ground becomes a top-down wind diagram. A **Wind speed | Comfort** switch in the bottom wind console flips between a velocity map in m/s for one season and direction, and a Lawson-style pedestrian comfort map that combines every direction in the season. Both reuse the wind data and flow model from the 3D wind draft (#232). They are indicative only, not a CFD study.
@@ -163,6 +165,6 @@ These replace earlier layout and card details where they differ. The 8:42 AM str
 ## A3 sheets (Kelvin's OK, 30 Nov 2026)
 
 - In Plan with Wind Rose on, the foot of the Wind Rose card has an "A3 sheets" section with High quality, Transparent and "Export 5 sheets".
-- It keeps the camera and the map on screen (Wind speed or Comfort) and steps through Annual, Summer, Autumn, Winter and Spring, all day, with no design wind.
+- It keeps the camera and the Wind speed map on screen and steps through Annual, Summer, Autumn, Winter and Spring, all day, with no design wind.
 - For each season it waits for the wind map to finish, then composes the A3 wind sheet. The sheets download as one zip, `CityCut_<site>_Wind_Sheets.zip`, and the season, time of day and design wind are put back afterwards.
 - A season with no records at the station, or one whose map does not finish within 5 minutes, is skipped and named under the button.

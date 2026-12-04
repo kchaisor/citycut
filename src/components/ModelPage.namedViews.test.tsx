@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelPage } from "./ModelPage";
 import type { CityModel, Pt } from "../types";
 
-const probe = vi.hoisted(() => ({ solar: null as Record<string, unknown> | null, plan: null as { mode: string; vectorsOn: boolean } | null }));
+const probe = vi.hoisted(() => ({ solar: null as Record<string, unknown> | null, plan: null as { vectorsOn: boolean } | null }));
 
 vi.mock("./Scene3D", () => ({
   Scene3D: ({ solar, exploded, explodeGapM }: { solar?: Record<string, unknown>; exploded?: boolean; explodeGapM?: number }) => {
@@ -19,7 +19,7 @@ vi.mock("./useWindPlan", async (original) => {
     ...actual,
     useWindPlan: (args: Parameters<typeof actual.useWindPlan>[0]) => {
       const plan = actual.useWindPlan(args);
-      probe.plan = { mode: plan.mode, vectorsOn: plan.vectorsOn };
+      probe.plan = { vectorsOn: plan.vectorsOn };
       return plan;
     },
   };
@@ -91,7 +91,7 @@ describe("Named views in ModelPage", () => {
     expect(screen.getByRole("button", { name: /^Corner view/, hidden: true })).toBeTruthy();
   });
 
-  it("restores sun hours settings and the wind plan heatmap mode from a saved view", async () => {
+  it("restores sun hours settings and the wind plan arrows from a saved view, ignoring an old Comfort setting", async () => {
     const user = userEvent.setup();
     const model = sampleModel();
     const first = render(<ModelPage model={model} onHome={vi.fn()} onNewCut={vi.fn()} />);
@@ -128,9 +128,9 @@ describe("Named views in ModelPage", () => {
 
     render(<ModelPage model={model} onHome={vi.fn()} onNewCut={vi.fn()} />);
     await user.click(within(screen.getByRole("toolbar", { name: "Model tools" })).getByRole("button", { name: "Views" }));
-    expect(probe.plan).toMatchObject({ mode: "speed", vectorsOn: true });
+    expect(probe.plan).toMatchObject({ vectorsOn: true });
     await user.click(screen.getByRole("button", { name: /^Study/ }));
-    expect(probe.plan).toMatchObject({ mode: "comfort", vectorsOn: false });
+    expect(probe.plan).toMatchObject({ vectorsOn: false });
     expect(probe.solar).toMatchObject({
       sunHours: true,
       sunHoursWindow: "9to3",

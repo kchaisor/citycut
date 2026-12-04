@@ -401,17 +401,11 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--wind-plan-speed-brisk` | `#b5e35c` | Plan Wind speed map: 2.8 m/s, green-yellow. |
 | `--wind-plan-speed-strong` | `#f3dc3c` | Plan Wind speed map: 3.5 m/s, yellow. |
 | `--wind-plan-speed-fast` | `#ec6a2e` | Plan Wind speed map: top of the site scale and above, orange-red (top of the Velocity legend). |
-| `--wind-plan-sitting` | `#bdf8da` | Plan wind comfort map (Plan view, Wind Rose, Comfort): Lawson sitting band (4 m/s exceeded ≤ 5%), and its legend swatch. Sampled from Kelvin's Lawson reference, 19 Nov 2026. |
-| `--wind-plan-standing` | `#6adca0` | Plan wind comfort map: Lawson standing band (6 m/s). |
-| `--wind-plan-strolling` | `#f8d404` | Plan wind comfort map: Lawson strolling band (8 m/s). |
-| `--wind-plan-walking` | `#faa902` | Plan wind comfort map: Lawson walking band (10 m/s). |
-| `--wind-plan-uncomfortable` | `#f44333` | Plan wind comfort map: uncomfortable band. Unsafe has no fill or mark on the map; it is reported as a count in the card. |
 | `--wind-plan-building` | `#ffffff` | Plan Wind speed map: building footprints drawn over the wind diagram. |
-| `--wind-plan-comfort-building` | `#c5c5c5` | Plan Comfort map: light-grey building footprints, inside and outside the site. |
-| `--wind-plan-basemap` | `#f3f3f3` | Plan Comfort map: muted grey ground inside the cut and outside the site clip. |
-| `--wind-plan-road` | `#e3e3e3` | Plan Comfort map: roads on the muted base map. |
-| `--wind-plan-water` | `#7FBFFF` | Plan wind maps (Wind speed and Comfort): water, the same blue as `--water-fill`. |
-| `--wind-plan-green` | `#e8ebe6` | Plan Comfort map: green space on the muted base map. |
+| `--wind-plan-basemap` | `#f3f3f3` | Plan wind map: muted grey ground inside the cut, around the coloured land. |
+| `--wind-plan-road` | `#e3e3e3` | Plan wind map: roads on the muted base map. |
+| `--wind-plan-water` | `#7FBFFF` | Plan wind map: water, the same blue as `--water-fill`. |
+| `--wind-plan-green` | `#e8ebe6` | Plan wind map: green space on the muted base map. |
 | `--wind-band-0` | `#9ec5e8` | Wind console swatch: 2–10 km/h. |
 | `--wind-band-1` | `#5b9bd5` | Wind console swatch: 10–20 km/h. |
 | `--wind-band-2` | `#2f6fd6` | Wind console swatch: 20–30 km/h. |
@@ -523,12 +517,11 @@ A dash is two lengths in millimetres: how long the mark is, then how long the ga
 | `--wind-plan-building-edge` | Plan wind maps: building footprint edge colour | `#1A1A1A` | colour |
 | `--wind-plan-building-edge-opacity` | Plan wind maps: building edge opacity | `0.4` | 0–1 |
 | `--wind-plan-building-edge-px` | Plan wind maps: building edge weight | `1` | screen px |
-| `--wind-plan-vector-stroke` | Plan wind maps (Wind speed and Comfort): colour of the flow vector arrows | `#FFFFFF` | colour |
+| `--wind-plan-vector-stroke` | Plan wind map: colour of the flow vector arrows | `#FFFFFF` | colour |
 | `--wind-plan-vector-opacity` | Plan wind maps: opacity of the flow vector arrows | `0.9` | 0–1 |
 | `--wind-plan-vector-px` | Plan wind maps: shaft and head weight of the flow vector arrows | `1` | screen px |
 | `--wind-plan-vector-head-px` | Plan wind maps: length of each arrowhead stroke | `2` | screen px |
 | `--wind-plan-vector-max-px` | Plan wind maps: longest arrow (the windiest cell); calm cells draw at 72% of it, and arrows never exceed 88% of the on-screen 22 m grid gap | `18` | screen px |
-| `--wind-plan-swatch-edge` / `--wind-plan-swatch-edge-opacity` | Plan wind card: 1px edge on the comfort legend swatches | `#1A1A1A` / `0.2` | colour / 0–1 |
 
 Green fills, water fills, tree fills, and the other fills are in the Fills table above. This list is the pens. The footpath fill stays named here because the Line styles panel still edits it, and the value itself is in `src/colours.css`.
 

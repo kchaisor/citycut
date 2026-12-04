@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { windSeasonSheetFilename, windSeasonSheetsZipName, windSeasonSheetViewName } from "./windSheet";
+import { WIND_SEASON_SHEET_VIEW_NAME, windSeasonSheetFilename, windSeasonSheetsZipName } from "./windSheet";
 import { DEFAULT_WIND_SETTINGS } from "./windState";
 import {
   windPlanReadyFor,
@@ -17,9 +17,8 @@ describe("wind season sheet files", () => {
     expect(windSeasonSheetsZipName("Carlton VIC", MELBOURNE)).toBe("CityCut_carlton-vic_Wind_Sheets.zip");
   });
 
-  it("titles the sheet with the map on screen", () => {
-    expect(windSeasonSheetViewName("speed")).toBe("Wind Rose · Wind speed");
-    expect(windSeasonSheetViewName("comfort")).toBe("Wind Rose · Pedestrian comfort");
+  it("titles every sheet as the wind speed map", () => {
+    expect(WIND_SEASON_SHEET_VIEW_NAME).toBe("Wind Rose · Wind speed");
   });
 });
 

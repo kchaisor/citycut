@@ -10,7 +10,7 @@ import {
   composeWindSheet,
   windSeasonSheetFilename,
   windSeasonSheetsZipName,
-  windSeasonSheetViewName,
+  WIND_SEASON_SHEET_VIEW_NAME,
   windSheetCropOption,
   windSheetInput,
   type WindSheetSource,
@@ -130,7 +130,7 @@ export function useWindSheetExport({ model, getWind, setWind, getPlan, getSnapsh
           const exporter = getExporter();
           if (!exporter) throw new Error("The 3D view is not ready.");
           const snapshot = { ...getSnapshot(), wind: settings };
-          const sheet = windSheetInput(getSource(), snapshot, model.placeLabel, windSeasonSheetViewName(snapshot.windPlan.mode));
+          const sheet = windSheetInput(getSource(), snapshot, model.placeLabel, WIND_SEASON_SHEET_VIEW_NAME);
           if (!sheet) {
             noData.push(label);
             continue;

@@ -2006,7 +2006,6 @@ export function useModelPage({
       wind: windSettings,
       windStreaksOn,
       windPlan: {
-        mode: windPlan.mode,
         vectorsOn: windPlan.vectorsOn,
         sector: designWind ? null : windPlan.sector,
         view: windPlanView,
@@ -2042,7 +2041,6 @@ export function useModelPage({
     commitSolar({ ...solar, ...snapshot.solar });
     commitWind({ ...windSettings, ...snapshot.wind });
     setWindStreaksOn(snapshot.windStreaksOn);
-    windPlan.setMode(snapshot.windPlan.mode);
     setWindPlanView(snapshot.windPlan.view);
     windPlan.setVectorsOn(snapshot.windPlan.vectorsOn);
     windPlan.restoreSector(snapshot.wind.period, snapshot.windPlan.sector);
@@ -2073,9 +2071,9 @@ export function useModelPage({
     });
   }
 
-  const windSheetSource = useRef<WindSheetSource>({ selection: null, scaleMaxMs: null, comfortShares: null });
+  const windSheetSource = useRef<WindSheetSource>({ selection: null, scaleMaxMs: null });
   useEffect(() => {
-    windSheetSource.current = { selection: siteWind, scaleMaxMs: windPlan.scaleMaxMs, comfortShares: windPlan.comfortShares };
+    windSheetSource.current = { selection: siteWind, scaleMaxMs: windPlan.scaleMaxMs };
   });
 
   const studySignals = useRef<StudyReadySignals>({

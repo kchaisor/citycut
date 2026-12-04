@@ -19,17 +19,7 @@ import {
   type GroundWindObstacles,
 } from "./groundWindField";
 import type { ColourKey } from "./colours";
-import {
-  accumulateSectorExceedance,
-  emptyComfortFields,
-  maskComponents,
-  sectorWindWeight,
-  sectorReferenceSpeedMs,
-  unsafeMask,
-  type ComfortFields,
-  type MaskComponent,
-  type WindSeasonWeights,
-} from "./windComfort";
+import { sectorReferenceSpeedMs, type WindSeasonWeights } from "./windSeasonWeights";
 import { downwindFromSector } from "./windRose";
 
 export const WIND_PLAN_SPEED_MAX_MS = 4;
@@ -160,8 +150,6 @@ export function windPlanReferenceMs(weights: WindSeasonWeights, sector: number):
   return stationMs == null ? null : pedestrianReferenceMs(stationMs);
 }
 
-export type WindPlanMode = "speed" | "comfort";
-
 export type WindPlanGeometry = Pick<GroundWindObstacles, "cols" | "rows" | "cellM" | "originE" | "originN" | "solid"> & {
   water: Uint8Array;
 };
@@ -184,14 +172,6 @@ export type WindPlanSpeed = {
   referenceMs: number;
   geometry: WindPlanGeometry;
   speedMs: Float32Array;
-  flow: WindPlanFlow;
-};
-
-export type WindPlanComfort = {
-  key: string;
-  geometry: WindPlanGeometry;
-  fields: ComfortFields;
-  unsafeAreas: MaskComponent[];
   flow: WindPlanFlow;
 };
 
@@ -219,7 +199,6 @@ type PlanFlow = {
 type PlanCache = {
   flow: PlanFlow | null;
   speed: Map<string, WindPlanSpeed>;
-  comfort: Map<string, WindPlanComfort>;
 };
 
 const SITE_CACHE_LIMIT = 64;
@@ -237,7 +216,7 @@ const planCaches = new WeakMap<CityModel, PlanCache>();
 function planCache(model: CityModel): PlanCache {
   let cache = planCaches.get(model);
   if (!cache) {
-    cache = { flow: null, speed: new Map(), comfort: new Map() };
+    cache = { flow: null, speed: new Map() };
     planCaches.set(model, cache);
   }
   return cache;
@@ -490,10 +469,6 @@ export function cachedWindPlanSpeed(model: CityModel, key: string): WindPlanSpee
   return planCache(model).speed.get(surfaceKey(model, key)) ?? null;
 }
 
-export function cachedWindPlanComfort(model: CityModel, key: string): WindPlanComfort | null {
-  return planCache(model).comfort.get(surfaceKey(model, key)) ?? null;
-}
-
 export function windPlanDisplayField(
   ratio: Float32Array,
   geometry: WindPlanGeometry,
@@ -607,110 +582,6 @@ export function createWindPlanSpeedJob(
       result = { key, sector, referenceMs, geometry, speedMs, flow: { east: directions.east, north: directions.north, speedMs } };
       cache.speed.set(cacheKey, result);
       return true;
-    },
-    result: () => result,
-  };
-}
-
-export function emptyWindPlanFlow(cells: number): WindPlanFlow {
-  return { east: new Float32Array(cells), north: new Float32Array(cells), speedMs: new Float32Array(cells) };
-}
-
-export function accumulateSectorFlow(
-  flow: WindPlanFlow,
-  directions: WindPlanFlowDirections,
-  ratio: ArrayLike<number>,
-  weightMs: number,
-  heightFactors: Float32Array | number,
-): void {
-  if (!(weightMs > 0)) return;
-  for (let idx = 0; idx < flow.speedMs.length; idx++) {
-    const e = directions.east[idx]!;
-    const n = directions.north[idx]!;
-    const length = Math.hypot(e, n);
-    const hf = typeof heightFactors === "number" ? heightFactors : heightFactors[idx]!;
-    const ms = weightMs * ratio[idx]! * hf;
-    flow.speedMs[idx] = flow.speedMs[idx]! + ms;
-    if (length > 1e-6) {
-      flow.east[idx] = flow.east[idx]! + (ms * e) / length;
-      flow.north[idx] = flow.north[idx]! + (ms * n) / length;
-    }
-  }
-}
-
-export function finishWindPlanComfort(geometry: WindPlanGeometry, fields: ComfortFields, key: string, flow?: WindPlanFlow): WindPlanComfort {
-  const { cols, rows } = geometry;
-  const unpainted = windPlanUnpaintedMask(geometry);
-  for (let idx = 0; idx < unpainted.length; idx++) if (unpainted[idx]) fields.p15[idx] = 0;
-  return {
-    key,
-    geometry,
-    fields,
-    unsafeAreas: maskComponents(unsafeMask(fields, unpainted), cols, rows),
-    flow: flow ?? emptyWindPlanFlow(cols * rows),
-  };
-}
-
-export function createWindPlanComfortJob(model: CityModel, seasonKey: string, weights: WindSeasonWeights): WindPlanJob<WindPlanComfort> {
-  const cache = planCache(model);
-  const cacheKey = surfaceKey(model, seasonKey);
-  let result = cache.comfort.get(cacheKey) ?? null;
-  const sectors = [...new Set(weights.bins.map((bin) => bin.sector))];
-  let sectorAt = 0;
-  let ratioJob: PlanRatioJob | null = null;
-  let ratio: Float32Array | null = null;
-  let row = 0;
-  let geometry: WindPlanGeometry | null = null;
-  let fields: ComfortFields | null = null;
-  let flowSum: WindPlanFlow | null = null;
-  let heightFactors: Float32Array | number = PEDESTRIAN_HEIGHT_FACTOR;
-  let planFlowRef: PlanFlow | null = null;
-  const totalWeight = weights.bins.reduce((sum, bin) => sum + bin.weight, 0);
-
-  const work = (budgetMs: number): boolean => {
-    if (!geometry) {
-      const flow = planFlow(model);
-      geometry = windPlanGeometry(flow.inner, flow.water);
-      planFlowRef = flow;
-      fields = emptyComfortFields(geometry.cols, geometry.rows);
-      flowSum = emptyWindPlanFlow(geometry.cols * geometry.rows);
-      return false;
-    }
-    if (sectorAt >= sectors.length) {
-      result = finishWindPlanComfort(geometry, fields!, seasonKey, flowSum!);
-      cache.comfort.set(cacheKey, result);
-      return true;
-    }
-    const sector = sectors[sectorAt]!;
-    if (!ratio) {
-      ratioJob ??= createPlanRatioJob(model, sector);
-      if (!ratioJob.step(budgetMs)) return false;
-      ratio = ratioJob.ratio();
-      heightFactors = sectorHeightFactors(planFlowRef!, sector) ?? PEDESTRIAN_HEIGHT_FACTOR;
-      if (totalWeight > 0) accumulateSectorFlow(flowSum!, ratioJob.directions()!, ratio!, sectorWindWeight(weights, sector) / totalWeight, heightFactors);
-      ratioJob = null;
-      row = 0;
-      return false;
-    }
-    const { cols, rows } = geometry;
-    const next = Math.min(rows, row + WIND_PLAN_ROWS_PER_SLICE);
-    accumulateSectorExceedance(fields!, weights, sector, ratio, row * cols, next * cols, heightFactors);
-    row = next;
-    if (row >= rows) {
-      ratio = null;
-      sectorAt += 1;
-    }
-    return false;
-  };
-
-  return {
-    step(budgetMs) {
-      const start = now();
-      while (!result) {
-        if (work(Math.max(0, budgetMs - (now() - start)))) break;
-        if (now() - start >= budgetMs) break;
-      }
-      return result !== null;
     },
     result: () => result,
   };

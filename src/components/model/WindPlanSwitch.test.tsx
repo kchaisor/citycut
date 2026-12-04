@@ -2,15 +2,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import type { WindPlanMode } from "../../lib/windPlanField";
 import { WindPlanSwitch } from "./WindPlanSwitch";
 
 function Harness() {
-  const [mode, setMode] = useState<WindPlanMode>("speed");
   const [vectorsOn, setVectorsOn] = useState(true);
   return (
-    <div data-mode={mode} data-vectors={vectorsOn ? "on" : "off"} data-testid="plan">
-      <WindPlanSwitch plan={{ mode, setMode, vectorsOn, setVectorsOn }} />
+    <div data-vectors={vectorsOn ? "on" : "off"} data-testid="plan">
+      <WindPlanSwitch plan={{ vectorsOn, setVectorsOn }} />
     </div>
   );
 }
@@ -30,15 +28,10 @@ describe("plan wind switch", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("keeps the Wind speed / Comfort switch working beside it", () => {
+  it("offers no Comfort map, only the Arrows toggle", () => {
     render(<Harness />);
-    const comfort = screen.getByRole("button", { name: "Comfort" });
-    fireEvent.click(comfort);
-    expect(comfort.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Wind speed" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("plan").getAttribute("data-mode")).toBe("comfort");
-    fireEvent.click(screen.getByRole("button", { name: "Arrows" }));
-    expect(screen.getByTestId("plan").getAttribute("data-mode")).toBe("comfort");
-    expect(screen.getByTestId("plan").getAttribute("data-vectors")).toBe("off");
+    expect(screen.queryByRole("button", { name: "Comfort" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wind speed" })).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

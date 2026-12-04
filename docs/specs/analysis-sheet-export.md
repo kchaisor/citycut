@@ -26,7 +26,7 @@ Sketch or screenshot:
 
 ### How it works
 
-1. The export keeps the camera and the on-screen choices (Plan or 3D, Wind speed or Comfort, Whole day or 9am–3pm, Colour only selected) and steps through the variations:
+1. The export keeps the camera and the on-screen choices (Plan or 3D, Whole day or 9am–3pm, Colour only selected) and steps through the variations:
    - Solar: 21 Jun, 22 Sep and 22 Dec.
    - Wind: Annual, Summer, Autumn, Winter and Spring, all day.
 2. For each variation it waits for the study to finish calculating before it captures, as the Views export does today. Sun hours and Comfort can each take a while on a slow machine. The button shows progress ("2 of 3") and can be cancelled.
@@ -48,7 +48,7 @@ Observable checks (tick these on the real desktop view, not implementation detai
 ## Decisions (Kelvin, 30 Nov 2026)
 
 1. **Wind variations:** 5 seasons, all day.
-2. **Wind map:** only the map on screen (Wind speed or Comfort).
+2. **Wind map:** the Wind speed map (the Comfort map was removed on 4 Dec 2026).
 3. **Solar view:** the view on screen (3D or Plan) for each date.
 4. **Views panel:** keeps its PNG export.
 

@@ -9,14 +9,11 @@ import {
   rampRgb,
   windPlanImageUpscale,
   windPlanRampStops,
-  type WindPlanComfort,
   type WindPlanGeometry,
   type WindPlanSpeed,
 } from "../lib/windPlanField";
 import { windPlanSpeedContours, type WorldRing } from "../lib/windPlanContours";
-import { COMFORT_CLASSES, lawsonClass, type ComfortClass } from "../lib/windComfort";
-import { COMFORT_SWATCH } from "./WindPlanCard";
-import { cutExtent, windPlanSiteClip } from "../lib/windPlanSiteClip";
+import { cutExtent } from "../lib/windPlanCut";
 import { windPlanLineStyle, type WindPlanLineStyle, type WindPlanPen } from "../lib/windPlanStyle";
 import {
   WIND_PLAN_VECTOR_HEAD_DEG,
@@ -114,50 +111,6 @@ function speedImage(speed: WindPlanSpeed, scaleMaxMs: number, revision: number):
   }
   ctx.putImageData(image, 0, 0);
   speedImages.set(speed, { revision, scaleMaxMs, canvas });
-  return canvas;
-}
-
-const comfortImages = new WeakMap<WindPlanComfort, { revision: number; canvas: HTMLCanvasElement }>();
-
-function comfortImage(comfort: WindPlanComfort, revision: number): HTMLCanvasElement {
-  const cached = comfortImages.get(comfort);
-  if (cached && cached.revision === revision) return cached.canvas;
-  const { cols, rows } = comfort.geometry;
-  const { p4, p6, p8, p10 } = comfort.fields;
-  const up = windPlanImageUpscale(cols, rows);
-  const width = cols * up;
-  const height = rows * up;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d")!;
-  const image = ctx.createImageData(width, height);
-  const palette = Object.fromEntries(COMFORT_CLASSES.map((cls) => [cls, colourRgb(COMFORT_SWATCH[cls])])) as Record<
-    ComfortClass,
-    { r: number; g: number; b: number }
-  >;
-  for (let py = 0; py < height; py++) {
-    const gy = (py + 0.5) / up - 0.5;
-    for (let px = 0; px < width; px++) {
-      const gx = (px + 0.5) / up - 0.5;
-      const colour =
-        palette[
-          lawsonClass({
-            p4: bilinearSample(p4, cols, rows, gx, gy),
-            p6: bilinearSample(p6, cols, rows, gx, gy),
-            p8: bilinearSample(p8, cols, rows, gx, gy),
-            p10: bilinearSample(p10, cols, rows, gx, gy),
-          })
-        ];
-      const at = (py * width + px) * 4;
-      image.data[at] = colour.r;
-      image.data[at + 1] = colour.g;
-      image.data[at + 2] = colour.b;
-      image.data[at + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  comfortImages.set(comfort, { revision, canvas });
   return canvas;
 }
 
@@ -282,7 +235,7 @@ function strokeInside(ctx: CanvasRenderingContext2D, path: Path2D, pen: WindPlan
 const vectorSites = new WeakMap<WindPlanGeometry, ReturnType<typeof windPlanVectorSites>>();
 const vectorFields = new WeakMap<object, { scaleMs: number; vectors: WindPlanVector[] }>();
 
-function planVectors(data: WindPlanSpeed | WindPlanComfort, scaleMs: number | null): WindPlanVector[] {
+function planVectors(data: WindPlanSpeed, scaleMs: number | null): WindPlanVector[] {
   const cached = vectorFields.get(data);
   const top = scaleMs ?? (cached ? cached.scaleMs : windPlanVectorScaleMs(data.flow, data.geometry));
   if (cached && cached.scaleMs === top) return cached.vectors;
@@ -355,12 +308,8 @@ export function WindPlanOverlay({
   const colourRevision = useColourRevision();
   const buildings = useMemo(() => buildingPath(model), [model]);
   const cut = useMemo(() => cutExtent(model), [model]);
-  const site = useMemo(() => {
-    const clip = windPlanSiteClip(model);
-    return { ...clip, path: ringsPath(clip.rings) };
-  }, [model]);
   const baseMap = useMemo(() => baseMapShapes(model), [model]);
-  const { mode, speed, comfort, scaleMaxMs, vectorsOn } = plan;
+  const { speed, scaleMaxMs, vectorsOn } = plan;
 
   const draw = useCallback(() => {
     const host = hostRef.current;
@@ -377,14 +326,13 @@ export function WindPlanOverlay({
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const data: WindPlanSpeed | WindPlanComfort | null = mode === "speed" ? (scaleMaxMs != null ? speed : null) : comfort;
-    if (!data) return;
+    if (!speed || scaleMaxMs == null) return;
     const style = windPlanLineStyle();
     const ox = t.ox - rect.left;
     const oy = t.oy - rect.top;
     const scale = Math.hypot(t.exX, t.exY) || 1;
     const worldTransform = () => ctx.setTransform(dpr * t.exX, dpr * t.exY, dpr * t.enX, dpr * t.enY, dpr * ox, dpr * oy);
-    const { cols, rows, cellM, originE, originN } = data.geometry;
+    const { cols, rows, cellM, originE, originN } = speed.geometry;
     const gridW = cols * cellM;
     const gridH = rows * cellM;
 
@@ -400,38 +348,26 @@ export function WindPlanOverlay({
     ctx.save();
     clipToLand(ctx, baseMap, cut);
 
-    if (mode === "speed" && speed && scaleMaxMs != null) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(speedImage(speed, scaleMaxMs, colourRevision), originE, originN, gridW, gridH);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(originE + cellM / 2, originN + cellM / 2, gridW - cellM, gridH - cellM);
-      ctx.clip();
-      const levels = windPlanSpeedContours(speed, scaleMaxMs);
-      strokePen(ctx, cachedPath(levels, () => levels.flat()), style.contour, scale);
-      ctx.restore();
-      ctx.fillStyle = getColour("--wind-plan-water");
-      ctx.fill(baseMap.water, "evenodd");
-      if (vectorsOn) drawVectors(ctx, planVectors(speed, scaleMaxMs), t, { x: ox, y: oy }, scale, style, dpr);
-    } else if (mode === "comfort" && comfort) {
-      ctx.save();
-      ctx.clip(site.path, "evenodd");
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(comfortImage(comfort, colourRevision), originE, originN, gridW, gridH);
-      ctx.imageSmoothingEnabled = true;
-      ctx.fillStyle = getColour("--wind-plan-water");
-      ctx.fill(baseMap.water, "evenodd");
-      if (vectorsOn) drawVectors(ctx, planVectors(comfort, null), t, { x: ox, y: oy }, scale, style, dpr);
-      ctx.restore();
-    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(speedImage(speed, scaleMaxMs, colourRevision), originE, originN, gridW, gridH);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(originE + cellM / 2, originN + cellM / 2, gridW - cellM, gridH - cellM);
+    ctx.clip();
+    const levels = windPlanSpeedContours(speed, scaleMaxMs);
+    strokePen(ctx, cachedPath(levels, () => levels.flat()), style.contour, scale);
+    ctx.restore();
+    ctx.fillStyle = getColour("--wind-plan-water");
+    ctx.fill(baseMap.water, "evenodd");
+    if (vectorsOn) drawVectors(ctx, planVectors(speed, scaleMaxMs), t, { x: ox, y: oy }, scale, style, dpr);
     ctx.restore();
 
-    ctx.fillStyle = getColour(mode === "comfort" ? "--wind-plan-comfort-building" : "--wind-plan-building");
+    ctx.fillStyle = getColour("--wind-plan-building");
     ctx.fill(buildings, "nonzero");
     strokeInside(ctx, buildings, style.buildingEdge, scale);
     ctx.restore();
-  }, [store, mode, speed, comfort, scaleMaxMs, vectorsOn, buildings, cut, site, baseMap, colourRevision]);
+  }, [store, speed, scaleMaxMs, vectorsOn, buildings, cut, baseMap, colourRevision]);
 
   const frame = useRef<number | null>(null);
   const schedule = useCallback(() => {
@@ -462,7 +398,7 @@ export function WindPlanOverlay({
   }, [store, schedule]);
 
   return (
-    <div ref={hostRef} className="wind-plan-overlay" aria-hidden="true" data-wind-plan-mode={mode} data-wind-plan-vectors={vectorsOn ? "on" : "off"}>
+    <div ref={hostRef} className="wind-plan-overlay" aria-hidden="true" data-wind-plan-vectors={vectorsOn ? "on" : "off"}>
       <canvas ref={canvasRef} className="wind-plan-canvas" />
     </div>
   );
