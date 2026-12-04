@@ -9,6 +9,7 @@ import {
   isInspectClick,
   nearestTreeIdAt,
   pickSceneSelectionFromHits,
+  picksThroughCard,
   sceneSelectionBuildingId,
   type SceneSelection,
 } from "./sceneInspectPick";
@@ -33,6 +34,14 @@ function buildingHit(buildingId: number): THREE.Intersection {
 }
 
 describe("scene inspect pick helpers", () => {
+  it("lets a click on an open card switch to a building or tree behind it, but not to bare ground", () => {
+    const at = { clientX: 0, clientY: 0, world: { east: 0, north: 0, up: 0 } };
+    expect(picksThroughCard({ kind: "building", buildingId: 1, ...at })).toBe(true);
+    expect(picksThroughCard({ kind: "tree", treeId: 1, ...at } as SceneSelection)).toBe(true);
+    expect(picksThroughCard({ kind: "terrain", ...at } as SceneSelection)).toBe(false);
+    expect(picksThroughCard(null)).toBe(false);
+  });
+
   it("reads building id from building selections only", () => {
     const building: SceneSelection = {
       kind: "building",
