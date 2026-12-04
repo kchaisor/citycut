@@ -30,6 +30,7 @@ import {
   type MaskComponent,
   type WindSeasonWeights,
 } from "./windComfort";
+import { downwindFromSector } from "./windRose";
 
 export const WIND_PLAN_SPEED_MAX_MS = 4;
 export const WIND_PLAN_SCALE_PERCENTILE = 0.995;
@@ -95,52 +96,59 @@ export const PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, P
 
 export const OPEN_WATER_PROFILE_ALPHA = 0.11;
 export const WATER_PEDESTRIAN_HEIGHT_FACTOR = powerLawHeightFactor(STATION_HEIGHT_M, PEDESTRIAN_HEIGHT_M, OPEN_WATER_PROFILE_ALPHA);
-export const WATER_SHORE_BLEND_M = 60;
-export const WIND_PLAN_WATER_VERSION = 2;
+export const WATER_FETCH_DEVELOP_M = 125;
+export const WATER_SHORE_FADE_M = 200;
+export const WIND_PLAN_WATER_VERSION = 3;
 
-export function pedestrianHeightFactorAt(waterDistanceM: number): number {
-  const t = Math.max(0, 1 - waterDistanceM / WATER_SHORE_BLEND_M);
+export function pedestrianHeightFactorAt(waterExposure: number): number {
+  const t = Math.min(1, Math.max(0, waterExposure));
   return PEDESTRIAN_HEIGHT_FACTOR + (WATER_PEDESTRIAN_HEIGHT_FACTOR - PEDESTRIAN_HEIGHT_FACTOR) * t;
 }
 
-export function waterDistanceField(water: Uint8Array, cols: number, rows: number, cellM: number): Float32Array {
-  const dist = new Float32Array(water.length);
-  for (let idx = 0; idx < water.length; idx++) dist[idx] = water[idx] ? 0 : Infinity;
-  const diag = cellM * Math.SQRT2;
-  const relax = (idx: number, i: number, j: number, di: number, dj: number, step: number) => {
-    const x = i + di;
-    const y = j + dj;
-    if (x < 0 || y < 0 || x >= cols || y >= rows) return;
-    const d = dist[y * cols + x]! + step;
-    if (d < dist[idx]!) dist[idx] = d;
-  };
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
+export function upwindWaterExposureField(water: Uint8Array, cols: number, rows: number, cellM: number, sector: number): Float32Array {
+  const down = downwindFromSector(sector);
+  const sx = down.east >= 0 ? 1 : -1;
+  const sy = down.north >= 0 ? 1 : -1;
+  const ax = Math.abs(down.east);
+  const ay = Math.abs(down.north);
+  const wSelf = (1 - ax) * (1 - ay);
+  const wX = ax * (1 - ay);
+  const wY = (1 - ax) * ay;
+  const wXY = ax * ay;
+  const gainWater = 1 - Math.exp(-cellM / WATER_FETCH_DEVELOP_M);
+  const gainLand = 1 - Math.exp(-cellM / WATER_SHORE_FADE_M);
+  const exposure = new Float32Array(water.length);
+  for (let jj = 0; jj < rows; jj++) {
+    const j = sy > 0 ? jj : rows - 1 - jj;
+    for (let ii = 0; ii < cols; ii++) {
+      const i = sx > 0 ? ii : cols - 1 - ii;
       const idx = j * cols + i;
-      relax(idx, i, j, -1, 0, cellM);
-      relax(idx, i, j, 0, -1, cellM);
-      relax(idx, i, j, -1, -1, diag);
-      relax(idx, i, j, 1, -1, diag);
+      const target = water[idx] ? 1 : 0;
+      const gain = target ? gainWater : gainLand;
+      const at = (x: number, y: number) => (x < 0 || y < 0 || x >= cols || y >= rows ? target : exposure[y * cols + x]!);
+      const rest = wX * at(i - sx, j) + wY * at(i, j - sy) + wXY * at(i - sx, j - sy);
+      exposure[idx] = (rest * (1 - gain) + target * gain) / (1 - wSelf * (1 - gain));
     }
   }
-  for (let j = rows - 1; j >= 0; j--) {
-    for (let i = cols - 1; i >= 0; i--) {
-      const idx = j * cols + i;
-      relax(idx, i, j, 1, 0, cellM);
-      relax(idx, i, j, 0, 1, cellM);
-      relax(idx, i, j, 1, 1, diag);
-      relax(idx, i, j, -1, 1, diag);
-    }
-  }
-  return dist;
+  return exposure;
 }
 
-export function pedestrianHeightFactors(water: Uint8Array, cols: number, rows: number, cellM: number): Float32Array | null {
+export function pedestrianHeightFactors(water: Uint8Array, cols: number, rows: number, cellM: number, sector: number): Float32Array | null {
   if (!water.some((cell) => cell === 1)) return null;
-  const dist = waterDistanceField(water, cols, rows, cellM);
-  const out = new Float32Array(dist.length);
-  for (let idx = 0; idx < out.length; idx++) out[idx] = pedestrianHeightFactorAt(dist[idx]!);
+  const exposure = upwindWaterExposureField(water, cols, rows, cellM, sector);
+  const out = new Float32Array(exposure.length);
+  for (let idx = 0; idx < out.length; idx++) out[idx] = water[idx] ? WATER_PEDESTRIAN_HEIGHT_FACTOR : pedestrianHeightFactorAt(exposure[idx]!);
   return out;
+}
+
+function sectorHeightFactors(flow: PlanFlow, sector: number): Float32Array | null {
+  if (!flow.hasWater) return null;
+  let factors = flow.heightFactors.get(sector);
+  if (!factors) {
+    factors = pedestrianHeightFactors(flow.water, flow.inner.cols, flow.inner.rows, flow.inner.cellM, sector)!;
+    flow.heightFactors.set(sector, factors);
+  }
+  return factors;
 }
 
 export function pedestrianReferenceMs(stationMs: number): number {
@@ -204,7 +212,8 @@ type PlanFlow = {
   ratios: Map<number, Float32Array>;
   directions: Map<number, WindPlanFlowDirections>;
   water: Uint8Array;
-  heightFactors: Float32Array | null;
+  hasWater: boolean;
+  heightFactors: Map<number, Float32Array>;
 };
 
 type PlanCache = {
@@ -411,9 +420,9 @@ function planFlow(model: CityModel): PlanFlow {
     const pad = windPlanEdgePadCells(inner);
     const padded: GroundWindFieldCache = { model, obstacles: periodicPadObstacles(inner, pad), grids: new Map(), builds: 0 };
     const water = rasterGroundWindWater(model, inner, inner.solid);
-    const heightFactors = pedestrianHeightFactors(water, inner.cols, inner.rows, inner.cellM);
+    const hasWater = water.some((cell) => cell === 1);
     const fingerprint = windPlanSiteFingerprint(inner, water);
-    cache.flow = { inner, fingerprint, pad, padded, ratios: new Map(), directions: new Map(), water, heightFactors };
+    cache.flow = { inner, fingerprint, pad, padded, ratios: new Map(), directions: new Map(), water, hasWater, heightFactors: new Map() };
   }
   return cache.flow;
 }
@@ -541,7 +550,7 @@ export function createWindPlanScaleJob(model: CityModel, views: readonly WindPla
     if (!siteScaleRatios.has(ratioKey(sector))) {
       ratioJob ??= createPlanRatioJob(model, sector);
       if (!ratioJob.step(budgetMs)) return false;
-      rememberSite(siteScaleRatios, ratioKey(sector), windPlanScaleRatio(ratioJob.ratio()!, windPlanGeometry(flow.inner, flow.water), flow.heightFactors));
+      rememberSite(siteScaleRatios, ratioKey(sector), windPlanScaleRatio(ratioJob.ratio()!, windPlanGeometry(flow.inner, flow.water), sectorHeightFactors(flow, sector)));
       ratioJob = null;
     }
     sectorAt += 1;
@@ -593,7 +602,7 @@ export function createWindPlanSpeedJob(
       }
       const flow = ratioJob!.flow()!;
       const geometry = windPlanGeometry(flow.inner, flow.water);
-      const speedMs = windPlanDisplayField(ratioJob!.ratio()!, geometry, referenceMs, flow.heightFactors);
+      const speedMs = windPlanDisplayField(ratioJob!.ratio()!, geometry, referenceMs, sectorHeightFactors(flow, sector));
       const directions = ratioJob!.directions()!;
       result = { key, sector, referenceMs, geometry, speedMs, flow: { east: directions.east, north: directions.north, speedMs } };
       cache.speed.set(cacheKey, result);
@@ -655,13 +664,14 @@ export function createWindPlanComfortJob(model: CityModel, seasonKey: string, we
   let fields: ComfortFields | null = null;
   let flowSum: WindPlanFlow | null = null;
   let heightFactors: Float32Array | number = PEDESTRIAN_HEIGHT_FACTOR;
+  let planFlowRef: PlanFlow | null = null;
   const totalWeight = weights.bins.reduce((sum, bin) => sum + bin.weight, 0);
 
   const work = (budgetMs: number): boolean => {
     if (!geometry) {
       const flow = planFlow(model);
       geometry = windPlanGeometry(flow.inner, flow.water);
-      heightFactors = flow.heightFactors ?? PEDESTRIAN_HEIGHT_FACTOR;
+      planFlowRef = flow;
       fields = emptyComfortFields(geometry.cols, geometry.rows);
       flowSum = emptyWindPlanFlow(geometry.cols * geometry.rows);
       return false;
@@ -676,6 +686,7 @@ export function createWindPlanComfortJob(model: CityModel, seasonKey: string, we
       ratioJob ??= createPlanRatioJob(model, sector);
       if (!ratioJob.step(budgetMs)) return false;
       ratio = ratioJob.ratio();
+      heightFactors = sectorHeightFactors(planFlowRef!, sector) ?? PEDESTRIAN_HEIGHT_FACTOR;
       if (totalWeight > 0) accumulateSectorFlow(flowSum!, ratioJob.directions()!, ratio!, sectorWindWeight(weights, sector) / totalWeight, heightFactors);
       ratioJob = null;
       row = 0;
