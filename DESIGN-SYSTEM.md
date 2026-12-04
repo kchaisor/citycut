@@ -5,7 +5,7 @@ Source token files: `src/theme.css` (all chrome, including the Studio HUD), `src
 
 ## 1. The rule
 
-1. **Tokens only.** In CSS and TSX, every colour, font size, weight, radius, shadow, duration, z-index and spacing value comes from a `var(--…)` in a token file. No raw `px`/hex/`rgb(` outside `:root`. The only exceptions are `0`, `1px` hairlines, `100%`, and geometry computed in code (map/3D/SVG plan).
+1. **Tokens only.** In CSS and TSX, every colour, font size, weight, radius, shadow, duration, z-index and spacing value comes from a `var(--…)` in a token file. No raw `px`/hex/`rgb(` outside `:root`. The only exceptions are `0`, `1px` hairlines, `100%`, and geometry computed in code (map/3D/SVG plan). Enforced for new code by src/lib/designRules.test.ts (ratchet).
 2. **No new tokens without a row here.** If you need a value that isn't in this file, add it to the token file, add the row here and in THEME.md in the same PR.
 3. **Check, then declare.** Before asking to merge UI work, check the screenshots against §3–§8. List every deviation in the PR body under `Design-system deviations:` (value, where, why). Write "none" if there are none.
 4. **Hard checks** (MUST): text ≥ 4.5:1, UI parts and focus rings ≥ 3:1, a visible `:focus-visible` on every control, no HUD overlap at 1440×900 and 1280×800, and a `prefers-reduced-motion` path for every transition.
@@ -181,6 +181,8 @@ Control heights: `--control-xs` 24 · `--control-sm` 28 · `--control-md` 32 · 
 Reduced motion (MUST): under `prefers-reduced-motion: reduce`, set movement (translate, scale, camera fly) to 0ms and allow only opacity fades of `--dur-fast` or less. JS-driven motion (camera, wind streaks, ripples) checks `matchMedia` the same way `Scene3D.tsx` and `windStreakMotion.ts` already do. Animate only `opacity`/`transform`, never `box-shadow` or layout. The wind ground-flow and the wind-streak arrows share one pause: under reduced motion they start paused, and Play at the end of the wind row (or "Animate anyway" on the slider) starts them (Kelvin, 23 Nov 2026).
 
 ## 10. Cleanup list (for a later code pass, not this PR)
+
+Items 5, 14, 16 and 19 are frozen at today's counts by src/lib/designRules.test.ts; lower the baseline when you fix one.
 
 Line numbers are from the 17 Nov audit and have drifted. Items 1, 11, 12 and 21 change how the app looks, so they wait for a design call: on 28 Nov 2026 Kelvin chose to keep today's look when the token files were merged.
 
