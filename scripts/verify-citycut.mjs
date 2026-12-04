@@ -56,6 +56,17 @@ async function ensureAnalysisOn(page, kind) {
   }
 }
 
+const REFUSED_URL_CHARS = 160;
+
+function logRefusedResponses(context) {
+  context.on("response", (response) => {
+    if (response.status() < 400) return;
+    const retryAfter = response.headers()["retry-after"];
+    console.error(`[HTTP ${response.status()}] ${response.url().slice(0, REFUSED_URL_CHARS)}${retryAfter ? ` retry-after=${retryAfter}` : ""}`);
+  });
+  return context;
+}
+
 async function rasterizeSvgPng(browser, svg, width, height) {
   const page = await browser.newPage();
   await page.setViewportSize({
@@ -239,6 +250,8 @@ async function main() {
         "--no-sandbox",
       ],
     });
+    const openContext = browser.newContext.bind(browser);
+    browser.newContext = async (options) => logRefusedResponses(await openContext(options));
 
     const context = await browser.newContext({
       viewport: VIEWPORT,
