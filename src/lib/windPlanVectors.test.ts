@@ -2,17 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CityModel, Pt } from "../types";
 import { downwindFromSector } from "./windRose";
-import { windSeasonWeights } from "./windComfort";
+import { windSeasonWeights } from "./windSeasonWeights";
 import { WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 import type { WindRoseSeasonRecord } from "./windRoseData";
 import {
-  accumulateSectorFlow,
   buildWindPlanRatio,
-  createWindPlanComfortJob,
   createWindPlanSpeedJob,
-  emptyWindPlanFlow,
   windPlanReferenceMs,
-  type WindPlanFlow,
   type WindPlanGeometry,
   type WindPlanJob,
 } from "./windPlanField";
@@ -161,26 +157,6 @@ describe("plan wind vector directions", () => {
     expect(wake.strength).toBeLessThan(open.strength);
   });
 
-  it("frequency-weights the comfort vectors across headings", () => {
-    const comfort = run(createWindPlanComfortJob(model, "vec:annual", weights));
-    const vectors = windPlanVectors(windPlanVectorSites(comfort.geometry), comfort.flow, 4);
-    const open = nearest(vectors, -150, -150);
-    const s = downwindFromSector(SOUTH);
-    const w = downwindFromSector(WEST);
-    const mixE = s.east + w.east;
-    const mixN = s.north + w.north;
-    const mixLen = Math.hypot(mixE, mixN);
-    expect((open.dirE * mixE + open.dirN * mixN) / mixLen).toBeGreaterThan(0.95);
-  });
-
-  it("weights each heading's flow by its share of wind", () => {
-    const flow: WindPlanFlow = emptyWindPlanFlow(1);
-    accumulateSectorFlow(flow, { east: Float32Array.of(1), north: Float32Array.of(0) }, [1], 3, 1);
-    accumulateSectorFlow(flow, { east: Float32Array.of(0), north: Float32Array.of(2) }, [1], 1, 1);
-    expect(flow.east[0]).toBeCloseTo(3);
-    expect(flow.north[0]).toBeCloseTo(1);
-    expect(flow.speedMs[0]).toBeCloseTo(4);
-  });
 });
 
 describe("plan wind vector sizing", () => {

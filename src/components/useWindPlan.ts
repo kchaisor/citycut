@@ -5,23 +5,17 @@ import type { SiteWindSelection, WindRoseSeasonId } from "../lib/windRoseData";
 import type { DesignWind, DesignWindId } from "../lib/windDesignWinds";
 import { seasonRecord } from "../lib/windRoseStats";
 import type { WindDaypartId } from "../lib/windDayparts";
-import { windSeasonWeights, type WindSeasonWeights } from "../lib/windComfort";
-import { comfortShares, type ComfortShares } from "../lib/windComfortShares";
+import { windSeasonWeights, type WindSeasonWeights } from "../lib/windSeasonWeights";
 import type { WindPlanViewId } from "../lib/windState";
-import { windPlanSiteClip } from "../lib/windPlanSiteClip";
 import {
-  cachedWindPlanComfort,
   cachedWindPlanScale,
   cachedWindPlanSpeed,
-  createWindPlanComfortJob,
   createWindPlanScaleJob,
   createWindPlanSpeedJob,
   windPlanReferenceMs,
   windPlanScaleKey,
   windPlanSpeedKey,
-  type WindPlanComfort,
   type WindPlanJob,
-  type WindPlanMode,
   type WindPlanSpeed,
   type WindPlanView,
 } from "../lib/windPlanField";
@@ -29,14 +23,12 @@ import {
 declare global {
   interface Window {
     __citycutWindPlan?: {
-      readonly mode: WindPlanMode;
       readonly vectors: boolean;
       readonly season: WindPeriodId | DesignWindId;
       readonly dirDeg: number | null;
       readonly referenceMs: number | null;
       readonly scaleMaxMs: number | null;
       readonly ready: boolean;
-      readonly unsafeAreas: number | null;
     };
   }
 }
@@ -49,8 +41,6 @@ export type WindPlanState = {
   active: boolean;
   view: WindPlanViewId;
   setView: (view: WindPlanViewId) => void;
-  mode: WindPlanMode;
-  setMode: (mode: WindPlanMode) => void;
   vectorsOn: boolean;
   setVectorsOn: (on: boolean) => void;
   sector: number | null;
@@ -65,8 +55,6 @@ export type WindPlanState = {
   ready: boolean;
   scaleMaxMs: number | null;
   speed: WindPlanSpeed | null;
-  comfort: WindPlanComfort | null;
-  comfortShares: ComfortShares | null;
 };
 
 function seasonKey(siteWind: SiteWindSelection, period: WindPeriodId | DesignWindId, daypart: WindDaypartId = "all"): string {
@@ -140,7 +128,6 @@ export function useWindPlan({
   view?: WindPlanViewId;
   setView?: (view: WindPlanViewId) => void;
 }): WindPlanState {
-  const [mode, setMode] = useState<WindPlanMode>("speed");
   const [vectorsOn, setVectorsOn] = useState(true);
   const [override, setOverride] = useState<{ period: WindPeriodId; sector: number } | null>(null);
   const [revision, setRevision] = useState(0);
@@ -202,7 +189,6 @@ export function useWindPlan({
     active && speedKey && sector != null && scaleMaxMs != null
       ? cachedWindPlanSpeed(model, windPlanSpeedKey(speedKey, sector))
       : null;
-  const comfort = active && key ? cachedWindPlanComfort(model, key) : null;
 
   useEffect(() => {
     if (active || !scaleWanted || scaleViews.length === 0) return;
@@ -216,45 +202,38 @@ export function useWindPlan({
     const jobs: Array<WindPlanJob<unknown>> = [];
     const speedJob = sector != null ? createWindPlanSpeedJob(model, speedKey, referenceMs, sector) : null;
     const scaleJob = scaleViews.length > 0 ? createWindPlanScaleJob(model, scaleViews) : null;
-    const comfortJob = createWindPlanComfortJob(model, key, weights);
-    const first = mode === "comfort" ? [comfortJob, speedJob, scaleJob] : [speedJob, scaleJob, comfortJob];
-    for (const job of first) if (job && !job.result()) jobs.push(job);
+    for (const job of [speedJob, scaleJob]) if (job && !job.result()) jobs.push(job);
     if (jobs.length === 0) return;
     return runJobs(jobs, () => setRevision((r) => r + 1));
-  }, [active, key, speedKey, weights, sector, referenceMs, mode, model, scaleViews]);
+  }, [active, key, speedKey, weights, sector, referenceMs, model, scaleViews]);
 
   const hasData = weights != null && weights.bins.length > 0;
-  const shares = useMemo(() => (comfort ? comfortShares(comfort, windPlanSiteClip(model).rings) : null), [comfort, model]);
-  const ready = mode === "speed" ? speed != null || (hasData && referenceMs == null) : comfort != null;
+  const ready = speed != null || (hasData && referenceMs == null);
 
   useEffect(() => {
     if (!active) return;
     window.__citycutWindPlan = {
-      mode,
       vectors: vectorsOn,
       season: designWind ? designWind.id : period,
-      dirDeg: mode === "speed" && sector != null ? sectorCenterDeg(sector) : null,
-      referenceMs: mode === "speed" ? referenceMs : null,
+      dirDeg: sector != null ? sectorCenterDeg(sector) : null,
+      referenceMs,
       scaleMaxMs,
       ready,
-      unsafeAreas: comfort ? comfort.unsafeAreas.length : null,
     };
     return () => {
       delete window.__citycutWindPlan;
     };
-  }, [active, mode, vectorsOn, period, designWind, sector, referenceMs, scaleMaxMs, ready, comfort, revision]);
+  }, [active, vectorsOn, period, designWind, sector, referenceMs, scaleMaxMs, ready, revision]);
 
   return {
     active,
     view,
     setView,
-    mode,
-    setMode,
     vectorsOn,
     setVectorsOn,
     sector,
     designWind,
-    dirLabel: mode === "comfort" ? "All" : sector != null ? sectorLabel(sector) : "—",
+    dirLabel: sector != null ? sectorLabel(sector) : "—",
     selectSector,
     restoreSector,
     stepSector,
@@ -264,7 +243,5 @@ export function useWindPlan({
     ready,
     scaleMaxMs,
     speed,
-    comfort,
-    comfortShares: shares,
   };
 }

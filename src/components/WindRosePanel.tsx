@@ -11,12 +11,9 @@ import { WindRoseSvgChart, type WindRosePicker } from "./WindRoseSvgChart";
 import { WindPlanLegend, WindPlanRows, WindPlanVelocityLegend, windPlanSeasonLabel } from "./WindPlanCard";
 import type { WindPlanState } from "./useWindPlan";
 
-export function windRosePickerOn(
-  plan: Pick<WindPlanState, "active" | "mode"> | null,
-  flowHeading: boolean,
-): boolean {
+export function windRosePickerOn(plan: Pick<WindPlanState, "active"> | null, flowHeading: boolean): boolean {
   if (!plan) return false;
-  return plan.active ? plan.mode === "speed" : flowHeading;
+  return plan.active || flowHeading;
 }
 
 export function WindRosePanel({

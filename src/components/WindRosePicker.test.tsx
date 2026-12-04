@@ -243,27 +243,6 @@ describe("plan wind rose picker", () => {
     });
     expect(document.querySelector(".wind-rose-tip")?.textContent).toMatch(/^NE · Annual · \d+% of hours · \d+\.\d m\/s$/);
   });
-
-  it("keeps Comfort on all directions with no clickable rose", () => {
-    function ComfortHarness() {
-      const plan = useWindPlan({ model: openModel, siteWind: pyrmont, period: "annual", active: true });
-      return (
-        <>
-          <button type="button" onClick={() => plan.setMode("comfort")}>
-            Comfort
-          </button>
-          <WindRosePanel selection={pyrmont} period="annual" plan={plan} />
-        </>
-      );
-    }
-    render(<ComfortHarness />);
-    act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Comfort" }));
-    });
-    expect(directionText()).toBe("All");
-    expect(document.querySelector(".wind-rose-picker-svg")).toBeNull();
-    expect(document.querySelector(".wind-rose-hit")).toBeNull();
-  });
 });
 
 describe("wind rose hit targets", () => {
@@ -338,7 +317,7 @@ describe("plan wind overlay", () => {
       return <WindPlanOverlay model={openModel} plan={plan} store={store} />;
     }
     const { container } = render(<OverlayHarness />);
-    expect(container.querySelector(".wind-plan-overlay")?.getAttribute("data-wind-plan-mode")).toBe("speed");
+    expect(container.querySelector(".wind-plan-overlay")).toBeTruthy();
     expect(container.querySelector(".wind-plan-arrow")).toBeNull();
     expect(container.querySelector(".wind-plan-arrow-chip")).toBeNull();
     expect(container.textContent).not.toContain("Wind from");

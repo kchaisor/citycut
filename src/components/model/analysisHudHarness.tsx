@@ -69,7 +69,6 @@ export function AnalysisHudHarness({
   const [windSettings, setWindSettings] = useState<WindViewSettings>(DEFAULT_WIND_SETTINGS);
   const [renderQuality, setRenderQuality] = useState<"high" | "fast">("high");
   const [sunDomeSizeM, setSunDomeSizeM] = useState<number | null>(null);
-  const [planMode, setPlanMode] = useState<"speed" | "comfort">("speed");
   const [vectorsOn, setVectorsOn] = useState(true);
   const [planView, setPlanView] = useState<WindPlanViewId>(initialPlanView);
   const [eyeM, setEyeM] = useState(1.6);
@@ -164,8 +163,6 @@ export function AnalysisHudHarness({
       active: windPlanMapShown({ tab, projection, windOn: analyses.wind, hasSiteWind: true, planView }),
       view: planView,
       setView: setPlanView,
-      mode: planMode,
-      setMode: setPlanMode,
       vectorsOn,
       setVectorsOn,
     },

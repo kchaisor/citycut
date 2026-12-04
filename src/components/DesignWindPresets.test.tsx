@@ -84,8 +84,6 @@ describe("WindPlanRows water note", () => {
     active: true,
     view: "map" as const,
     setView: () => {},
-    mode: "speed" as const,
-    setMode: () => {},
     vectorsOn: true,
     setVectorsOn: () => {},
     sector: 12,
@@ -100,8 +98,6 @@ describe("WindPlanRows water note", () => {
     ready: true,
     scaleMaxMs: 4,
     speed: null,
-    comfort: null,
-    comfortShares: null,
   };
 
   it("makes no claim about wind over water, which the plan leaves unpainted", () => {

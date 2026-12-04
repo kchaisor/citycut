@@ -1,12 +1,10 @@
-import { COMFORT_SWATCH, windPlanSeasonLabel, windPlanTitle } from "../components/WindPlanCard";
+import { WIND_PLAN_TITLE, windPlanSeasonLabel } from "../components/WindPlanCard";
 import { getColour } from "./colours";
 import type { NamedViewSnapshot } from "./namedViews";
 import { WIND_DAYPARTS } from "./windDayparts";
 import { findDesignWind, designWindsFor } from "./windDesignWinds";
 import { formatCalmPercent, WIND_BAND_COLOUR_VARS, windSpeedBinRangeLabel } from "./windBins";
-import { COMFORT_CLASSES, COMFORT_CLASS_LABELS, COMFORT_THRESHOLDS_MS } from "./windComfort";
-import { comfortShareLabel, type ComfortShares } from "./windComfortShares";
-import { windPlanLegendStops, windPlanSpeedTicks, type WindPlanMode } from "./windPlanField";
+import { windPlanLegendStops, windPlanSpeedTicks } from "./windPlanField";
 import type { WindPeriodId, WindPeriodStats } from "./windRose";
 import { formatStationLine1, windRoseStationLines } from "./windRoseCaptions";
 import {
@@ -44,7 +42,6 @@ import {
   type SheetRect,
   type SheetStyle,
 } from "./a3Sheet";
-import type { WindPlanViewId } from "./windState";
 import { windPrevailingBadge } from "../components/model/windRoseCard";
 
 export type { PixelGrid, Rgb, SheetRect };
@@ -64,7 +61,6 @@ const WIND_BAND_COUNT = WIND_BAND_COLOUR_VARS.length;
 const CFD_NOTE = "Indicative only, not a CFD study";
 const ROSE_RINGS_KEY = `Rings ${WIND_ROSE_FREQUENCY_GUIDES.map((frac) => `${Math.round(frac * 100)}%`).join(" / ")}`;
 const REGIONAL_NOTE = "Regional station, not site wind";
-const COMFORT_LIMITS_MS = COMFORT_THRESHOLDS_MS.slice(0, COMFORT_CLASSES.length - 1);
 
 export type WindSheetInput = {
   siteName: string;
@@ -73,10 +69,7 @@ export type WindSheetInput = {
   seasonTimeLabel: string;
   prevailing: string;
   calm: string | null;
-  mode: WindPlanMode;
-  planView: WindPlanViewId;
   scaleMaxMs: number | null;
-  comfortShares: ComfortShares | null;
   stationLine: string;
   sourceLine: string;
 };
@@ -84,7 +77,6 @@ export type WindSheetInput = {
 export type WindSheetSource = {
   selection: SiteWindSelection | null;
   scaleMaxMs: number | null;
-  comfortShares: ComfortShares | null;
 };
 
 export type WindSheetStyle = SheetStyle;
@@ -134,10 +126,7 @@ export function windSheetInput(
     seasonTimeLabel: `${season} · ${WIND_DAYPARTS[daypart].label}`,
     prevailing: badge.prevailing,
     calm: badge.calm,
-    mode: snapshot.windPlan.mode,
-    planView: snapshot.windPlan.view,
     scaleMaxMs: source.scaleMaxMs,
-    comfortShares: source.comfortShares,
     stationLine: formatStationLine1(selection).replace(/⁠/g, "").replace(/ /g, " "),
     sourceLine: windRoseStationLines(selection).line2,
   };
@@ -208,37 +197,12 @@ function drawBandLegend(pen: Pen, y: number): number {
 }
 
 function drawPlanLegend(pen: Pen, input: WindSheetInput, y: number): number {
-  const comfort = input.mode === "comfort" && input.planView !== "flow";
   const { ctx, layout, fonts, style } = pen;
   const column = layout.column;
-  let cursor = kicker(pen, windPlanTitle({ mode: comfort ? "comfort" : "speed" }), y);
+  let cursor = kicker(pen, WIND_PLAN_TITLE, y);
   const barHeight = Math.round(layout.unit * 2.5);
-  const caption = comfort ? "Comfort (m/s, 5% of the time)" : "Velocity (m/s)";
-  text(pen, caption, column.x, cursor + fontSizePx(layout, -1), fonts.sans(-1, 600), style.ink);
+  text(pen, "Velocity (m/s)", column.x, cursor + fontSizePx(layout, -1), fonts.sans(-1, 600), style.ink);
   cursor += Math.round(fontSizePx(layout, -1) * 1.6);
-  if (comfort) {
-    const segment = column.width / COMFORT_CLASSES.length;
-    COMFORT_CLASSES.forEach((cls, k) => {
-      ctx.fillStyle = getColour(COMFORT_SWATCH[cls]);
-      ctx.fillRect(Math.round(column.x + k * segment), cursor, Math.ceil(segment), barHeight);
-    });
-    cursor += barHeight + Math.round(layout.unit);
-    COMFORT_LIMITS_MS.forEach((limit, k) => {
-      text(pen, String(limit), column.x + ((k + 1) / COMFORT_CLASSES.length) * column.width, cursor + fontSizePx(layout, -1), fonts.mono(-1), style.ink, "center");
-    });
-    cursor += Math.round(fontSizePx(layout, -1) * 1.8);
-    const row = Math.round(fontSizePx(layout, 0) * 1.5);
-    const swatch = Math.round(layout.unit * 1.75);
-    for (const cls of COMFORT_CLASSES) {
-      ctx.fillStyle = getColour(COMFORT_SWATCH[cls]);
-      ctx.fillRect(column.x, cursor + Math.round((row - swatch) / 2), swatch, swatch);
-      text(pen, COMFORT_CLASS_LABELS[cls], column.x + swatch * 2, cursor + row / 2, fonts.sans(-1), style.ink, "left", "middle");
-      const share = input.comfortShares?.[cls];
-      if (share != null) text(pen, comfortShareLabel(share), column.x + column.width, cursor + row / 2, fonts.mono(-1), style.ink, "right", "middle");
-      cursor += row;
-    }
-    return cursor;
-  }
   const gradient = ctx.createLinearGradient(column.x, 0, column.x + column.width, 0);
   for (const stop of windPlanLegendStops(input.scaleMaxMs ?? undefined)) gradient.addColorStop(stop.pct / 100, getColour(stop.token));
   ctx.fillStyle = gradient;
@@ -307,9 +271,7 @@ export function windSeasonSheetsZipName(placeLabel: string, center: { lat: numbe
   return `CityCut_${sunStudySiteSlug(placeLabel, center)}_Wind_Sheets.zip`;
 }
 
-export function windSeasonSheetViewName(mode: WindPlanMode): string {
-  return `Wind Rose · ${mode === "comfort" ? "Pedestrian comfort" : "Wind speed"}`;
-}
+export const WIND_SEASON_SHEET_VIEW_NAME = "Wind Rose · Wind speed";
 
 export async function composeWindSheet(capture: Blob, input: WindSheetInput, options: SheetComposeOptions): Promise<Uint8Array> {
   return composeSheet(capture, options, (ctx, layout, sheetCapture, style) => {

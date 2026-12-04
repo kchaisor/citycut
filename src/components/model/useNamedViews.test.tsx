@@ -30,7 +30,7 @@ function snapshot(tab: NamedViewSnapshot["tab"], corner: NamedViewSnapshot["view
     solar: { showPath: false, castShadows: false, radiusFactor: 1, year: 2026, month: 6, day: 21, hour: 12, minute: 0 },
     wind: { enabled: false, period: "annual", designWind: null, daypart: "all" },
     windStreaksOn: false,
-    windPlan: { mode: "speed", vectorsOn: true, sector: null, view: "map" },
+    windPlan: { vectorsOn: true, sector: null, view: "map" },
     renderQuality: "high",
     sunDomeSizeM: null,
     viewshed: { eyeM: 1.6, radiusM: 250 },
@@ -78,7 +78,7 @@ function mount(
       },
       getExporter: () => ({ png: vi.fn(), viewportPng: png, sheetFrame: vi.fn(() => null), frameWholeSite, shot: vi.fn() }),
       waitUntilReady,
-      getWindSheetSource: () => ({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8, comfortShares: null }),
+      getWindSheetSource: () => ({ selection: WIND_SHEET_SELECTION, scaleMaxMs: 8 }),
     }),
   );
   return { hook, applied, png, frameWholeSite, restoreCamera, log };

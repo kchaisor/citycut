@@ -388,16 +388,14 @@ describe("Wind Rose card", () => {
     expect(screen.queryByRole("slider", { name: "Density" })).toBeNull();
   });
 
-  it("swaps the overlays for the Wind speed / Comfort switch in Plan, as before", () => {
+  it("swaps the overlays for the Arrows toggle in Plan, with no Comfort map", () => {
     render(<Hud projection="plan" />);
     fireEvent.click(mode("Wind Rose"));
     const wind = within(card("wind")!);
     expect(wind.queryByRole("group", { name: "Wind overlay toggles" })).toBeNull();
     expect(wind.queryByRole("slider", { name: "Density" })).toBeNull();
-    const comfort = wind.getByRole("button", { name: "Comfort" });
-    fireEvent.click(comfort);
-    expect(comfort.getAttribute("aria-pressed")).toBe("true");
-    expect(wind.getByRole("button", { name: "Wind speed" }).getAttribute("aria-pressed")).toBe("false");
+    expect(wind.queryByRole("button", { name: "Comfort" })).toBeNull();
+    expect(wind.queryByRole("button", { name: "Wind speed" })).toBeNull();
     expect(wind.getByRole("button", { name: "Arrows" }).getAttribute("aria-pressed")).toBe("true");
     expect(wind.getByRole("group", { name: "Wind season presets" })).toBeTruthy();
   });
@@ -410,7 +408,7 @@ describe("Wind Rose card", () => {
     expect(within(choice).getByText("Wind map")).toBeTruthy();
     expect(within(choice).getByRole("button", { name: "Wind map" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(choice).getByRole("button", { name: "Flow" }).getAttribute("aria-pressed")).toBe("false");
-    expect(wind.getByRole("button", { name: "Wind speed" })).toBeTruthy();
+    expect(wind.getByRole("button", { name: "Arrows" })).toBeTruthy();
     expect(wind.queryByRole("group", { name: "Wind overlay toggles" })).toBeNull();
   });
 
@@ -425,12 +423,11 @@ describe("Wind Rose card", () => {
     expect(within(overlays).getByRole("button", { name: "Wind streaks" })).toBeTruthy();
     expect(within(overlays).getByRole("button", { name: /wind animation/ })).toBeTruthy();
     expect(wind.getByRole("slider", { name: "Density" })).toBeTruthy();
-    expect(wind.queryByRole("button", { name: "Wind speed" })).toBeNull();
     expect(wind.queryByRole("button", { name: "Arrows" })).toBeNull();
     expect(card("wind")!.className).not.toContain("is-plan");
     fireEvent.click(wind.getByRole("button", { name: "Wind map" }));
     expect(wind.queryByRole("group", { name: "Wind overlay toggles" })).toBeNull();
-    expect(wind.getByRole("button", { name: "Wind speed" })).toBeTruthy();
+    expect(wind.getByRole("button", { name: "Arrows" })).toBeTruthy();
   });
 
   it("does not show the Plan wind view choice in Perspective", () => {
