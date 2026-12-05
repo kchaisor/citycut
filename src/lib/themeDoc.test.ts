@@ -8,6 +8,8 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 const TOKEN_FILES = ["src/theme.css", "src/drawing-style.css", "src/colours.css"];
 
+const KNOWN_UNDOCUMENTED = ["--primary-surface", "--primary-building", "--primary-road", "--primary-footpath", "--plinth-wall"];
+
 const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
 function tokenSources(): Map<string, { file: string; value: string }[]> {
@@ -71,9 +73,16 @@ describe("THEME.md matches the token files", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("lists every theme.css setting", () => {
+  it("lists every custom property from the three token files", () => {
     const documented = new Set(rows.flatMap((row) => row.names));
-    const missing = Object.keys(parseCustomProperties(read("src/theme.css"))).filter((name) => !documented.has(name));
-    expect(missing).toEqual([]);
+    const missing = TOKEN_FILES.flatMap((file) => Object.keys(parseCustomProperties(read(file))))
+      .filter((name) => !documented.has(name) && !KNOWN_UNDOCUMENTED.includes(name));
+    expect(missing.map((name) => `add a row for ${name} to THEME.md`)).toEqual([]);
+  });
+
+  it("drops names from KNOWN_UNDOCUMENTED once THEME.md lists them", () => {
+    const documented = new Set(rows.flatMap((row) => row.names));
+    const stale = KNOWN_UNDOCUMENTED.filter((name) => documented.has(name) || !sources.has(name));
+    expect(stale.map((name) => `remove ${name} from KNOWN_UNDOCUMENTED in themeDoc.test.ts`)).toEqual([]);
   });
 });

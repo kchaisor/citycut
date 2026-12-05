@@ -1,1 +1,0 @@
-With Wind off, `buildCityGroup` and `sitePlanChunks` omit the Wind layer; the only intentional deltas vs pre-wind behaviour on those paths are `#FFFFFF` uniform fills and the four-segment `--site-boundary-dash` (proved by `node --experimental-strip-types scripts/blast-radius-wind.mjs`).

@@ -1,36 +1,23 @@
 # CityCut — notes for coding agents
 
-CityCut cuts a square out of a city and exports a 3D model and a 2D site plan. Behaviour and variables are in README.md and THEME.md; do not copy them here.
+CityCut cuts a square out of a city and exports a 3D model and a 2D site plan. Behaviour: README.md. Tokens: THEME.md. UI rules: DESIGN-SYSTEM.md. Specs: docs/specs/.
 
-## Stack and commands
+## Checks
 
-Vite, React, MapLibre, and three.js. Vite `base` is `/citycut/`. Use `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`, and `npm run preview`. GitHub Pages deploys on push to `main` via `.github/workflows/pages.yml` (https://kchaisor.github.io/citycut/).
+Run on every PR: `npm run typecheck`, `npm test`, `npm run build`, `npm run lint`. For UI changes also `npm run verify:ui` (desktop 1440x900). A visual change needs one desktop screenshot; docs-only PRs need none.
 
-## File map
+Before a bigger change (new data source, multi-file feature), run pstack blast-radius.
 
-- `src/colours.css` — every fill, read with `getColour` (`src/lib/colours.ts`).
-- `src/drawing-style.css` — site-plan lines: weight, colour, and dash.
-- `src/theme.css` — fonts, sizes, and chrome colours.
-- `src/lib/aiPlan.ts`, `src/lib/aiView.ts`, `src/lib/aiDocument.ts` — Illustrator `.ai`.
-- `src/lib/rhinoExport.ts` — Rhino `.3dm`. `src/lib/capturePng.ts` — 3D-view PNG.
-- `src/lib/buildCity.ts` — Three.js group for the viewport and the mesh exports.
-- `src/lib/svgPlan.ts`, `src/components/DrawingPlan.tsx` — on-screen SVG plan.
-- `src/lib/vicmapContours.ts`, `src/lib/terrain.ts` — contours. `src/lib/vicmapTrees.ts` — Vicmap trees.
-- No city `.glb` exporter. Downloads are PNG, `.3dm`, and `.ai`.
+## House rules (no check catches these)
 
-## House rules
-
-- No code comments. Make the code say it: names, types, small functions. The only exception is a short comment for what the code cannot say: an external data or API quirk (e.g. a Vicmap service limit), a browser or host quirk, a non-obvious invariant, a tool directive, or a licence/attribution header. No narration, no chat or agent dialogue, no comments justifying a hack; fix the hack instead.
-- No stray hex or `rgb(` in app TypeScript. `src/lib/colours.test.ts` is the Vitest guard; keep it green.
-- Fills only in `src/colours.css`. Lines only in `src/drawing-style.css`. Update THEME.md when you add a variable.
-- Keep the attribution when you add a data source.
 - On a failed external endpoint, abort or fall back. Never invent data.
-
-## QA
-
-- Batch related work into one run and one PR.
-- Run `npm test` and `npm run typecheck` on every PR.
-- Desktop only (1440x900). Screenshots only for a visual change: one desktop shot by default, adding a 3D shot when relevant. Docs-only PRs need no screenshots.
+- Keep the attribution when you add a data source.
+- No code comments beyond an external data, API or browser quirk; `src/lib/commentBudget.test.ts` stops growth.
+- UI values come from tokens only; `src/lib/designRules.test.ts` and `src/lib/colours.test.ts` enforce it.
+- Desktop only. Laser cutting and physical model export are out of scope.
+- Never merge without Kelvin's explicit go.
+- Never print, log or commit secrets or tokens.
+- One agent per branch at a time: do not commit, push or switch branches in a checkout another agent is using.
 
 ## Working rules
 
