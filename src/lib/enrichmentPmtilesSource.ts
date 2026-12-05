@@ -1,4 +1,5 @@
 import { EtagMismatch, type RangeResponse } from "pmtiles";
+import { sleep } from "./http";
 
 type RangeResult = RangeResponse & { data: ArrayBuffer };
 
@@ -24,26 +25,11 @@ export function busyMessage(url: string, status: number): string {
   return `${host} refused the map data (HTTP ${status}, ${reason}) after ${BUSY_RETRY_DELAYS_MS.length + 1} tries. Try again in a minute.`;
 }
 
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 async function fetchWithBusyRetry(url: string, init: RequestInit & { signal?: AbortSignal }): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
     const response = await fetch(url, init);
     if (!BUSY_CODES.has(response.status) || attempt >= BUSY_RETRY_DELAYS_MS.length) return response;
-    await wait(busyRetryDelayMs(attempt, response.headers.get("Retry-After")), init.signal);
+    await sleep(busyRetryDelayMs(attempt, response.headers.get("Retry-After")), init.signal);
   }
 }
 
