@@ -23,6 +23,7 @@ export default defineConfig({
   test: {
     environment: "node",
     css: true,
+    setupFiles: ["src/lib/test/offlineSetup.ts"],
     exclude: ["node_modules/**", "dist/**", "src/e2e/**", "tests/visual/**"],
   },
 });
