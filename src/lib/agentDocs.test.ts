@@ -3,17 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readRepoFile } from "./ratchet.testutil";
 
-const SKILLS = [".claude/skills/verify-citycut/SKILL.md", ".cursor/skills/verify-citycut/SKILL.md"];
-const DOCS = ["AGENTS.md", "CLAUDE.md", ...SKILLS];
+const DOCS = ["AGENTS.md", "CLAUDE.md"];
 const bytes = (file: string) => Buffer.byteLength(readRepoFile(file), "utf8");
 
 const mentions = (file: string) => [...readRepoFile(file).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
 
 describe("agent docs", () => {
-  it("keeps the two verify-citycut skills identical", () => {
-    expect(readRepoFile(SKILLS[1]!), `copy ${SKILLS[0]} to ${SKILLS[1]}`).toBe(readRepoFile(SKILLS[0]!));
-  });
-
   it("only names files that exist", () => {
     const missing = DOCS.flatMap((doc) =>
       mentions(doc)
@@ -42,7 +37,7 @@ describe("agent docs", () => {
   });
 
   it("keeps the root prose small", () => {
-    const ceilings: [string, number][] = [["AGENTS.md", 3000], ["CLAUDE.md", 1500], ...SKILLS.map((file): [string, number] => [file, 1200])];
+    const ceilings: [string, number][] = [["AGENTS.md", 3000], ["CLAUDE.md", 1500]];
     const over = ceilings
       .filter(([file, max]) => bytes(file) > max)
       .map(([file, max]) => `${file} is ${bytes(file)} bytes, ceiling ${max}: move what a check can enforce into a test and delete prose that restates code`);

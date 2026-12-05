@@ -15,6 +15,9 @@ Before a bigger change (new data source, multi-file feature), run pstack blast-r
 - No code comments beyond an external data, API or browser quirk; `src/lib/commentBudget.test.ts` stops growth.
 - UI values come from tokens only; `src/lib/designRules.test.ts` and `src/lib/colours.test.ts` enforce it.
 - Desktop only. Laser cutting and physical model export are out of scope.
+- Never merge without Kelvin's explicit go.
+- Never print, log or commit secrets or tokens.
+- One agent per branch at a time: do not commit, push or switch branches in a checkout another agent is using.
 
 ## Working rules
 
