@@ -3,6 +3,7 @@ import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import { sharedPmtilesForAbsoluteUrl } from "./registerPmtilesProtocol";
 import type { BuildingUse, BuildingUseSourceTier } from "../types";
+import { throwIfAborted } from "./http";
 
 export const ENRICHMENT_TILE_ZOOM = 14;
 const DEFAULT_PMTILES_URL = `${import.meta.env.BASE_URL}building-enrichment.pmtiles`;
@@ -215,7 +216,7 @@ export async function fetchBuildingEnrichmentForCut(
     const tiles = tileRange(bounds, ENRICHMENT_TILE_ZOOM);
     await Promise.all(
       tiles.map(async ({ z, x, y }) => {
-        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        throwIfAborted(signal);
         const response = await pmtiles.getZxy(z, x, y);
         if (!response?.data) return;
         const vt = new VectorTile(new PbfReader(response.data));

@@ -1,4 +1,5 @@
 import { gda94ToGda2020 } from "./gda";
+import { sleep } from "./http";
 /**
  * Envelope queries against public ArcGIS REST layers (FeatureServer / MapServer), with paging,
  * Esri JSON → GeoJSON conversion, one shared time limit per layer, and an explicit status.
@@ -224,19 +225,6 @@ function statusSentence(label: string, status: number): string {
   return `${label}: the server answered HTTP ${status}.`;
 }
 
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve();
-    const timer = setTimeout(done, ms);
-    function done() {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", done);
-      resolve();
-    }
-    signal.addEventListener("abort", done);
-  });
-}
-
 type Attempt =
   | { ok: true; page: ArcgisPage }
   | { ok: false; transient: boolean; refused: boolean; note: string; timedOut: boolean };
@@ -349,7 +337,7 @@ export async function queryArcgisLayer(
         }
         retries += 1;
         const waits = retry!.backoffMs;
-        await sleep(waits[Math.min(tries - 1, waits.length - 1)] ?? 0, budget.signal);
+        await sleep(waits[Math.min(tries - 1, waits.length - 1)] ?? 0, budget.signal).catch(() => undefined);
         if (parent?.aborted) throw abortError();
       }
       pages += 1;

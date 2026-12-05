@@ -17,7 +17,27 @@ const legacyOversized = [
   "src/lib/terrain.ts",
 ];
 
+const legacyHandRolledAbort = ["src/lib/explodedAxoPt.ts"];
+
+const abortMessage = "Use throwIfAborted(signal) from src/lib/http.ts instead of hand-rolling the AbortError.";
+const sleepMessage = "Use sleep(ms, signal) from src/lib/http.ts instead of hand-rolling the setTimeout promise.";
+const abortSyntax = [
+  {
+    selector: "NewExpression[callee.name='DOMException']:matches([arguments.0.value='Aborted'], [arguments.1.value='AbortError'])",
+    message: abortMessage,
+  },
+];
+const sleepSyntax = [
+  {
+    selector: "NewExpression[callee.name='Promise'] > ArrowFunctionExpression > CallExpression[callee.name='setTimeout']",
+    message: sleepMessage,
+  },
+];
+
 export default [
+  {
+    linterOptions: { reportUnusedDisableDirectives: "warn" },
+  },
   {
     ignores: ["dist/**", "node_modules/**", "scripts/**", "pipeline/**"],
   },
@@ -38,6 +58,7 @@ export default [
     rules: {
       "max-lines": ["error", maxLines],
       "react-hooks/exhaustive-deps": "off",
+      "no-restricted-syntax": ["error", ...abortSyntax, ...sleepSyntax],
       "@typescript-eslint/ban-ts-comment": [
         "error",
         {
@@ -54,5 +75,13 @@ export default [
     rules: {
       "max-lines": ["warn", maxLines],
     },
+  },
+  {
+    files: ["src/lib/http.ts", "**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": "off" },
+  },
+  {
+    files: legacyHandRolledAbort,
+    rules: { "no-restricted-syntax": ["error", ...sleepSyntax] },
   },
 ];

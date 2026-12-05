@@ -28,6 +28,7 @@ import {
 } from "./siteFrame";
 import type { LonLat, Pt, RoadFeat } from "../types";
 import { circleRing, detectRoundabouts, osmWayKey, type Roundabout } from "./roundabouts";
+import { throwIfAborted } from "./http";
 
 export const OVERTURE_TRANSPORT_ZOOM = 14;
 
@@ -122,7 +123,7 @@ export async function fetchOvertureTransportationForCut(
   const parts: LinePart[] = [];
   const ringCandidates: RingCandidate[] = [];
   for (const { z, x, y } of tiles) {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     const tile = await pmtiles.getZxy(z, x, y, signal);
     if (!tile?.data) continue;
     const fromTile = partsFromTile(tile.data, z, x, y, origin, half);

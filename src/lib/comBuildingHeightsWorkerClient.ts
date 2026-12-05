@@ -4,6 +4,7 @@ import { resolveBuildingHeightsAfterCom } from "./buildingHeightPipeline";
 import type { DamFloorRecord } from "./comDevelopmentFloors";
 import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 import type { ComHeightsWorkerRequest, ComHeightsWorkerResponse } from "./comBuildingHeights.worker";
+import { abortReason } from "./http";
 
 export type ComHeightsWorkerOptions = {
   center?: LonLat;
@@ -18,7 +19,7 @@ export function runComBuildingHeightsInWorker(
 ): Promise<ComHeightsWorkerResponse> {
   if (typeof Worker === "undefined") {
     if (signal?.aborted) {
-      return Promise.reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      return Promise.reject(abortReason(signal));
     }
     try {
       const result = applyComBuildingHeights(buildings, footprints);
@@ -41,7 +42,7 @@ export function runComBuildingHeightsInWorker(
   }
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      reject(abortReason(signal));
       return;
     }
     const worker = new Worker(new URL("./comBuildingHeights.worker.ts", import.meta.url), {
@@ -49,7 +50,7 @@ export function runComBuildingHeightsInWorker(
     });
     const onAbort = () => {
       worker.terminate();
-      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+      reject(abortReason(signal));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     worker.onmessage = (event: MessageEvent<ComHeightsWorkerResponse>) => {
