@@ -32,6 +32,10 @@ const sleepSyntax = [
     selector: "NewExpression[callee.name='Promise'] > ArrowFunctionExpression > CallExpression[callee.name='setTimeout']",
     message: sleepMessage,
   },
+  {
+    selector: "NewExpression[callee.name='Promise']:has(CallExpression[callee.name='setTimeout']):has(CallExpression[callee.property.name='addEventListener'][arguments.0.value='abort'])",
+    message: sleepMessage,
+  },
 ];
 
 export default [
