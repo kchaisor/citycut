@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { SELECTED_BUILDING_FILL_OPACITY } from "./buildCity";
 
 export type BuildingSelectionAudit = {
@@ -10,8 +11,7 @@ export type BuildingSelectionAudit = {
   overlayInScene: boolean;
   overlayFillTransparent: boolean;
   overlayFillOpacity: number;
-  overlayDashedLineCount: number;
-  overlayLineDistancesReady: boolean;
+  overlayOutlineCount: number;
 };
 
 function matchesBuildingId(stored: unknown, targetIds: ReadonlySet<number>): boolean {
@@ -56,18 +56,12 @@ export function auditBuildingSelection(
 
   const overlayInScene = overlay != null && overlay.parent != null;
   let fillMesh: THREE.Mesh | undefined;
-  const dashedLines: THREE.LineSegments[] = [];
+  let overlayOutlineCount = 0;
   overlay?.traverse((child) => {
-    if (!fillMesh && child instanceof THREE.Mesh) fillMesh = child;
-    if (child instanceof THREE.LineSegments && child.material instanceof THREE.LineDashedMaterial) {
-      dashedLines.push(child);
-    }
+    if (child instanceof LineSegments2) overlayOutlineCount += 1;
+    else if (!fillMesh && child instanceof THREE.Mesh) fillMesh = child;
   });
   const fillMat = fillMesh?.material as THREE.MeshStandardMaterial | undefined;
-  const overlayLineDistancesReady = dashedLines.every((segments) => {
-    const dist = segments.geometry.getAttribute("lineDistance");
-    return dist != null && dist.count > 0;
-  });
 
   return {
     buildingId: targetId,
@@ -78,8 +72,7 @@ export function auditBuildingSelection(
     overlayInScene,
     overlayFillTransparent: Boolean(fillMat?.transparent),
     overlayFillOpacity: fillMat?.opacity ?? 0,
-    overlayDashedLineCount: dashedLines.length,
-    overlayLineDistancesReady,
+    overlayOutlineCount,
   };
 }
 
@@ -91,7 +84,6 @@ export function selectionAuditOk(audit: BuildingSelectionAudit): boolean {
     audit.overlayInScene &&
     audit.overlayFillTransparent &&
     Math.abs(audit.overlayFillOpacity - SELECTED_BUILDING_FILL_OPACITY) < 0.01 &&
-    audit.overlayDashedLineCount > 0 &&
-    audit.overlayLineDistancesReady
+    audit.overlayOutlineCount > 0
   );
 }

@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import type { CityModel } from "../types";
-import { HEIGHT_EDIT_EDGE_DASH_M, HEIGHT_EDIT_EDGE_GAP_M, SELECTED_BUILDING_FILL_OPACITY, SELECTION_OVERLAY_RENDER_ORDER, disposeObject } from "./buildCity";
+import { SELECTED_BUILDING_FILL_OPACITY, SELECTION_OVERLAY_RENDER_ORDER, disposeObject } from "./buildCity";
 import { BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
 import { getColour } from "./colours";
 import { matteStandardMaterial } from "./matteMaterial";
-import { selectionEdgeColour, selectionFillColour } from "./selectionStyle";
+import { selectionFillColour, selectionOutline } from "./selectionStyle";
 import { sampleTerrain } from "./terrain";
 import { treeSolidGeometries } from "./treeMassing";
 
@@ -18,10 +18,6 @@ function grow(geometry: THREE.BufferGeometry, factor: number): void {
   geometry.translate(centre.x, centre.y, centre.z);
 }
 
-function ignoreRaycast(): void {
-  return;
-}
-
 export function buildTreeSelectionOverlay(model: CityModel, treeId: number): THREE.Group | null {
   const tree = model.trees.find((item) => item.id === treeId);
   if (!tree) return null;
@@ -32,16 +28,6 @@ export function buildTreeSelectionOverlay(model: CityModel, treeId: number): THR
   const group = new THREE.Group();
   group.name = "TreeSelectionOverlay";
   group.userData.treeId = treeId;
-  const edgeMaterial = new THREE.LineDashedMaterial({
-    color: selectionEdgeColour(),
-    dashSize: HEIGHT_EDIT_EDGE_DASH_M,
-    gapSize: HEIGHT_EDIT_EDGE_GAP_M,
-    transparent: true,
-    opacity: 1,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
   for (const [geometry, base] of [
     [crown, getColour("--tree-crown")],
     [trunk, getColour("--tree-trunk")],
@@ -56,14 +42,10 @@ export function buildTreeSelectionOverlay(model: CityModel, treeId: number): THR
     fill.toneMapped = false;
     const mesh = new THREE.Mesh(geometry, fill);
     mesh.renderOrder = SELECTION_OVERLAY_RENDER_ORDER;
-    mesh.raycast = ignoreRaycast;
+    mesh.raycast = () => undefined;
     group.add(mesh);
   }
-  const lines = new THREE.LineSegments(new THREE.EdgesGeometry(crown, BUILDING_EDGE_THRESHOLD_DEG), edgeMaterial);
-  lines.computeLineDistances();
-  lines.renderOrder = SELECTION_OVERLAY_RENDER_ORDER + 1;
-  lines.raycast = ignoreRaycast;
-  group.add(lines);
+  group.add(selectionOutline(new THREE.EdgesGeometry(crown, BUILDING_EDGE_THRESHOLD_DEG), SELECTION_OVERLAY_RENDER_ORDER + 1));
   return group;
 }
 

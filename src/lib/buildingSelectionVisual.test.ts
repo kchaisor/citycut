@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { buildCityGroup, disposeObject } from "./buildCity";
 import { addBuildingEdges } from "./buildingEdges";
 import { buildingIdFromIntersection } from "./buildingPick";
@@ -65,7 +66,7 @@ function mergedBuildingMesh(root: THREE.Object3D): THREE.Mesh | null {
 }
 
 describe("buildingSelectionVisual", () => {
-  it("gives 0.5 overlay opacity after a 3D pick and restores the mesh on deselect", () => {
+  it("gives the selection fill opacity after a 3D pick and restores the mesh on deselect", () => {
     const city = buildCityGroup(model, { uniformBuildings: true });
     addBuildingEdges(city);
     const merged = mergedBuildingMesh(city);
@@ -95,7 +96,7 @@ describe("buildingSelectionVisual", () => {
     addBuildingEdges(city);
     const mounted = mountSelectedBuildingVisual(city, model, 2, colourMode);
     expect(mounted).not.toBeNull();
-    expect(mounted!.overlayOpacity).toBeCloseTo(0.5, 2);
+    expect(mounted!.overlayOpacity).toBeCloseTo(SELECTED_BUILDING_FILL_OPACITY, 2);
 
     const merged = mergedBuildingMesh(city)!;
     const byGroup = merged.userData.buildingIdByGroup as number[];
@@ -110,19 +111,17 @@ describe("buildingSelectionVisual", () => {
     disposeObject(city);
   });
 
-  it("mounts translucent overlays and dashed outlines for multiple selected buildings and restores all on deselect", () => {
+  it("mounts translucent overlays and solid outlines for multiple selected buildings and restores all on deselect", () => {
     const city = buildCityGroup(model, { uniformBuildings: true });
     addBuildingEdges(city);
     const mounted = mountSelectedBuildingsVisual(city, model, [1, 2], colourMode);
     expect(mounted).not.toBeNull();
-    expect(mounted!.overlayOpacity).toBeCloseTo(0.5, 2);
+    expect(mounted!.overlayOpacity).toBeCloseTo(SELECTED_BUILDING_FILL_OPACITY, 2);
 
-    const meshes = mounted!.overlay.children.filter((child) => child instanceof THREE.Mesh);
-    const dashedLines = mounted!.overlay.children.filter(
-      (child) => child instanceof THREE.LineSegments && child.material instanceof THREE.LineDashedMaterial,
-    );
+    const outlines = mounted!.overlay.children.filter((child) => child instanceof LineSegments2);
+    const meshes = mounted!.overlay.children.filter((child) => child instanceof THREE.Mesh && !(child instanceof LineSegments2));
     expect(meshes).toHaveLength(2);
-    expect(dashedLines).toHaveLength(2);
+    expect(outlines).toHaveLength(2);
 
     const merged = mergedBuildingMesh(city)!;
     const byGroup = merged.userData.buildingIdByGroup as number[];
