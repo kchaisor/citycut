@@ -23,6 +23,7 @@ import { hudSafeArea, type ScreenRect } from "../lib/heliodonSunDome";
 import { siteFrameFromModel } from "../lib/modelFrame";
 import { outline, type SiteFrame } from "../lib/siteFrame";
 import { auditBuildingSelection, mountSelectedBuildingsVisual } from "../lib/buildingSelectionVisual";
+import { mountSelectedTreeVisual } from "../lib/treeSelectionVisual";
 import { CAMERA_FIT_INCLUDES_HELIODON } from "../lib/sceneCameraFit";
 import { shotFromCamera, type CameraShot } from "../lib/cameraShot";
 import { getColour } from "../lib/colours";
@@ -977,6 +978,29 @@ function HeightEditOverlayLayer({
   return null;
 }
 
+function TreeSelectionOverlayLayer({
+  model,
+  treeId,
+  cityRoot,
+}: {
+  model: CityModel;
+  treeId: number | null;
+  cityRoot: THREE.Object3D;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    if (treeId == null) return;
+    const unmount = mountSelectedTreeVisual(cityRoot, model, treeId);
+    invalidate();
+    if (!unmount) return;
+    return () => {
+      unmount();
+      invalidate();
+    };
+  }, [treeId, cityRoot, model, invalidate]);
+  return null;
+}
+
 function WalkRippleBuildingBinder({
   city,
   tint,
@@ -1043,6 +1067,7 @@ function City({
   solarGreyscale,
   solarShadowsActive,
   heightEditBuildingId,
+  selectedTreeId,
   selectedBuildingIds,
   display,
   onBounds,
@@ -1081,6 +1106,7 @@ function City({
   solarGreyscale: boolean;
   solarShadowsActive: boolean;
   heightEditBuildingId: number | null;
+  selectedTreeId?: number | null;
   selectedBuildingIds?: readonly number[];
   display: View3dDisplaySettings;
   onBounds: (bounds: Aabb) => void;
@@ -1653,6 +1679,7 @@ function City({
         cityRoot={group}
         colourMode={colourMode}
       />
+      <TreeSelectionOverlayLayer model={model} treeId={treesVisible ? (selectedTreeId ?? null) : null} cityRoot={group} />
       <SceneInspectPickLayer
         root={group}
         model={model}
@@ -3132,6 +3159,7 @@ export function Scene3D({
   inspectAnchor,
   onInspectHudScreen,
   heightEditBuildingId,
+  selectedTreeId,
   selectedBuildingIds,
   cameraMemory,
   cameraRestore,
@@ -3189,6 +3217,7 @@ export function Scene3D({
   inspectAnchor: SceneInspectWorld | null;
   onInspectHudScreen: (screen: InspectHudScreen | null) => void;
   heightEditBuildingId: number | null;
+  selectedTreeId?: number | null;
   selectedBuildingIds?: readonly number[];
   cameraMemory?: CameraMemoryRef;
   cameraRestore?: CameraRestoreRequest | null;
@@ -3415,6 +3444,7 @@ export function Scene3D({
         onScenePoint={onScenePoint}
         arrowToolActive={Boolean(diagramArrows?.state.active)}
         heightEditBuildingId={heightEditBuildingId}
+        selectedTreeId={selectedTreeId}
         selectedBuildingIds={selectedBuildingIds}
         display={display}
         sectionKnife={sectionKnife}

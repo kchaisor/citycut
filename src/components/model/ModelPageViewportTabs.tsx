@@ -188,6 +188,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 onInspectHudScreen={setInspectHudScreen}
                 onCompassHeading={setCompassHeadingDeg}
                 heightEditBuildingId={sceneSelectionBuildingId(sceneSelection)}
+                selectedTreeId={sceneSelection?.kind === "tree" ? sceneSelection.treeId : null}
                 selectedBuildingIds={
                   hideSelection.length > 0
                     ? hideSelection

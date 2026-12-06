@@ -72,6 +72,7 @@
   --site-boundary-dash: 2.4 0.6 0.2 0.6;
 
   --building-edge: #000000;
+  --selection-edge: var(--selection-fill);
 
   --nsw-lot-mm: 0.05;
   --nsw-lot-dash: none;

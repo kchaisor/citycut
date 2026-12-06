@@ -210,6 +210,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
 | `--imported-massing-upper-tone` | `#E6E6E6` | Light plan fill behind upper-level outlines on screen. |
 | `--switch-knob` | `#000000` | Knob of every sidebar switch, on and off, so an off switch reads on its pale `--control-off` track. On = `--accent` track, knob right. |
+| `--selection-fill` | `#FFF500` | Yellow for a selected building or tree in the 3D viewport: its fill (see-through, at the selected-building opacity) and, through `--selection-edge`, its dashed outline. |
 | `--site-building-edge` | `#3D3010` | Darker outline on site-building massing in the 3D viewport so they read against retail (`--use-retail`) and civic (`--use-civic`) yellows. |
 | `--site-boundary` | `#D7263D` | Searched-property parcel boundary on the site plan, the 3D ground line, Rhino `Site::Boundary`, and Illustrator/PDF Site boundary layer. |
 | `--use-residential` | `#CECBC6` | Residential footprints, legend swatch, 3D massing, and the Residential Rhino layer. |
@@ -511,6 +512,7 @@ A dash is two lengths in millimetres: how long the mark is, then how long the ga
 | `--tram-dash` | Dash of a tram route | `1.2 0.6` | mm, on then off |
 | `--axo-guide-dash-pattern` | Dash of exploded axo vertical guides | `0.8 0.5` | mm, on then off |
 | `--building-edge` | Colour of the massing edge in the 3D view | `#000000` | colour |
+| `--selection-edge` | Dashed outline of a selected building or tree in the 3D view. Uses `--selection-fill` from `src/colours.css` | `var(--selection-fill)` | colour |
 | `--wind-plan-contour-stroke` | Plan wind speed map: colour of the fine isolines every 0.25 m/s | `#5A5A5A` | colour |
 | `--wind-plan-contour-opacity` | Plan wind speed map: opacity of those isolines | `0.3` | 0–1 |
 | `--wind-plan-contour-px` | Plan wind speed map: isoline weight on screen | `0.75` | screen px |

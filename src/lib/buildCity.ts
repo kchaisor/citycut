@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { MultiPolygon } from "./safePolygonClip";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BUILDING_EDGE_COLOR, BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
+import { BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
+import { selectionEdgeColour } from "./selectionStyle";
 import { BUILDING_USE_META, SOURCE_META, buildingLayerName, uniformBuildingColor } from "./buildingUse";
 import { getColour } from "./colours";
 import { containsPoint, DEFAULT_SITE_FRAME_SHAPE, SITE_FRAME_CIRCLE_SEGMENTS, type FrameGroundSize } from "./siteFrame";
@@ -798,7 +799,7 @@ export const SELECTION_OVERLAY_RENDER_ORDER = SURFACE.building.renderOrder + 120
 export function buildHeightEditOverlay(
   model: CityModel,
   buildingId: number,
-  fillColor: string,
+  fillColor: THREE.ColorRepresentation,
 ): THREE.Group | null {
   const building = model.buildings.find((item) => item.id === buildingId);
   if (!building) return null;
@@ -817,7 +818,7 @@ export function buildHeightEditOverlay(
   fillMaterial.depthTest = true;
   fillMaterial.polygonOffset = false;
   const edgeMaterial = new THREE.LineDashedMaterial({
-    color: BUILDING_EDGE_COLOR,
+    color: selectionEdgeColour(),
     dashSize: HEIGHT_EDIT_EDGE_DASH_M,
     gapSize: HEIGHT_EDIT_EDGE_GAP_M,
     scale: 1,
