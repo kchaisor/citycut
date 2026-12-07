@@ -513,8 +513,8 @@ A dash is two lengths in millimetres: how long the mark is, then how long the ga
 | `--axo-guide-dash-pattern` | Dash of exploded axo vertical guides | `0.8 0.5` | mm, on then off |
 | `--building-edge` | Colour of the massing edge in the 3D view | `#000000` | colour |
 | `--selection-edge` | Solid outline of a selected building or tree in the 3D view. Uses `--selection-fill` from `src/colours.css` | `var(--selection-fill)` | colour |
-| `--selection-edge-px` | Width of that outline on screen | `2.5` | screen px |
-| `--selection-fill-opacity` | Opacity of the yellow-tinted fill on a selected building or tree in the 3D view | `0.35` | 0–1 |
+| `--selection-edge-px` | Width of that outline on screen | `1.5` | screen px |
+| `--selection-fill-opacity` | Opacity of the yellow-tinted fill on a selected building or tree in the 3D view | `0.2` | 0–1 |
 | `--wind-plan-contour-stroke` | Plan wind speed map: colour of the fine isolines every 0.25 m/s | `#5A5A5A` | colour |
 | `--wind-plan-contour-opacity` | Plan wind speed map: opacity of those isolines | `0.3` | 0–1 |
 | `--wind-plan-contour-px` | Plan wind speed map: isoline weight on screen | `0.75` | screen px |

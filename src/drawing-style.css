@@ -73,8 +73,8 @@
 
   --building-edge: #000000;
   --selection-edge: var(--selection-fill);
-  --selection-edge-px: 2.5;
-  --selection-fill-opacity: 0.35;
+  --selection-edge-px: 1.5;
+  --selection-fill-opacity: 0.2;
 
   --nsw-lot-mm: 0.05;
   --nsw-lot-dash: none;
