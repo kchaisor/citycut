@@ -1,3 +1,4 @@
+import { visibleMassingBuildings } from "../../lib/massingBuildings";
 import { Copy } from "lucide-react";
 import { HeightOverridePanel, HiddenBuildingsPanel } from "../BuildingHeightPopover";
 
@@ -76,11 +77,16 @@ export function ModelPageSidebarRight({ vm }: { vm: import("./useModelPage").Mod
               <div className="kpi-grid mono" aria-label="In this model">
                 <div className="kpi-cell">
                   <div className="kpi-lbl k-lbl">Bldgs</div>
-                  <div className="kpi-num k-val">{model.buildings.length.toLocaleString()}</div>
+                  <div className="kpi-num k-val">
+                    {(vm.massing.contextOnly
+                      ? visibleMassingBuildings(vm.massing.imported).length
+                      : model.buildings.length
+                    ).toLocaleString()}
+                  </div>
                 </div>
                 <div className="kpi-cell">
                   <div className="kpi-lbl k-lbl">Trees</div>
-                  <div className="kpi-num k-val">{model.trees.length.toLocaleString()}</div>
+                  <div className="kpi-num k-val">{(vm.massing.contextOnly ? 0 : model.trees.length).toLocaleString()}</div>
                 </div>
                 <div className="kpi-cell">
                   <div className="kpi-lbl k-lbl">Roads</div>

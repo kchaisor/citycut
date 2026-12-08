@@ -11,10 +11,15 @@ export const IMPORTED_EDGE_PX = 1.5;
 
 const rendererSize = new THREE.Vector2();
 
-function massingOutline(geometry: THREE.BufferGeometry, material: LineMaterial, name: string): LineSegments2 {
-  const edges = new THREE.EdgesGeometry(geometry, BUILDING_EDGE_THRESHOLD_DEG);
-  const outline = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(edges), material);
-  edges.dispose();
+function outlineFromSegments(segments: Float32Array | THREE.EdgesGeometry, material: LineMaterial, name: string): LineSegments2 {
+  const lines = new LineSegmentsGeometry();
+  if (segments instanceof THREE.EdgesGeometry) {
+    lines.fromEdgesGeometry(segments);
+    segments.dispose();
+  } else {
+    lines.setPositions(segments);
+  }
+  const outline = new LineSegments2(lines, material);
   outline.name = `${name} outline`;
   outline.raycast = () => {};
   outline.onBeforeRender = (renderer) => {
@@ -24,6 +29,16 @@ function massingOutline(geometry: THREE.BufferGeometry, material: LineMaterial, 
   return outline;
 }
 
+function sceneSpace(local: Float64Array): Float32Array {
+  const out = new Float32Array(local.length);
+  for (let i = 0; i < local.length; i += 3) {
+    out[i] = local[i]!;
+    out[i + 1] = local[i + 2]!;
+    out[i + 2] = -local[i + 1]!;
+  }
+  return out;
+}
+
 export function buildMassingGroup(imported: ImportedMassing[], origin: LonLat, zone: number): THREE.Group | null {
   const visible = visibleMassingBuildings(imported);
   if (visible.length === 0) return null;
@@ -31,13 +46,7 @@ export function buildMassingGroup(imported: ImportedMassing[], origin: LonLat, z
   group.name = "ImportedMassing";
   const edgeMaterial = new LineMaterial({ color: BUILDING_EDGE_COLOR, linewidth: IMPORTED_EDGE_PX, toneMapped: false });
   for (const { massing, building, part, colour } of visible) {
-    const local = placedLocal(part, part.placement, origin, zone);
-    const positions = new Float32Array(local.length);
-    for (let i = 0; i < local.length; i += 3) {
-      positions[i] = local[i]!;
-      positions[i + 1] = local[i + 2]!;
-      positions[i + 2] = -local[i + 1]!;
-    }
+    const positions = sceneSpace(placedLocal(part, part.placement, origin, zone));
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setIndex(new THREE.BufferAttribute(part.indices, 1));
@@ -57,7 +66,10 @@ export function buildMassingGroup(imported: ImportedMassing[], origin: LonLat, z
     mesh.userData.importedMassingId = massing.id;
     mesh.userData.importedBuildingId = building.id;
     group.add(mesh);
-    group.add(massingOutline(geometry, edgeMaterial, building.name));
+    const segments = part.edgePositions
+      ? sceneSpace(placedLocal({ positions: part.edgePositions }, part.placement, origin, zone))
+      : new THREE.EdgesGeometry(geometry, BUILDING_EDGE_THRESHOLD_DEG);
+    group.add(outlineFromSegments(segments, edgeMaterial, building.name));
   }
   return group;
 }

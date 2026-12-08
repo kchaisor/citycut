@@ -180,3 +180,30 @@ describe(".3dm massing import", () => {
     expect(canAddMassing([], 12)).toBeNull();
   });
 });
+
+describe("placedLocal accuracy and reuse", () => {
+  it("matches the exact projection within 1 mm across a 4 km model, rotated", () => {
+    const origin = { lon: 145.21555, lat: -37.98382 };
+    const zone = 55;
+    const [e0, n0] = projectLocal([0, 0], origin, zone);
+    const positions = new Float32Array([-2000, -2000, 0, 2000, -2000, 10, 2000, 2000, 20, -2000, 2000, 30, 137, -911, 5]);
+    const placement = { e: e0 + 250, n: n0 - 400, base: 3, rotDeg: 17 };
+    const local = placedLocal({ positions }, placement, origin, zone);
+    for (let i = 0; i < positions.length / 3; i++) {
+      const [e, n, z] = placedMga({ positions }, placement, i);
+      const [x, y] = mgaToLocal(e, n, origin, zone);
+      expect(Math.abs(local[i * 3]! - x)).toBeLessThan(0.001);
+      expect(Math.abs(local[i * 3 + 1]! - y)).toBeLessThan(0.001);
+      expect(local[i * 3 + 2]).toBeCloseTo(z, 6);
+    }
+  });
+
+  it("reuses the result until the placement changes", () => {
+    const origin = { lon: 145.21555, lat: -37.98382 };
+    const positions = new Float32Array([0, 0, 0, 10, 0, 0, 10, 10, 5]);
+    const placement = { e: 350_000, n: 5_794_000, base: 0, rotDeg: 0 };
+    const first = placedLocal({ positions }, placement, origin, 55);
+    expect(placedLocal({ positions }, { ...placement }, origin, 55)).toBe(first);
+    expect(placedLocal({ positions }, { ...placement, rotDeg: 90 }, origin, 55)).not.toBe(first);
+  });
+});

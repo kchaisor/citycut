@@ -175,8 +175,13 @@ export function massingBuildingPart(
     .map((start) => start - building.triStart);
   if (starts[0] !== 0) starts.unshift(0);
   starts.push(building.triEnd - building.triStart);
+  const edges =
+    massing.edgePositions && building.edgeStart != null && building.edgeEnd != null
+      ? massing.edgePositions.subarray(building.edgeStart, building.edgeEnd)
+      : undefined;
   return {
     ...massing,
+    edgePositions: edges,
     positions: massing.positions.subarray(building.vertexStart * 3, building.vertexEnd * 3),
     indices,
     triangles: building.triEnd - building.triStart,

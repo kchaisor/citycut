@@ -3,6 +3,7 @@ import { mgaCrs } from "../lib/crsZone";
 import { disposeObject } from "../lib/buildCity";
 import {
   MASSING_FILE_TOO_BIG,
+  MASSING_NOT_SAVED,
   MASSING_MAX_FILE_BYTES,
   normaliseMassingColour,
   type ImportedMassing,
@@ -13,7 +14,8 @@ import { massingExportParts, visibleMassingBuildings } from "../lib/massingBuild
 import {
   deleteStoredMassing,
   importedMassingFromStored,
-  loadStoredMassing,
+  loadStoredMassingBytes,
+  loadStoredMassingMeta,
   massingCutKey,
   saveStoredMassing,
   storedBuildingState,
@@ -95,24 +97,27 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     }
     let cancelled = false;
     setImported([]);
-    void loadStoredMassing(cutKey).then(async (rows) => {
-      if (rows.length === 0 || cancelled) return;
+    void (async () => {
+      const metas = await loadStoredMassingMeta(cutKey);
+      if (metas.length === 0 || cancelled) return;
       const runtime = await loadRuntime();
       if (cancelled) return;
       setRt(runtime);
-      for (const row of rows) {
+      for (const meta of metas) {
         if (cancelled) return;
-        setReading((prev) => [...prev, row.name]);
+        setReading((prev) => [...prev, meta.name]);
         try {
-          const { parsed } = await parseMassingFile(row.bytes, row.name);
-          if (!cancelled) setImported((prev) => [...prev, importedMassingFromStored(parsed, row)]);
+          const stored = await loadStoredMassingBytes(meta.id);
+          if (!stored || cancelled) continue;
+          const { parsed, bytes } = await parseMassingFile(stored, meta.name);
+          if (!cancelled) setImported((prev) => [...prev, importedMassingFromStored(parsed, { ...meta, bytes })]);
         } catch {
           continue;
         } finally {
-          setReading((prev) => withoutOne(prev, row.name));
+          setReading((prev) => withoutOne(prev, meta.name));
         }
       }
-    });
+    })();
     return () => {
       cancelled = true;
       setReading([]);
@@ -148,7 +153,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
         });
         setImported((prev) => [...prev, item]);
         if (local) setPlacingId(item.id);
-        await saveStoredMassing({
+        const saved = await saveStoredMassing({
           id: item.id,
           cutKey,
           name: item.name,
@@ -159,6 +164,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
           buildings: storedBuildingState(item.buildings),
           addedAt: new Date().toISOString(),
         });
+        if (!saved) setError(MASSING_NOT_SAVED);
       } catch (err) {
         const runtime = runtimePromise ? await runtimePromise : null;
         const known = (err instanceof MassingParseError && err.known) || (runtime && err instanceof runtime.MassingImportError);
