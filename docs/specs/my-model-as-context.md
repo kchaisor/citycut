@@ -25,7 +25,7 @@ Sketch or screenshot:
 
 ### Speed
 
-Imports keep today's limits: 50 MB per file, 500,000 triangles per file, 20 files. Wind reads only footprints on a fixed grid, so the number of triangles barely affects it. Sun shadows and the 3D view are what slow down with detail.
+Imports keep today's limits: 50 MB per file, 20 files, and 500,000 triangles in total across all imported files. Wind reads only footprints on a fixed grid, so the number of triangles barely affects it. Sun shadows and the 3D view are what slow down with detail.
 
 The target, measured with a heavy test file (about 450,000 triangles across 300 buildings) on the desktop view, is:
 
