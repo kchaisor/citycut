@@ -1010,7 +1010,7 @@ export function applyRhinoMgaDocumentSettings(
   doc.strings().set("CRS note", CRS_NOTE);
   if (comCredit) doc.strings().set("Building heights", comCredit);
   if (treesCredit) doc.strings().set("Trees", treesCredit);
-  if (model.terrain) {
+  if (model.terrain && !model.groundless) {
     doc.strings().set(
       "Vertical",
       `DEM metres from Mapterhorn zoom ${model.terrain.zoom}. The Terrain mesh is the surface only, ${model.terrain.min.toFixed(2)} to ${model.terrain.max.toFixed(2)} m, with no skirt or thickness.`,

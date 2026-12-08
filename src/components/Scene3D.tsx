@@ -3374,7 +3374,7 @@ export function Scene3D({
         noToneMapping={noToneMapping}
         sideM={model.sideM}
         plinthBottomY={plinthBottomY}
-        showShadow={projection !== "plan"}
+        showShadow={projection !== "plan" && !model.groundless}
         frame={cutFrame}
         colourTick={colourTick}
         primaryView={display.primaryView}

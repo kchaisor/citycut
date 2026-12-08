@@ -219,6 +219,7 @@ export type CityModel = {
   treeSource?: TreeSourceInfo;
   sourceNote: string;
   terrain?: TerrainField | null;
+  groundless?: boolean;
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];

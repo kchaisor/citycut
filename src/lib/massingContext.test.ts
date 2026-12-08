@@ -48,12 +48,32 @@ describe("massing context switch", () => {
     expect(massingContextActive(false, 3)).toBe(false);
   });
 
-  it("removes every map building and tree from the whole cut", () => {
-    const model = { buildings: [{ id: 1 }, { id: 2 }], trees: [{ id: 7 }], roads: [{ id: 3 }] };
-    const out = withoutMapContext(model as never, true) as unknown as typeof model;
-    expect(out.buildings).toEqual([]);
-    expect(out.trees).toEqual([]);
-    expect(out.roads).toBe(model.roads);
+  it("removes every map layer from the whole cut and draws no ground", () => {
+    const model = {
+      buildings: [{ id: 1 }, { id: 2 }],
+      trees: [{ id: 7 }],
+      roads: [{ id: 3 }],
+      areas: [{ id: 4 }],
+      tramLines: [[[0, 0], [1, 1]]],
+      carParks: [{ id: 5 }],
+      blocks: [{ id: 6 }],
+      contours: true,
+      contourLayer: { lines: [] },
+      siteBoundaryLines: [[[0, 0], [1, 0]]],
+      nsw: { water: [] },
+      roadKm: 12,
+      terrain: { min: 20, max: 45 },
+    };
+    const out = withoutMapContext(model as never, true) as unknown as Record<string, unknown>;
+    for (const key of ["buildings", "trees", "roads", "areas", "tramLines", "carParks", "blocks", "siteBoundaryLines"]) {
+      expect(out[key]).toEqual([]);
+    }
+    expect(out.contours).toBe(false);
+    expect(out.contourLayer).toBeNull();
+    expect(out.nsw).toBeNull();
+    expect(out.roadKm).toBe(0);
+    expect(out.groundless).toBe(true);
+    expect(out.terrain).toBe(model.terrain);
     expect(withoutMapContext(model as never, false)).toBe(model);
   });
 });

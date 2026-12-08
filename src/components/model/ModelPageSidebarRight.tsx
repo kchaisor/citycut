@@ -90,7 +90,7 @@ export function ModelPageSidebarRight({ vm }: { vm: import("./useModelPage").Mod
                 </div>
                 <div className="kpi-cell">
                   <div className="kpi-lbl k-lbl">Roads</div>
-                  <div className="kpi-num k-val">{formatLengthKm(model.roadKm)}k</div>
+                  <div className="kpi-num k-val">{vm.massing.contextOnly ? "0" : `${formatLengthKm(model.roadKm)}k`}</div>
                 </div>
                 <div className="kpi-cell">
                   <div className="kpi-lbl k-lbl">Elev</div>

@@ -15,6 +15,7 @@ vi.mock("./Scene3D", () => ({
       data-buildings={model.buildings.length}
       data-trees={model.trees.length}
       data-roads={model.roads.length}
+      data-groundless={model.groundless ? "yes" : "no"}
       data-imported={importedMassing ? "yes" : "no"}
     />
   ),
@@ -78,9 +79,11 @@ describe("Use my model as context", () => {
     await waitFor(() => expect(scene().dataset.imported).toBe("yes"));
     expect(scene().dataset.buildings).toBe("2");
     expect(scene().dataset.trees).toBe("1");
+    expect(scene().dataset.roads).toBe("1");
+    expect(scene().dataset.groundless).toBe("no");
   });
 
-  it("removes every map building and tree, keeps roads, and remembers the choice", async () => {
+  it("removes every map building, tree and road, draws no ground, and remembers the choice", async () => {
     window.history.replaceState(null, "", "/citycut/?qa=1&qaMassing=scheme");
     render(<ModelPage model={sampleModel()} onHome={vi.fn()} onNewCut={vi.fn()} />);
     await waitFor(() => expect(scene().dataset.imported).toBe("yes"));
@@ -93,7 +96,8 @@ describe("Use my model as context", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(scene().dataset.buildings).toBe("0"));
     expect(scene().dataset.trees).toBe("0");
-    expect(scene().dataset.roads).toBe("1");
+    expect(scene().dataset.roads).toBe("0");
+    expect(scene().dataset.groundless).toBe("yes");
     const key = MASSING_CONTEXT_STORAGE_PREFIX + massingCutKey(sampleModel().center);
     expect(window.localStorage.getItem(key)).toBe("1");
   });

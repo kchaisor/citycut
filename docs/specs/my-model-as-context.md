@@ -2,7 +2,7 @@
 
 ## What it does
 
-Kelvin can tell CityCut to use his imported Rhino files as the whole context for a cut. One switch in the Buildings import panel takes every map building and every map tree out of the cut, so only his own model shows and counts. Sun and wind are then worked out from his model alone. Ground, roads, water and terrain stay from the map.
+Kelvin can tell CityCut to use his imported Rhino files as the whole context for a cut. One switch in the Buildings import panel takes everything from the map out of the cut: buildings, trees, roads, rail, water, green areas, blocks, contours, site lines, terrain, ground and the base. Only his own model shows and counts, at its own MGA and AHD position. Sun and wind are then worked out from his model alone.
 
 Today, hiding the map buildings layer only hides them from view. Wind still treats hidden map buildings as obstacles, except where an imported building sits on top of one. This feature makes "my model only" mean the same thing everywhere.
 
@@ -13,11 +13,12 @@ It also lets him import much bigger files: up to 200 MB each, and up to 2 millio
 Screens this touches:
 
 - **Buildings import panel (left sidebar):** a new switch under the imported files: "Use my model as context". It is off by default and only available once at least one file is imported. While a file is being read, the panel shows "Reading <file name>…" and the rest of the page keeps working.
-- **3D and Drawing:** with the switch on, no map buildings or map trees are drawn anywhere in the cut, in 3D, the plan, the exploded axo or the isometric. Imported buildings draw as they do today.
+- **3D and Drawing:** with the switch on, nothing from the map is drawn anywhere in the cut, in 3D, the plan, the exploded axo or the isometric: no terrain, ground or base under the model. Imported buildings draw as they do today. The exploded axo shows only the buildings layer.
 - **Solar Study and Direct Sun Hours:** only visible imported buildings cast and receive shadows.
 - **Wind (Wind Rose streaks and plan wind):** only visible imported buildings are obstacles. A note in the wind card says "Wind uses your model only".
 - **Map building and tree cards:** can't be opened while the switch is on, because there are no map buildings or trees to click.
-- **Exports (3D model and site plan):** follow what is shown, so no map buildings or trees with the switch on.
+- **Exports (3D model and site plan):** follow what is shown, so nothing from the map with the switch on.
+- **Site Intelligence:** counts the imported buildings, 0 trees and 0 km of road.
 
 The switch is saved with the cut, like the imported files.
 
@@ -32,6 +33,7 @@ Kelvin confirmed these on 8 Dec 2026:
 1. **No separate trees switch.** The one switch removes map trees along with map buildings.
 2. **Whole cut.** The switch clears map buildings from the whole cut, not only underneath the imported files.
 3. **Bigger files.** The file limit goes from 50 MB to 200 MB.
+4. **Nothing from the map at all.** After trying the first build, Kelvin asked for the switch to also hide the map terrain, ground, roads and other layers, with nothing drawn under his model: "my model will come in the right AHD and MGA location". This replaces "Ground, roads, water and terrain stay from the map".
 
 ### Size and speed
 
@@ -64,7 +66,7 @@ The 2 million triangle limit is a starting guess. If the targets can't be met at
 Tick these on the real desktop view, with a test `.3dm` of a few context buildings placed by MGA in a cut that has map buildings and trees:
 
 - [ ] With the switch off, everything behaves as it does today (apart from the new limits).
-- [ ] With the switch on, no map buildings or map trees show anywhere in the cut, in 3D, the plan, the exploded axo or the isometric. Imported buildings still show.
+- [ ] With the switch on, nothing from the map shows anywhere in the cut (no terrain, ground, base, roads, water, green or contours), in 3D, the plan, the exploded axo or the isometric. Imported buildings still show at their MGA and AHD position.
 - [ ] With the switch on, Direct Sun Hours and the Solar Study shadows come only from imported buildings. A spot shaded only by a map building or tree is now in sun.
 - [ ] With the switch on, wind streaks and plan wind flow through where map buildings were and around imported buildings only. The wind card says "Wind uses your model only".
 - [ ] Hiding an imported building with its eye still removes it from view, sun and wind.
@@ -79,7 +81,7 @@ Tick these on the real desktop view, with a test `.3dm` of a few context buildin
 ## Out of scope
 
 - Other file formats (glTF, IFC, SketchUp, OBJ).
-- Replacing roads, terrain, water or ground with imported geometry.
+- Direct Sun Hours on the imported model's own ground surfaces. The sun hours ground grid still follows the map terrain's height, now hidden.
 - Full 3D wind (podium and tower, overhangs, undercrofts). Wind keeps treating each building as its footprint pushed straight up.
 - Comparing two schemes side by side.
 - Removing map buildings only under the imported files (Kelvin chose the whole cut).

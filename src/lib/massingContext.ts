@@ -25,7 +25,22 @@ export function massingContextActive(requested: boolean, importedCount: number):
   return requested && importedCount > 0;
 }
 
-export function withoutMapContext<M extends Pick<CityModel, "buildings" | "trees">>(model: M, contextOnly: boolean): M {
+export function withoutMapContext(model: CityModel, contextOnly: boolean): CityModel {
   if (!contextOnly) return model;
-  return { ...model, buildings: [], trees: [] };
+  return {
+    ...model,
+    buildings: [],
+    trees: [],
+    roads: [],
+    tramLines: [],
+    areas: [],
+    carParks: [],
+    blocks: [],
+    contours: false,
+    contourLayer: null,
+    siteBoundaryLines: [],
+    nsw: null,
+    roadKm: 0,
+    groundless: true,
+  };
 }

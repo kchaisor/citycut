@@ -389,7 +389,7 @@ export function ImportMassingPanel(props: Props) {
           <p className="massing-helper">
             {imported.length === 0
               ? "Import a .3dm first."
-              : "Removes every map building and tree from this cut. Sun and wind use your model only."}
+              : "Hides everything from the map in this cut, ground included. Sun and wind use your model only."}
           </p>
         </section>
       )}
