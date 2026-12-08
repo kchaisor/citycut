@@ -174,9 +174,9 @@ describe(".3dm massing import", () => {
     const bytes = doc.toByteArray();
     doc.destroy();
     expect(() => parseMassing3dm(rhino, bytes)).toThrow(/_Mesh/);
-    expect(() => parseMassing3dm(rhino, new Uint8Array(50 * 1024 * 1024 + 1))).toThrow(MassingImportError);
+    expect(() => parseMassing3dm(rhino, new Uint8Array(200 * 1024 * 1024 + 1))).toThrow(MassingImportError);
     expect(canAddMassing(Array.from({ length: 20 }, () => ({ triangles: 1 })), 1)).toMatch(/20/);
-    expect(canAddMassing([{ triangles: 499_999 }], 2)).toMatch(/500,000/);
+    expect(canAddMassing([{ triangles: 1_999_999 }], 2)).toMatch(/2,000,000/);
     expect(canAddMassing([], 12)).toBeNull();
   });
 });

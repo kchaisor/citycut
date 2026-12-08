@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
-import type { ImportedMassing, ImportedMassingBuilding, MassingPlacement } from "../lib/massingImport";
+import {
+  MASSING_MAX_FILE_BYTES,
+  MASSING_MAX_MODELS,
+  MASSING_MAX_TRIANGLES,
+  type ImportedMassing,
+  type ImportedMassingBuilding,
+  type MassingPlacement,
+} from "../lib/massingImport";
 import {
   buildingGroupingNote,
   groupMassingBuildings,
@@ -18,6 +25,7 @@ type Props = {
   crsName: string;
   placingId: string | null;
   busy: boolean;
+  reading?: string[];
   error: string | null;
   selected?: ImportedBuildingRef | null;
   onImport: (file: File) => void;
@@ -31,6 +39,8 @@ type Props = {
   onSelectBuilding?: (id: string, buildingId: string, clientX: number, clientY: number) => void;
   onColour: (id: string, colour: string | null) => void;
   onRemove: (id: string) => void;
+  useAsContext?: boolean;
+  onUseAsContext?: (on: boolean) => void;
 };
 
 function NumberField({
@@ -152,8 +162,9 @@ export function ImportMassingPanel(props: Props) {
   return (
     <div className="import-massing-panel">
       <p className="legend-note">
-        {imported.length} imported model{imported.length === 1 ? "" : "s"} · .3dm only · up to 50 MB, 500k triangles, 20
-        models
+        {imported.length} imported model{imported.length === 1 ? "" : "s"} · .3dm only · up to{" "}
+        {MASSING_MAX_FILE_BYTES / 1048576} MB a file, {(MASSING_MAX_TRIANGLES / 1_000_000).toLocaleString()} million
+        triangles in total, {MASSING_MAX_MODELS} models
       </p>
       <p className="legend-note import-crs-note">
         Position geometry in <strong>{crsName}</strong> coordinates (metres, matching this cut&apos;s .3dm export) so
@@ -164,6 +175,11 @@ export function ImportMassingPanel(props: Props) {
           {busy ? "Reading…" : "Import .3dm…"}
         </button>
       </div>
+      {(props.reading ?? []).map((name, index) => (
+        <p key={`${name}-${index}`} className="massing-helper massing-reading" role="status">
+          Reading {name}…
+        </p>
+      ))}
       {error && <p className="massing-warning is-error">{error}</p>}
       <input
         ref={fileRef}
@@ -358,6 +374,25 @@ export function ImportMassingPanel(props: Props) {
           </div>
         );
       })}
+      {props.onUseAsContext && (
+        <section className="massing-context">
+          <label className="massing-context-toggle">
+            <span className="massing-context-label">Use my model as context</span>
+            <input
+              type="checkbox"
+              role="switch"
+              disabled={imported.length === 0}
+              checked={imported.length > 0 && Boolean(props.useAsContext)}
+              onChange={(event) => props.onUseAsContext?.(event.target.checked)}
+            />
+          </label>
+          <p className="massing-helper">
+            {imported.length === 0
+              ? "Import a .3dm first."
+              : "Removes every map building and tree from this cut. Sun and wind use your model only."}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

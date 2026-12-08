@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import { mgaCrs } from "../lib/crsZone";
 import { disposeObject } from "../lib/buildCity";
 import {
+  MASSING_FILE_TOO_BIG,
+  MASSING_MAX_FILE_BYTES,
   normaliseMassingColour,
   type ImportedMassing,
   type ImportedMassingBuilding,
@@ -17,6 +19,8 @@ import {
   storedBuildingState,
   updateStoredMassing,
 } from "../lib/massingStore";
+import { MassingParseError, parseMassingFile } from "../lib/massingParseClient";
+import { massingContextActive, readMassingContext, writeMassingContext } from "../lib/massingContext";
 import { sampleTerrain } from "../lib/terrain";
 import { qaMassingFromSearch } from "../lib/qaCameraBridge";
 import { qaPodiumTowerMassing } from "../lib/qaMassingFixture";
@@ -30,11 +34,10 @@ function loadRuntime(): Promise<Runtime> {
   return runtimePromise;
 }
 
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
-async function parseBytes(bytes: Uint8Array, fileName: string) {
-  const runtime = await loadRuntime();
-  return runtime.parseMassing3dm(await runtime.loadRhino(), bytes, fileName);
+function withoutOne(names: string[], name: string): string[] {
+  const at = names.indexOf(name);
+  return at < 0 ? names : [...names.slice(0, at), ...names.slice(at + 1)];
 }
 
 export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "terrain">) {
@@ -42,9 +45,24 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
   const cutKey = massingCutKey(model.center);
   const [imported, setImported] = useState<ImportedMassing[]>([]);
   const [placingId, setPlacingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState<string[]>([]);
+  const busy = reading.length > 0;
   const [error, setError] = useState<string | null>(null);
   const [rt, setRt] = useState<Runtime | null>(null);
+  const [contextRequested, setContextRequested] = useState(() =>
+    readMassingContext(typeof window !== "undefined" ? window.localStorage : undefined, cutKey),
+  );
+  useEffect(() => {
+    setContextRequested(readMassingContext(typeof window !== "undefined" ? window.localStorage : undefined, cutKey));
+  }, [cutKey]);
+  const setUseAsContext = useCallback(
+    (on: boolean) => {
+      setContextRequested(on);
+      writeMassingContext(typeof window !== "undefined" ? window.localStorage : undefined, cutKey, on);
+    },
+    [cutKey],
+  );
+  const contextOnly = massingContextActive(contextRequested, imported.length);
   useEffect(() => {
     if (imported.length > 0 && !rt) void loadRuntime().then(setRt);
   }, [imported.length, rt]);
@@ -78,18 +96,26 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     let cancelled = false;
     setImported([]);
     void loadStoredMassing(cutKey).then(async (rows) => {
-      const out: ImportedMassing[] = [];
+      if (rows.length === 0 || cancelled) return;
+      const runtime = await loadRuntime();
+      if (cancelled) return;
+      setRt(runtime);
       for (const row of rows) {
+        if (cancelled) return;
+        setReading((prev) => [...prev, row.name]);
         try {
-          const parsed = await parseBytes(new Uint8Array(row.bytes), row.name);
-          out.push(importedMassingFromStored(parsed, row));
+          const { parsed } = await parseMassingFile(row.bytes, row.name);
+          if (!cancelled) setImported((prev) => [...prev, importedMassingFromStored(parsed, row)]);
         } catch {
+          continue;
+        } finally {
+          setReading((prev) => withoutOne(prev, row.name));
         }
       }
-      if (!cancelled) setImported(out);
     });
     return () => {
       cancelled = true;
+      setReading([]);
     };
   }, [cutKey, qaMassing, model.center, model.terrain, zone, groundAt]);
 
@@ -100,16 +126,15 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
         setError("Only Rhino .3dm files can be imported.");
         return;
       }
-      if (file.size > MAX_FILE_BYTES) {
-        setError("This file is over 50 MB. Reduce the model or mesh it more coarsely in Rhino.");
+      if (file.size > MASSING_MAX_FILE_BYTES) {
+        setError(MASSING_FILE_TOO_BIG);
         return;
       }
-      setBusy(true);
+      setReading((prev) => [...prev, file.name]);
       try {
-        const buffer = await file.arrayBuffer();
-        const parsed = await parseBytes(new Uint8Array(buffer), file.name);
         const runtime = await loadRuntime();
         setRt(runtime);
+        const { parsed, bytes } = await parseMassingFile(await file.arrayBuffer(), file.name);
         const limit = runtime.canAddMassing(imported, parsed.triangles);
         if (limit) throw new runtime.MassingImportError(limit);
         const local = runtime.looksLocal(parsed);
@@ -127,7 +152,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
           id: item.id,
           cutKey,
           name: item.name,
-          bytes: buffer,
+          bytes,
           mode: item.mode,
           placement: item.placement,
           visible: true,
@@ -135,10 +160,11 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
           addedAt: new Date().toISOString(),
         });
       } catch (err) {
-        const known = runtimePromise && err instanceof (await runtimePromise).MassingImportError;
+        const runtime = runtimePromise ? await runtimePromise : null;
+        const known = (err instanceof MassingParseError && err.known) || (runtime && err instanceof runtime.MassingImportError);
         setError(known ? (err as Error).message : "This .3dm could not be read.");
       } finally {
-        setBusy(false);
+        setReading((prev) => withoutOne(prev, file.name));
       }
     },
     [imported, model, zone, groundAt, cutKey],
@@ -290,6 +316,9 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
 
   return {
     imported,
+    contextOnly,
+    contextRequested,
+    setUseAsContext,
     forExport,
     drawingBuildings,
     drawingUpperLevels,
@@ -297,6 +326,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     warnings,
     placingId,
     busy,
+    reading,
     error,
     importFile,
     setMode,

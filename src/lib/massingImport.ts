@@ -17,9 +17,11 @@ export { normaliseMassingColour } from "./massingBuildings";
 type Rhino = Awaited<ReturnType<typeof rhino3dm>>;
 type RhinoDoc = InstanceType<Rhino["File3dm"]>;
 
-export const MASSING_MAX_FILE_BYTES = 50 * 1024 * 1024;
-export const MASSING_WARN_FILE_BYTES = 25 * 1024 * 1024;
-export const MASSING_MAX_TRIANGLES = 500_000;
+export const MASSING_MAX_FILE_BYTES = 200 * 1024 * 1024;
+export const MASSING_WARN_FILE_BYTES = 100 * 1024 * 1024;
+export const MASSING_MAX_TRIANGLES = 2_000_000;
+
+export const MASSING_FILE_TOO_BIG = `This file is over ${MASSING_MAX_FILE_BYTES / 1048576} MB. Reduce the model or mesh it more coarsely in Rhino.`;
 export const MASSING_MAX_MODELS = 20;
 
 const MGA_MIN_EASTING = 100_000;
@@ -184,7 +186,7 @@ function buildingGroupFor(doc: RhinoDoc, object: RhinoObject, modelName: string)
  */
 export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: string): ParsedMassing {
   if (bytes.byteLength > MASSING_MAX_FILE_BYTES) {
-    throw new MassingImportError("This file is over 50 MB. Reduce the model or mesh it more coarsely in Rhino.");
+    throw new MassingImportError(MASSING_FILE_TOO_BIG);
   }
   const doc = rhino.File3dm.fromByteArray(bytes);
   if (!doc) throw new MassingImportError("This is not a Rhino .3dm file rhino3dm can read.");
@@ -251,7 +253,7 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     }
     if (triangles > MASSING_MAX_TRIANGLES) {
       throw new MassingImportError(
-        `This model has ${triangles.toLocaleString()} triangles; the limit is 500,000. Reduce the mesh in Rhino.`,
+        `This model has ${triangles.toLocaleString()} triangles; the limit is ${MASSING_MAX_TRIANGLES.toLocaleString()}. Reduce the mesh in Rhino.`,
       );
     }
     if (triangles === 0) {
@@ -439,7 +441,7 @@ export function canAddMassing(existing: Pick<ImportedMassing, "triangles">[], tr
   if (existing.length >= MASSING_MAX_MODELS) return "Up to 20 imported models. Remove one first.";
   const total = existing.reduce((sum, item) => sum + item.triangles, 0) + triangles;
   if (total > MASSING_MAX_TRIANGLES) {
-    return `Imported models would total ${total.toLocaleString()} triangles; the limit is 500,000.`;
+    return `Imported models would total ${total.toLocaleString()} triangles; the limit is ${MASSING_MAX_TRIANGLES.toLocaleString()}.`;
   }
   return null;
 }

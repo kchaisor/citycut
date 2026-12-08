@@ -47,6 +47,7 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
                 crsName={crs.name}
                 placingId={massing.placingId}
                 busy={massing.busy}
+                reading={massing.reading}
                 error={massing.error}
                 onImport={(file) => void massing.importFile(file)}
                 onMode={massing.setMode}
@@ -64,6 +65,8 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
                 onSelectBuilding={selectImportedBuilding}
                 onColour={massing.setColour}
                 onRemove={massing.remove}
+                useAsContext={massing.contextRequested}
+                onUseAsContext={massing.setUseAsContext}
               />
             </div>
 

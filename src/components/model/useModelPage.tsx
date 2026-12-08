@@ -136,6 +136,7 @@ import {
   type HiddenBuildingStore,
 } from "../../lib/hiddenBuildings";
 import { nextHideSelection } from "../../lib/hideSelection";
+import { withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
@@ -1027,14 +1028,18 @@ export function useModelPage({
   }, [overrideResult.buildings, hiddenMatch, hiddenBuildingUses]);
 
   const displayModel = useMemo(
-    () => ({
-      ...model,
-      buildings: visibleBuildings,
-      comBuildingHeights: comHeightsMeasuredOn,
-      manualHeightEditCount: overrideResult.manualCount,
-      sourceNote: appendManualHeightCredit(model.sourceNote, overrideResult.manualCount),
-    }),
-    [model, overrideResult, visibleBuildings, comHeightsMeasuredOn],
+    () =>
+      withoutMapContext(
+        {
+          ...model,
+          buildings: visibleBuildings,
+          comBuildingHeights: comHeightsMeasuredOn,
+          manualHeightEditCount: overrideResult.manualCount,
+          sourceNote: appendManualHeightCredit(model.sourceNote, overrideResult.manualCount),
+        },
+        massing.contextOnly,
+      ),
+    [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly],
   );
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);

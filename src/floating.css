@@ -5134,7 +5134,8 @@ body,
 .plan-landmark-label.is-visible { opacity: 1; }
 
 .sidebar .landmark-labels-group { margin-bottom: 12px; }
-.sidebar .landmark-toggle {
+.sidebar .landmark-toggle,
+.import-massing-panel .massing-context-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5143,17 +5144,20 @@ body,
   margin: 0;
   cursor: pointer;
 }
-.sidebar .landmark-toggle-label {
+.sidebar .landmark-toggle-label,
+.import-massing-panel .massing-context-label {
   font-size: var(--fs-sm);
   line-height: var(--lh-sm);
   font-weight: 500;
   color: var(--ink);
 }
-.sidebar .landmark-toggle input[type="checkbox"]:checked {
+.sidebar .landmark-toggle input[type="checkbox"]:checked,
+.import-massing-panel .massing-context-toggle input[type="checkbox"]:checked {
   background: var(--ink);
   box-shadow: none;
 }
-.sidebar .landmark-toggle input[type="checkbox"]:checked::after { background: var(--accent); }
+.sidebar .landmark-toggle input[type="checkbox"]:checked::after,
+.import-massing-panel .massing-context-toggle input[type="checkbox"]:checked::after { background: var(--accent); }
 .sidebar .landmark-helper {
   margin: 0;
   font-size: var(--fs-caption);
@@ -5367,6 +5371,17 @@ body,
   margin: var(--space-1-5) 0 0;
   font-size: var(--fs-sm);
   line-height: var(--lh-sm);
+  color: var(--ink-3);
+}
+.import-massing-panel .massing-context {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-outer);
+}
+.import-massing-panel .massing-context-toggle:has(input:disabled) {
+  cursor: default;
+}
+.import-massing-panel .massing-context-toggle:has(input:disabled) .massing-context-label {
   color: var(--ink-3);
 }
 .import-massing-panel .massing-check {
