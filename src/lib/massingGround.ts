@@ -7,6 +7,9 @@ export const MASSING_GROUND_SOURCE = "Your model";
 const MAX_NODES_PER_SIDE = 401;
 const MIN_SPACING_M = 1;
 const STEEP_NZ = 0.2;
+export const MASSING_GROUND_STACK_GAP_M = 5;
+const MASSING_GROUND_STACK_LEVELS = 3;
+const MASSING_GROUND_LEVEL_MERGE_M = 1;
 
 export function massingGroundSpacing(sideM: number): { cols: number; spacingM: number } {
   const spacingM = Math.max(MIN_SPACING_M, sideM / (MAX_NODES_PER_SIDE - 1));
@@ -100,6 +103,20 @@ function fillFromNearest(heights: Float32Array, known: Uint8Array, cols: number)
   }
 }
 
+function stackBottom(levels: Float32Array): number {
+  levels.sort();
+  const top = levels[levels.length - 1]!;
+  let ground = top;
+  let distinct = 1;
+  for (let k = levels.length - 2; k >= 0; k--) {
+    const z = levels[k]!;
+    if (ground - z >= MASSING_GROUND_STACK_GAP_M) break;
+    if (ground - z > MASSING_GROUND_LEVEL_MERGE_M) distinct += 1;
+    ground = z;
+  }
+  return distinct >= MASSING_GROUND_STACK_LEVELS ? ground : top;
+}
+
 export function massingGroundField(
   imported: ImportedMassing[],
   origin: LonLat,
@@ -118,7 +135,8 @@ export function massingGroundField(
     touched: [],
     objectId: 0,
   };
-  const thinTop = new Float32Array(count).fill(Infinity);
+  const thinNode: number[] = [];
+  const thinZ: number[] = [];
   const lowest = new Float32Array(count).fill(Infinity);
   const site = new Uint8Array(count);
   for (const { massing, building } of visibleMassingBuildings(imported)) {
@@ -144,16 +162,27 @@ export function massingGroundField(
         site[node] = 1;
         const top = raster.top[node]!;
         const bot = raster.bot[node]!;
-        if (top - bot <= MASSING_GROUND_OBSTACLE_M && top < thinTop[node]!) thinTop[node] = top;
+        if (top - bot <= MASSING_GROUND_OBSTACLE_M) {
+          thinNode.push(node);
+          thinZ.push(top);
+        }
         if (bot < lowest[node]!) lowest[node] = bot;
       }
     }
   }
   const heights = new Float32Array(count);
   const known = new Uint8Array(count);
-  let anyThin = false;
-  for (let i = 0; i < count; i++) if (Number.isFinite(thinTop[i]!)) anyThin = true;
-  const source = anyThin ? thinTop : lowest;
+  const thinTop = new Float32Array(count).fill(Number.NaN);
+  const starts = new Int32Array(count + 1);
+  for (const node of thinNode) starts[node + 1]! += 1;
+  for (let i = 0; i < count; i++) starts[i + 1]! += starts[i]!;
+  const fill = starts.slice(0, count);
+  const levels = new Float32Array(thinZ.length);
+  for (let k = 0; k < thinNode.length; k++) levels[fill[thinNode[k]!]!++] = thinZ[k]!;
+  for (let i = 0; i < count; i++) {
+    if (starts[i + 1]! > starts[i]!) thinTop[i] = stackBottom(levels.subarray(starts[i]!, starts[i + 1]!));
+  }
+  const source = thinNode.length > 0 ? thinTop : lowest;
   let anyKnown = false;
   for (let i = 0; i < count; i++) {
     if (Number.isFinite(source[i]!)) {

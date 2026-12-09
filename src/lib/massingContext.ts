@@ -58,12 +58,12 @@ export function onModelSite(field: TerrainField | null | undefined, east: number
   return mask[row * field.cols + col] === 1;
 }
 
+export function isWindAndShadeObstacle(building: BuildingFeat): boolean {
+  if (!building.importedMassing) return true;
+  return Boolean(building.importedMassingShadowCaster) && building.height >= MASSING_GROUND_OBSTACLE_M;
+}
+
 export function withoutGroundLayers(model: CityModel): CityModel {
   if (!model.groundless) return model;
-  return {
-    ...model,
-    buildings: model.buildings.filter(
-      (building: BuildingFeat) => !building.importedMassing || (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M,
-    ),
-  };
+  return { ...model, buildings: model.buildings.filter(isWindAndShadeObstacle) };
 }

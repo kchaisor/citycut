@@ -80,7 +80,6 @@ export type BuildingFeat = {
   importedMassingShadowCaster?: true;
   importedMassingSkipShadow?: true;
   importedTopZ?: number;
-  importedRise?: number;
   importedColour?: string;
   importedBuilding?: ImportedBuildingRef;
   heightManual?: true;

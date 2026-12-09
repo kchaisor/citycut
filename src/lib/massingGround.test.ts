@@ -52,7 +52,7 @@ describe("ground from the imported model", () => {
     expect(sampleTerrain(field, 20, 0, sideM)).toBeLessThan(slope(20) + 1);
   });
 
-  it("takes the lowest thin surface as ground, so stacked floor plates stand up as a building", () => {
+  it("keeps stacked floor plates standing as a building and ignores a base plane under the site", () => {
     const [e, n] = projectLocal([0, 0], origin, zone);
     const p: number[] = [];
     const idx: number[] = [];
@@ -63,7 +63,9 @@ describe("ground from the imported model", () => {
       for (const zz of [z, z + 0.3]) for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) p.push(x!, y!, zz);
       for (const [a, b, c, d] of [[0, 3, 2, 1], [4, 5, 6, 7]]) idx.push(v + a!, v + b!, v + c!, v + a!, v + c!, v + d!);
     };
+    plate(-90, 90, -90, 90, -2);
     plate(-40, 40, -40, 40, 4);
+    plate(60, 66, -80, 80, 4);
     for (let level = 0; level < 8; level++) plate(-10, 10, -10, 10, 4.3 + level * 3.2);
     const positions = new Float32Array(p);
     const triangles = idx.length / 3;
@@ -81,6 +83,8 @@ describe("ground from the imported model", () => {
     const ground = massingGroundField([slabs], origin, zone, sideM)!;
     expect(sampleTerrain(ground, 0, 0, sideM)).toBeCloseTo(4.3, 0);
     expect(sampleTerrain(ground, 30, 30, sideM)).toBeCloseTo(4.3, 0);
+    expect(sampleTerrain(ground, 63, 0, sideM)).toBeCloseTo(4.3, 0);
+    expect(sampleTerrain(ground, -80, -80, sideM)).toBeCloseTo(-1.7, 0);
   });
 
   it("marks only the model's footprint as the site", () => {
@@ -90,14 +94,18 @@ describe("ground from the imported model", () => {
     expect(onModelSite(null, 80, 80, sideM)).toBe(true);
   });
 
-  it("keeps only tall imported parts as wind and shade obstacles", () => {
+  it("keeps each tall imported piece as an obstacle and drops ground pieces and layer outlines", () => {
     const model = withoutMapContext({ buildings: [] } as unknown as CityModel, true, field);
     expect(model.terrain).toBe(field);
-    const tall = block(1, MASSING_GROUND_OBSTACLE_M + 10);
-    const flat = block(2, 1);
-    const slopedLawn = { ...block(3, 12), importedRise: 0.5 };
-    expect(withoutGroundLayers({ ...model, buildings: [tall, flat, slopedLawn] }).buildings).toEqual([tall]);
-    const mapModel = { buildings: [tall, flat] } as unknown as CityModel;
+    const tallPiece = { ...block(1, MASSING_GROUND_OBSTACLE_M + 10), importedMassingShadowCaster: true as const };
+    const lawnPiece = { ...block(2, 0.5), importedMassingShadowCaster: true as const };
+    const layerOutline = { ...block(3, 12), importedMassingSkipShadow: true as const };
+    const mapBuilding = { ...block(4, 20), importedMassing: undefined };
+    expect(withoutGroundLayers({ ...model, buildings: [tallPiece, lawnPiece, layerOutline, mapBuilding] }).buildings).toEqual([
+      tallPiece,
+      mapBuilding,
+    ]);
+    const mapModel = { buildings: [tallPiece, lawnPiece] } as unknown as CityModel;
     expect(withoutGroundLayers(mapModel)).toBe(mapModel);
   });
 });
