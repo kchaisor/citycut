@@ -118,7 +118,7 @@ export function massingGroundField(
     touched: [],
     objectId: 0,
   };
-  const thinTop = new Float32Array(count).fill(-Infinity);
+  const thinTop = new Float32Array(count).fill(Infinity);
   const lowest = new Float32Array(count).fill(Infinity);
   const site = new Uint8Array(count);
   for (const { massing, building } of visibleMassingBuildings(imported)) {
@@ -144,7 +144,7 @@ export function massingGroundField(
         site[node] = 1;
         const top = raster.top[node]!;
         const bot = raster.bot[node]!;
-        if (top - bot <= MASSING_GROUND_OBSTACLE_M && top > thinTop[node]!) thinTop[node] = top;
+        if (top - bot <= MASSING_GROUND_OBSTACLE_M && top < thinTop[node]!) thinTop[node] = top;
         if (bot < lowest[node]!) lowest[node] = bot;
       }
     }
