@@ -73,7 +73,7 @@ describe("massing context switch", () => {
     expect(out.nsw).toBeNull();
     expect(out.roadKm).toBe(0);
     expect(out.groundless).toBe(true);
-    expect(out.terrain).toBe(model.terrain);
+    expect(out.terrain).toBeNull();
     expect(withoutMapContext(model as never, false)).toBe(model);
   });
 });

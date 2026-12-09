@@ -295,17 +295,34 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
 
   const visible = useMemo(() => visibleMassingBuildings(imported), [imported]);
 
+  const contextGround = useMemo(() => {
+    if (!rt || !contextOnly || visible.length === 0) return null;
+    try {
+      return rt.massingGroundField(imported, model.center, zone, model.sideM);
+    } catch (err) {
+      console.warn("[CityCut] imported massing ground failed", err);
+      return null;
+    }
+  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
+
+  const drawingGroundAt = useMemo(() => {
+    if (contextOnly) {
+      return contextGround ? (east: number, north: number) => sampleTerrain(contextGround, east, north, model.sideM) : undefined;
+    }
+    return model.terrain ? groundAt : undefined;
+  }, [contextOnly, contextGround, model.terrain, model.sideM, groundAt]);
+
   const drawingBuildings = useMemo(
     () => {
       if (!rt || visible.length === 0) return [];
       try {
-        return rt.massingDrawingBuildings(imported, model.center, zone, model.terrain ? groundAt : undefined);
+        return rt.massingDrawingBuildings(imported, model.center, zone, drawingGroundAt);
       } catch (err) {
         console.warn("[CityCut] imported massing footprint failed", err);
         return [];
       }
     },
-    [rt, visible, imported, model.center, zone, model.terrain, groundAt],
+    [rt, visible, imported, model.center, zone, drawingGroundAt],
   );
 
   const drawingUpperLevels = useMemo(() => {
@@ -323,6 +340,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
   return {
     imported,
     contextOnly,
+    contextGround,
     contextRequested,
     setUseAsContext,
     forExport,

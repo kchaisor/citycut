@@ -3,3 +3,4 @@ export * from "./massingImport";
 export { buildMassingGroup } from "./massingScene";
 export { loadRhino } from "./rhinoExport";
 export { massingDrawingBuildings, massingUpperLevelPlanLines } from "./massingFootprint";
+export { massingGroundField } from "./massingGround";

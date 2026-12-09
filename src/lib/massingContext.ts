@@ -1,4 +1,6 @@
-import type { CityModel } from "../types";
+import type { BuildingFeat, CityModel, TerrainField } from "../types";
+
+export const MASSING_GROUND_OBSTACLE_M = 3;
 
 export const MASSING_CONTEXT_STORAGE_PREFIX = "citycut:massing-context:";
 
@@ -25,10 +27,11 @@ export function massingContextActive(requested: boolean, importedCount: number):
   return requested && importedCount > 0;
 }
 
-export function withoutMapContext(model: CityModel, contextOnly: boolean): CityModel {
+export function withoutMapContext(model: CityModel, contextOnly: boolean, ground: TerrainField | null = null): CityModel {
   if (!contextOnly) return model;
   return {
     ...model,
+    terrain: ground,
     buildings: [],
     trees: [],
     roads: [],
@@ -42,5 +45,25 @@ export function withoutMapContext(model: CityModel, contextOnly: boolean): CityM
     nsw: null,
     roadKm: 0,
     groundless: true,
+  };
+}
+
+export function onModelSite(field: TerrainField | null | undefined, east: number, north: number, sideM: number): boolean {
+  const mask = field?.siteMask;
+  if (!field || !mask) return true;
+  const half = sideM / 2;
+  const col = Math.round((east + half) / field.spacingM);
+  const row = Math.round((north + half) / field.spacingM);
+  if (col < 0 || row < 0 || col >= field.cols || row >= field.rows) return false;
+  return mask[row * field.cols + col] === 1;
+}
+
+export function withoutGroundLayers(model: CityModel): CityModel {
+  if (!model.groundless) return model;
+  return {
+    ...model,
+    buildings: model.buildings.filter(
+      (building: BuildingFeat) => !building.importedMassing || (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M,
+    ),
   };
 }
