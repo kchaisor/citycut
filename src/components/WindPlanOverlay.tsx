@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { CityModel, Pt } from "../types";
 import { colourRgb, getColour } from "../lib/colours";
 import { useColourRevision } from "../lib/useColourRevision";
+import { withoutGroundLayers } from "../lib/massingContext";
 import {
   bilinearSample,
   rampRgb,
@@ -145,7 +146,7 @@ function signedArea(ring: readonly Pt[]): number {
   return sum / 2;
 }
 
-function buildingPath(model: CityModel): Path2D {
+function buildingPath(buildings: CityModel["buildings"]): Path2D {
   const path = new Path2D();
   const trace = (ring: readonly Pt[], reverse: boolean) => {
     const points = reverse ? [...ring].reverse() : ring;
@@ -155,7 +156,7 @@ function buildingPath(model: CityModel): Path2D {
     });
     path.closePath();
   };
-  for (const building of model.buildings) {
+  for (const building of buildings) {
     const ring = building.ring;
     if (ring.length < 3) continue;
     const outerSign = Math.sign(signedArea(ring));
@@ -306,7 +307,12 @@ export function WindPlanOverlay({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const colourRevision = useColourRevision();
-  const buildings = useMemo(() => buildingPath(model), [model]);
+  const buildings = useMemo(() => buildingPath(withoutGroundLayers(model).buildings), [model]);
+  const groundLayers = useMemo(() => {
+    const kept = new Set(withoutGroundLayers(model).buildings);
+    const ground = model.buildings.filter((building) => !kept.has(building) && !building.importedMassingShadowCaster);
+    return ground.length > 0 ? buildingPath(ground) : null;
+  }, [model]);
   const cut = useMemo(() => cutExtent(model), [model]);
   const baseMap = useMemo(() => baseMapShapes(model), [model]);
   const { speed, scaleMaxMs, vectorsOn } = plan;
@@ -363,11 +369,12 @@ export function WindPlanOverlay({
     if (vectorsOn) drawVectors(ctx, planVectors(speed, scaleMaxMs), t, { x: ox, y: oy }, scale, style, dpr);
     ctx.restore();
 
+    if (groundLayers) strokePen(ctx, groundLayers, style.buildingEdge, scale);
     ctx.fillStyle = getColour("--wind-plan-building");
     ctx.fill(buildings, "nonzero");
     strokeInside(ctx, buildings, style.buildingEdge, scale);
     ctx.restore();
-  }, [store, speed, scaleMaxMs, vectorsOn, buildings, cut, baseMap, colourRevision]);
+  }, [store, speed, scaleMaxMs, vectorsOn, buildings, groundLayers, cut, baseMap, colourRevision]);
 
   const frame = useRef<number | null>(null);
   const schedule = useCallback(() => {
