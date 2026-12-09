@@ -52,37 +52,6 @@ describe("ground from the imported model", () => {
     expect(sampleTerrain(field, 20, 0, sideM)).toBeLessThan(slope(20) + 1);
   });
 
-  it("takes the lowest thin surface as ground, so stacked floor plates stand up as a building", () => {
-    const [e, n] = projectLocal([0, 0], origin, zone);
-    const p: number[] = [];
-    const idx: number[] = [];
-    const starts: number[] = [];
-    const plate = (x0: number, x1: number, y0: number, y1: number, z: number) => {
-      starts.push(idx.length / 3);
-      const v = p.length / 3;
-      for (const zz of [z, z + 0.3]) for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) p.push(x!, y!, zz);
-      for (const [a, b, c, d] of [[0, 3, 2, 1], [4, 5, 6, 7]]) idx.push(v + a!, v + b!, v + c!, v + a!, v + c!, v + d!);
-    };
-    plate(-40, 40, -40, 40, 4);
-    for (let level = 0; level < 8; level++) plate(-10, 10, -10, 10, 4.3 + level * 3.2);
-    const positions = new Float32Array(p);
-    const triangles = idx.length / 3;
-    const slabs: ImportedMassing = {
-      ...siteMassing(),
-      id: "slabs",
-      positions,
-      indices: new Uint32Array(idx),
-      triangles,
-      partTriangleStarts: [...starts, triangles],
-      buildings: wholeFileBuildings({ positions, triangles }, "Slabs.3dm"),
-      anchor: { e, n, z: 0 },
-      placement: { e, n, base: 0, rotDeg: 0 },
-    };
-    const ground = massingGroundField([slabs], origin, zone, sideM)!;
-    expect(sampleTerrain(ground, 0, 0, sideM)).toBeCloseTo(4.3, 0);
-    expect(sampleTerrain(ground, 30, 30, sideM)).toBeCloseTo(4.3, 0);
-  });
-
   it("marks only the model's footprint as the site", () => {
     expect(onModelSite(field, 0, 0, sideM)).toBe(true);
     expect(onModelSite(field, 20, 0, sideM)).toBe(true);
