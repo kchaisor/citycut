@@ -95,19 +95,6 @@ export function finalizeComMatchedBuilding(building: BuildingFeat): BuildingFeat
   };
 }
 
-export function applyComScalarHeight(building: BuildingFeat, heightM: number): BuildingFeat {
-  if (building.heightManual) return building;
-  const height = clampBuildingHeight(heightM);
-  return {
-    ...building,
-    height,
-    heightFromFallback: undefined,
-    heightTier: "com",
-    zoneDefaultNote: undefined,
-    extrusionParts: undefined,
-  };
-}
-
 export function buildingEligibleForDamFloors(building: BuildingFeat): boolean {
   if (building.heightManual) return false;
   if (building.heightTier === "com" || building.extrusionParts?.length) return false;

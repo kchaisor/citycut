@@ -3,7 +3,7 @@ import type { DrawingKind } from "../components/DrawingPlan";
 import type { SolarViewSettings } from "../components/SolarHeliodon";
 import type { Tab } from "../components/model/modelPageConstants";
 import type { BuildingUse } from "../types";
-import { parseDiagramArrows, type DiagramArrow } from "./diagramArrows";
+import { isRecord, parseDiagramArrows, type DiagramArrow } from "./diagramArrows";
 import type { LineStyles } from "./drawingStyle";
 import { isIsoCorner } from "./isoCamera";
 import type { RenderQuality } from "./renderQuality";
@@ -66,10 +66,6 @@ export type NamedViewsStorage = {
 const TABS: readonly Tab[] = ["3d", "drawing", "satellite"];
 const DRAWING_KINDS: readonly DrawingKind[] = ["site", "figure-ground", "isometric"];
 const PROJECTIONS: readonly ViewMemory["projection"][] = ["perspective", "iso", "plan"];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function finiteNumbers(value: unknown, length: number): boolean {
   return Array.isArray(value) && value.length === length && value.every((n) => typeof n === "number" && Number.isFinite(n));
