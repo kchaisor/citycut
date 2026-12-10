@@ -11,6 +11,7 @@ import {
   TreeSourceHttpError,
   type TreeSourceResult,
 } from "./treeSourceFetch";
+import { throwIfAborted } from "./http";
 
 const ENDPOINT =
   "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/trees-with-species-and-dimensions-urban-forest/records";
@@ -130,7 +131,7 @@ export async function fetchComTreesDetailed(
     const batch = await Promise.allSettled(
       offsets.slice(i, i + concurrency).map((offset) => page(offset)),
     );
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     for (const settled of batch) {
       if (settled.status === "rejected") {
         error ??= errorText(settled.reason, "a page failed");
