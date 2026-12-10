@@ -22,6 +22,8 @@ Screens this touches:
 
 The switch is saved with the cut, like the imported files.
 
+**Whole model, not just the cut (10 Dec 2026).** With the switch on, the model's ground, wind streaks, plan wind, sun hours and sun shadows cover the whole imported model, even where it runs past the cut, up to twice the cut's size. Geometry far beyond that (such as stray objects near MGA 0,0) is ignored. With the switch on or off, the 3D view never slices off part of an imported model.
+
 Sketch or screenshot:
 
 <!-- drop a sketch or screenshot here -->

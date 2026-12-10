@@ -5,7 +5,7 @@ import type { Pt, TerrainField } from "../types";
 export type Tri = [Pt, Pt, Pt];
 
 export function terrainMeshHeight(field: TerrainField, sideM: number, east: number, north: number): number {
-  const half = sideM / 2;
+  const half = (field.extentM ?? sideM) / 2;
   const s = field.spacingM;
   const fx = Math.min(field.cols - 1, Math.max(0, (east + half) / s));
   const fy = Math.min(field.rows - 1, Math.max(0, (north + half) / s));

@@ -1,17 +1,56 @@
 import { placedLocal, type ImportedMassing } from "./massingImport";
 import { visibleMassingBuildings } from "./massingBuildings";
-import { MASSING_GROUND_OBSTACLE_M } from "./massingContext";
+import { MASSING_GROUND_OBSTACLE_M, type MassingExtent } from "./massingContext";
 import type { LonLat, TerrainField } from "../types";
 
 export const MASSING_GROUND_SOURCE = "Your model";
 const MAX_NODES_PER_SIDE = 401;
+const MAX_EXTENDED_NODES_PER_SIDE = 801;
 const MIN_SPACING_M = 1;
 const STEEP_NZ = 0.2;
+export const MASSING_EXTENT_REACH_SIDES = 1;
+export const MASSING_EXTENT_MARGIN_M = 20;
 
-export function massingGroundSpacing(sideM: number): { cols: number; spacingM: number } {
-  const spacingM = Math.max(MIN_SPACING_M, sideM / (MAX_NODES_PER_SIDE - 1));
-  const cols = Math.max(2, Math.round(sideM / spacingM) + 1);
-  return { cols, spacingM: sideM / (cols - 1) };
+export function massingGroundSpacing(sideM: number, extentM = sideM): { cols: number; spacingM: number } {
+  const side = Math.max(sideM, extentM);
+  const target = Math.max(MIN_SPACING_M, sideM / (MAX_NODES_PER_SIDE - 1), side / (MAX_EXTENDED_NODES_PER_SIDE - 1));
+  const cols = Math.max(2, Math.round(side / target) + 1);
+  return { cols, spacingM: side / (cols - 1) };
+}
+
+export function massingExtent(
+  imported: ImportedMassing[],
+  origin: LonLat,
+  zone: number,
+  sideM: number,
+): MassingExtent | null {
+  const reach = sideM * MASSING_EXTENT_REACH_SIDES;
+  let halfE = 0;
+  let halfN = 0;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const { massing, building } of visibleMassingBuildings(imported)) {
+    const local = placedLocal(massing, massing.placement, origin, zone);
+    const idx = massing.indices;
+    for (let i = building.triStart * 3; i < building.triEnd * 3; i++) {
+      const v = idx[i]! * 3;
+      const e = Math.abs(local[v]!);
+      const n = Math.abs(local[v + 1]!);
+      if (e > reach || n > reach) continue;
+      const z = local[v + 2]!;
+      if (e > halfE) halfE = e;
+      if (n > halfN) halfN = n;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+  }
+  if (!Number.isFinite(minZ)) return null;
+  return {
+    halfE: Math.min(reach, halfE + MASSING_EXTENT_MARGIN_M),
+    halfN: Math.min(reach, halfN + MASSING_EXTENT_MARGIN_M),
+    minZ,
+    maxZ,
+  };
 }
 
 type Raster = {
@@ -105,12 +144,14 @@ export function massingGroundField(
   origin: LonLat,
   zone: number,
   sideM: number,
+  extent: MassingExtent | null = null,
 ): TerrainField | null {
-  const { cols, spacingM } = massingGroundSpacing(sideM);
+  const extentM = Math.max(sideM, extent ? 2 * Math.max(extent.halfE, extent.halfN) : 0);
+  const { cols, spacingM } = massingGroundSpacing(sideM, extentM);
   const count = cols * cols;
   const raster: Raster = {
     cols,
-    half: sideM / 2,
+    half: extentM / 2,
     spacingM,
     stamp: new Int32Array(count).fill(-1),
     top: new Float32Array(count),
@@ -181,5 +222,6 @@ export function massingGroundField(
     metresPerPixel: spacingM,
     source: MASSING_GROUND_SOURCE,
     siteMask: site,
+    extentM,
   };
 }

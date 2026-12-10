@@ -190,6 +190,7 @@ export type TerrainField = {
   metresPerPixel: number;
   source: string;
   siteMask?: Uint8Array;
+  extentM?: number;
 };
 
 export type SiteFrameShape = "square" | "circle" | "a3";
@@ -222,6 +223,7 @@ export type CityModel = {
   sourceNote: string;
   terrain?: TerrainField | null;
   groundless?: boolean;
+  analysisSize?: { widthM: number; heightM: number };
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];
