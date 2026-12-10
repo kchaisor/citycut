@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLOURS_KEY, getColour, resetStoredColours } from "../lib/colours";
 import { greyscaleHex } from "../lib/solarGreyscale";
 import { ROAD_COLOR } from "../lib/surfaceLayers";
-import { ModelPage } from "./ModelPage";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 vi.mock("./Scene3D", () => ({
   Scene3D: ({ display }: { display: { monoView?: boolean; primaryView: boolean } }) => (

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { pickComHeight } from "./comBuildingHeights";
+import type { BuildingFeat, Ring } from "../types";
+import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 import {
   applyComBuildingHeights,
   attachFootprintBBox,
-  clipBuildingComExtrusions,
+  clipBuildingComExtrusionsForTest as clipBuildingComExtrusions,
   COM_SINGLE_PART_COVERAGE,
   intersectionAreaM2,
-  pickComHeight,
   pickComHeightFallback20,
   tallestExtrusionHeight,
-} from "./comBuildingHeights";
-import type { BuildingFeat, Ring } from "../types";
-import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
+} from "./comBuildingHeightsMatch";
 
 function building(id: number, ring: BuildingFeat["ring"], height = 9): BuildingFeat {
   return { id, ring, holes: [], height, use: "unclassified", source: "none" };

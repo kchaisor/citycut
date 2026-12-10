@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CityModel } from "../types";
-import { cutBbox, landmarksFromLoad, wikidataItemsFor, type WikidataItemsLoad, type WikidataLandmarksState } from "../lib/wikidataLandmarks";
+import {
+  landmarksFromLoad,
+  wikidataItemsFor,
+  type WikidataItemsLoad,
+  type WikidataLandmarksState,
+} from "../lib/wikidataLandmarks";
+import { cutBbox } from "../lib/wikidataMatch";
 
 declare global {
   interface Window {

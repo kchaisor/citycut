@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { applyComBuildingHeights } from "./comBuildingHeights";
 import {
   applyDevelopmentFloorsToBuildings,
   damRecordGivesHeight,
@@ -9,7 +8,7 @@ import {
   buildingContainsDamGeopoint,
 } from "./comDevelopmentFloors";
 import { buildingHeightSourceLabelForBuilding } from "./heightOverrides";
-import { tallestExtrusionHeight } from "./comBuildingHeightsMatch";
+import { tallestExtrusionHeight, applyComBuildingHeights } from "./comBuildingHeightsMatch";
 import { inferHeightTier } from "./buildingHeightResolve";
 import type { BuildingFeat } from "../types";
 import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";

@@ -2,7 +2,7 @@ import proj4 from "proj4";
 import { fromLocal, toLocal } from "./geo";
 import type { LonLat, Pt } from "../types";
 
-export { CRS_NOTE, mgaCrs, mgaZone, type MgaCrs } from "./crsZone";
+export { CRS_NOTE, mgaCrs } from "./crsZone";
 
 const converters = new Map<number, proj4.Converter>();
 

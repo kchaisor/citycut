@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VIEW_STORAGE_KEY } from "../lib/viewMemory";
-import { ModelPage } from "./ModelPage";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 vi.mock("./Scene3D", () => ({
   Scene3D: ({ projection, exploded, explodeGapM }: { projection: string; exploded?: boolean; explodeGapM?: number }) => (

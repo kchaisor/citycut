@@ -1,1 +1,0 @@
-export { ModelPage, type ModelPageProps } from "./model/ModelPage";

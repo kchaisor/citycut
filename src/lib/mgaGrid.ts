@@ -1,4 +1,5 @@
-import { mgaZone, projectLonLat, unprojectMga } from "./crs";
+import { projectLonLat, unprojectMga } from "./crs";
+import { mgaZone } from "./crsZone";
 
 export const MGA_GRID_STEPS_M = [10, 50, 100, 500, 1000, 5000, 10000, 50000] as const;
 export const MGA_GRID_MIN_GAP_PX = 72;

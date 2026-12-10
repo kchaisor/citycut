@@ -6,4 +6,3 @@ export function ModelPage(props: ModelPageProps) {
   return <ModelPageView vm={vm} />;
 }
 
-export type { ModelPageProps };

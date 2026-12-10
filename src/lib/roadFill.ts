@@ -16,7 +16,6 @@ import type { Pt, RoadFeat } from "../types";
 import { hashLineCoords, hashRoadFeatures, mixGeometryHash } from "./geometryHash";
 import { normalizeMultiPolygonByParity, offsetCloseMultiPolygon } from "./polygonOffset";
 import { PARKING_AISLE } from "./planCarParks";
-export { PARKING_AISLE };
 
 const SIMPLIFY_M = 0.35;
 const OUTPUT_SIMPLIFY_M = 0.12;

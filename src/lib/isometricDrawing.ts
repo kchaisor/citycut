@@ -1,6 +1,6 @@
 import { getColour } from "./colours";
 import { openRing, signedArea } from "./geo";
-import { DEFAULT_ISO_CORNER, ISO_CORNERS, type IsoCorner } from "./isoCamera";
+import { DEFAULT_ISO_CORNER, type IsoCorner } from "./isoCamera";
 import {
   DEFAULT_PATH_FILLET_M,
   footpathStrips,
@@ -40,7 +40,7 @@ import {
 } from "./view3dDisplay";
 import type { CityModel, Pt } from "../types";
 
-export { DEFAULT_ISO_CORNER, ISO_CORNERS, type IsoCorner };
+export { DEFAULT_ISO_CORNER, type IsoCorner };
 
 const COS30 = Math.sqrt(3) / 2;
 const SIN30 = 0.5;

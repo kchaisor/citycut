@@ -22,7 +22,7 @@ vi.mock("./components/MapStage", () => ({
     return <div className="map-wrap" data-testid="map" />;
   },
 }));
-vi.mock("./components/ModelPage", () => ({ ModelPage: () => <div className="model" /> }));
+vi.mock("./components/model/ModelPage", () => ({ ModelPage: () => <div className="model" /> }));
 
 function camera(props: Record<string, unknown>) {
   return JSON.stringify({

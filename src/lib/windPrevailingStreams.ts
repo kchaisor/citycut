@@ -1,5 +1,5 @@
 import { SECTOR_LABELS, WIND_SECTOR_COUNT, sectorCenterDeg, type WindPeriodStats } from "./windRose";
-import { WIND_SPEED_BIN_EDGES_MS } from "./windRoseData";
+import { WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 
 export const PREVAILING_STREAM_COUNT = 3;
 export const PREVAILING_STREAM_MIN_SHARE = 1 / WIND_SECTOR_COUNT;

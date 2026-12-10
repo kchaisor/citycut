@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArrowToolAction, ArrowToolState } from "../lib/diagramArrowsTool";
-import { ModelPage } from "./ModelPage";
 import type { CityModel } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 const probe = vi.hoisted(() => ({
   arrows: null as { state: ArrowToolState; dispatch: (action: ArrowToolAction) => void } | null,
