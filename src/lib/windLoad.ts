@@ -5,13 +5,9 @@ import type {
   WindRoseStationIndexRecord,
   WindRoseStationRecord,
 } from "./windRoseData";
-import {
-  WIND_ROSE_SOURCE,
-  WIND_ROSE_SUPPORTED_ASSET_VERSIONS,
-  WIND_SPEED_BIN_EDGES_MS,
-  windStationFilePath,
-} from "./windRoseData";
+import { WIND_ROSE_SOURCE, WIND_ROSE_SUPPORTED_ASSET_VERSIONS, windStationFilePath } from "./windRoseData";
 import { siteWindSelection } from "./windStation";
+import { WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 
 const WIND_INDEX_URL = `${import.meta.env.BASE_URL}wind/australia-tmyx.json?v=3`;
 

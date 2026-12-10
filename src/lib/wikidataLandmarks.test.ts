@@ -4,14 +4,12 @@ import landmarkHeights from "./fixtures/landmark-heights.json";
 import { toLocal } from "./geo";
 import type { BuildingFeat, CityModel, Pt } from "../types";
 import {
-  bboxContains,
-  cutBbox,
-  matchLandmarks,
   parseLandmarksDocument,
   resetWikidataLandmarksCache,
   wikidataLandmarksFor,
   type WikidataLandmark,
 } from "./wikidataLandmarks";
+import { bboxContains, cutBbox, matchLandmarks } from "./wikidataMatch";
 
 const center = { lon: 144.9645, lat: -37.8216 };
 

@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import { squareBBox } from "./geo";
 import { fetchOvertureBuildingsForCut } from "./overtureBuildings";
 import { assignExternalUses, loadUseTiers } from "./useCascade";
-import {
-  applyComBuildingHeights,
-  fetchComBuildingFootprintsWithStats,
-  paddedComFetchBounds,
-} from "./comBuildingHeights";
+import { fetchComBuildingFootprintsWithStats, paddedComFetchBounds } from "./comBuildingHeights";
 import { applyDevelopmentFloorsToBuildings, fetchDevelopmentFloorRecords } from "./comDevelopmentFloors";
 import { applyHeightSourceTruthPass, findSilentDefaultViolations } from "./buildingHeightSourceTruth";
 import { networkTestsEnabled } from "./test/networkTests";
+import { applyComBuildingHeights } from "./comBuildingHeightsMatch";
 
 const CROPS = [
   { lat: -37.8127, lon: 144.98061, km: 1, label: "East Melbourne" },

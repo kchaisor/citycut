@@ -38,7 +38,7 @@ vi.mock("./lib/loadMapStyle", () => ({
   })),
 }));
 
-vi.mock("./components/ModelPage", () => ({
+vi.mock("./components/model/ModelPage", () => ({
   ModelPage: () => (
     <div className="model">
       <div className="viewport">

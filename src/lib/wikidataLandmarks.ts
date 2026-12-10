@@ -19,15 +19,6 @@ import {
 import type { CityModel } from "../types";
 
 export type { WikidataLandmark } from "../../shared/wikidataLandmarks.js";
-export {
-  bboxContains,
-  cutBbox,
-  matchLandmarks,
-  wikidataHeightGaps,
-  type WikidataHeightGap,
-  type WikidataLandmarksResult,
-  type WikidataMatch,
-} from "./wikidataMatch";
 
 const PREBAKED_BASE = import.meta.env.VITE_PREBAKED_TILES_BASE ?? import.meta.env.BASE_URL;
 export const WIKIDATA_LANDMARKS_URL = `${PREBAKED_BASE}${WIKIDATA_LANDMARKS_NAME}`;

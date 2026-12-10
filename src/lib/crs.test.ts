@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mgaCrs, mgaZone, projectLocal, projectLonLat } from "./crs";
+import { mgaCrs, projectLocal, projectLonLat } from "./crs";
+import { mgaZone } from "./crsZone";
 
 describe("MGA zone", () => {
   it("puts Melbourne in zone 55 and longitudes west of 144°E in zone 54", () => {

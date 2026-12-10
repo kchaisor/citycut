@@ -10,38 +10,8 @@ import {
 import { attachFootprintBBox, intersectionAreaM2 } from "./comBuildingHeightsMatch";
 import type { BBox, ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
-export {
-  COM_BUILDINGS_DATASET,
-  COM_FETCH_BUFFER_M,
-  COM_RECORDS_PAGE_SIZE,
-  comRecordsWhereIntersects,
-  paddedComFetchBounds,
-} from "./comBuildingHeightsApi";
-export type { BBox, ComBuildingFootprint } from "./comBuildingHeightsTypes";
-export {
-  applyComBuildingHeights,
-  applyComBuildingHeightsClipOnly,
-  applyComBuildingHeightsLegacyOsmOnlyFastPath,
-  applyComBuildingHeightsWithStats,
-  classifyComHeightApplication,
-  classifyComHeightApplicationLegacy,
-  attachFootprintBBox,
-  COM_SINGLE_PART_COVERAGE,
-  COM_SLIVER_MIN_FRACTION,
-  COM_SLIVER_MIN_M2,
-  COM_FALLBACK_MIN_FRACTION,
-  intersectionAreaM2,
-  pickComHeightFallback20,
-  pickPrimaryComMatchMeta,
-  ringBBox,
-  tallestExtrusionHeight,
-  clipBuildingComExtrusionsForTest as clipBuildingComExtrusions,
-} from "./comBuildingHeightsMatch";
-export type { ComClipStats } from "./comBuildingHeightsMatch";
-export {
-  buildingHasComDerivedExtrusion,
-  countBuildingsWithComDerivedExtrusion,
-} from "./comBuildingHeightsCount";
+export { paddedComFetchBounds } from "./comBuildingHeightsApi";
+export type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
 export const COM_BUILDING_HEIGHT_ATTRIBUTION =
   "2023 Building Footprints © City of Melbourne (CC BY 4.0).";

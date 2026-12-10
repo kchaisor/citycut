@@ -99,7 +99,7 @@ function frameFromQuery(): FrameQuery | null {
   return frameFromSearch(window.location.search);
 }
 
-let modelPagePromise: Promise<{ default: typeof import("./components/ModelPage").ModelPage }> | null = null;
+let modelPagePromise: Promise<{ default: typeof import("./components/model/ModelPage").ModelPage }> | null = null;
 function yieldToBrowserFrame(skip: boolean): Promise<void> {
   if (skip || typeof window === "undefined" || typeof window.requestAnimationFrame !== "function") {
     return Promise.resolve();
@@ -111,7 +111,7 @@ function yieldToBrowserFrame(skip: boolean): Promise<void> {
 
 function preloadModelPage() {
   if (!modelPagePromise) {
-    modelPagePromise = import("./components/ModelPage")
+    modelPagePromise = import("./components/model/ModelPage")
       .then((mod) => ({ default: mod.ModelPage }))
       .catch((err) => {
         console.error("[PRELOAD_MODELPAGE_ERR]", err);
