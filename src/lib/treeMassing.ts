@@ -44,6 +44,40 @@ function unitTrunkGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+const solidMatrix = new THREE.Matrix4();
+const solidPosition = new THREE.Vector3();
+const solidQuaternion = new THREE.Quaternion();
+const solidScale = new THREE.Vector3();
+
+function placeTreeSolids(
+  tree: TreeFeat,
+  ground: number,
+  trunkBase: THREE.BufferGeometry,
+  crownBase: THREE.BufferGeometry,
+): { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry } {
+  const layout = treeCrownSphereLayout(tree.height_m, tree.crown_diameter_m);
+  const trunkRadius = Math.max(tree.trunk_diameter_m / 2, 0.04);
+  const trunkHeight = Math.max(0.4, Math.min(tree.height_m, layout.centerY + layout.radiusY * 0.35));
+  solidPosition.set(tree.at[0], ground, -tree.at[1]);
+  solidScale.set(trunkRadius, trunkHeight, trunkRadius);
+  const trunk = trunkBase.clone();
+  trunk.applyMatrix4(solidMatrix.compose(solidPosition, solidQuaternion, solidScale));
+  solidPosition.set(tree.at[0], ground + layout.centerY, -tree.at[1]);
+  solidScale.set(layout.scaleX, layout.scaleY, layout.scaleZ);
+  const crown = crownBase.clone();
+  crown.applyMatrix4(solidMatrix.compose(solidPosition, solidQuaternion, solidScale));
+  return { trunk, crown };
+}
+
+export function treeSolidGeometries(tree: TreeFeat, ground: number): { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry } {
+  const trunkBase = unitTrunkGeometry();
+  const crownBase = unitCrownGeometry();
+  const solids = placeTreeSolids(tree, ground, trunkBase, crownBase);
+  trunkBase.dispose();
+  crownBase.dispose();
+  return solids;
+}
+
 export type TreeGroupBuildOptions = {
   introStagger?: boolean;
   sideM?: number;
@@ -94,34 +128,14 @@ export function buildTreeGroup(
 
   const trunkBase = unitTrunkGeometry();
   const crownBase = unitCrownGeometry();
-  const matrix = new THREE.Matrix4();
-  const position = new THREE.Vector3();
-  const quaternion = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-
   if (options?.introStagger) {
     const bucketTrunks = new Map<number, THREE.BufferGeometry[]>();
     const bucketCrowns = new Map<number, THREE.BufferGeometry[]>();
     const bucketMinGround = new Map<number, number>();
     for (const tree of trees) {
       const ground = elevationAt(tree.at[0], tree.at[1]);
-      const layout = treeCrownSphereLayout(tree.height_m, tree.crown_diameter_m);
-      const trunkRadius = Math.max(tree.trunk_diameter_m / 2, 0.04);
-      const trunkHeight = Math.max(0.4, Math.min(tree.height_m, layout.centerY + layout.radiusY * 0.35));
       const b = introTreeBucketIndex(tree, options.sideM ?? 500, 16);
-
-      position.set(tree.at[0], ground, -tree.at[1]);
-      quaternion.identity();
-      scale.set(trunkRadius, trunkHeight, trunkRadius);
-      matrix.compose(position, quaternion, scale);
-      const trunk = trunkBase.clone();
-      trunk.applyMatrix4(matrix);
-
-      position.set(tree.at[0], ground + layout.centerY, -tree.at[1]);
-      scale.set(layout.scaleX, layout.scaleY, layout.scaleZ);
-      matrix.compose(position, quaternion, scale);
-      const crown = crownBase.clone();
-      crown.applyMatrix4(matrix);
+      const { trunk, crown } = placeTreeSolids(tree, ground, trunkBase, crownBase);
 
       const tList = bucketTrunks.get(b);
       if (tList) tList.push(trunk);
@@ -170,24 +184,8 @@ export function buildTreeGroup(
   const trunkGeometries: THREE.BufferGeometry[] = [];
   const crownGeometries: THREE.BufferGeometry[] = [];
   for (const tree of trees) {
-    const ground = elevationAt(tree.at[0], tree.at[1]);
-    const layout = treeCrownSphereLayout(tree.height_m, tree.crown_diameter_m);
-    const trunkRadius = Math.max(tree.trunk_diameter_m / 2, 0.04);
-    const trunkHeight = Math.max(0.4, Math.min(tree.height_m, layout.centerY + layout.radiusY * 0.35));
-
-    position.set(tree.at[0], ground, -tree.at[1]);
-    quaternion.identity();
-    scale.set(trunkRadius, trunkHeight, trunkRadius);
-    matrix.compose(position, quaternion, scale);
-    const trunk = trunkBase.clone();
-    trunk.applyMatrix4(matrix);
+    const { trunk, crown } = placeTreeSolids(tree, elevationAt(tree.at[0], tree.at[1]), trunkBase, crownBase);
     trunkGeometries.push(trunk);
-
-    position.set(tree.at[0], ground + layout.centerY, -tree.at[1]);
-    scale.set(layout.scaleX, layout.scaleY, layout.scaleZ);
-    matrix.compose(position, quaternion, scale);
-    const crown = crownBase.clone();
-    crown.applyMatrix4(matrix);
     crownGeometries.push(crown);
   }
   trunkBase.dispose();
