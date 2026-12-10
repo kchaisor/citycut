@@ -6,7 +6,7 @@ Kelvin can tell CityCut to use his imported Rhino files as the whole context for
 
 Today, hiding the map buildings layer only hides them from view. Wind still treats hidden map buildings as obstacles, except where an imported building sits on top of one. This feature makes "my model only" mean the same thing everywhere.
 
-It also lets him import much bigger files: up to 200 MB each, and up to 2 million triangles in total.
+It also lets him import much bigger files: up to 500 MB each, and up to 2 million triangles in total.
 
 ## What it looks like
 
@@ -32,14 +32,14 @@ Kelvin confirmed these on 8 Dec 2026:
 
 1. **No separate trees switch.** The one switch removes map trees along with map buildings.
 2. **Whole cut.** The switch clears map buildings from the whole cut, not only underneath the imported files.
-3. **Bigger files.** The file limit goes from 50 MB to 200 MB.
+3. **Bigger files.** The file limit goes from 50 MB to 200 MB, then to 500 MB (Kelvin, 10 Dec 2026).
 4. **Nothing from the map at all.** After trying the first build, Kelvin asked for the switch to also hide the map terrain, ground, roads and other layers, with nothing drawn under his model: "my model will come in the right AHD and MGA location". This replaces "Ground, roads, water and terrain stay from the map".
 
 ### Size and speed
 
 New limits:
 
-- up to 200 MB per file (was 50 MB), with the "Large file" warning from 100 MB (was 25 MB);
+- up to 500 MB per file (was 50 MB; 200 MB until 10 Dec 2026), with the "Large file" warning from 100 MB (was 25 MB);
 - up to 2 million triangles in total across all imported files (was 500,000);
 - up to 20 files (unchanged).
 

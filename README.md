@@ -21,7 +21,7 @@ Pushes to `main` build `dist` and deploy it with GitHub Actions (`.github/workfl
    - **3D model** — extruded footprints in the browser (Three.js)
    - **Drawing** — SVG site plan, pan and zoom
    - **Satellite** — Esri imagery of the frame, preview only
-   - **Import your own model.** The Import panel reads Rhino `.3dm` files: up to 200 MB each, up to 20 files, and up to 2 million triangles in total. Files are read in the background and kept in this browser only. **Use my model as context** removes everything from the map in the cut (buildings, trees, roads, water, green, contours, terrain, ground and base), so the views, sun and wind use the imported model alone, at its own MGA and AHD position.
+   - **Import your own model.** The Import panel reads Rhino `.3dm` files: up to 500 MB each, up to 20 files, and up to 2 million triangles in total. Files are read in the background and kept in this browser only. **Use my model as context** removes everything from the map in the cut (buildings, trees, roads, water, green, contours, terrain, ground and base), so the views, sun and wind use the imported model alone, at its own MGA and AHD position.
 6. **Download.** PNG, Rhino (`.3dm`), and Illustrator (`.ai`). glTF (`.glb`), SVG, DXF, DAE, and JPG are not offered.
 
 Building height, in order:

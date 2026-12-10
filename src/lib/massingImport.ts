@@ -17,7 +17,7 @@ export { normaliseMassingColour } from "./massingBuildings";
 type Rhino = Awaited<ReturnType<typeof rhino3dm>>;
 type RhinoDoc = InstanceType<Rhino["File3dm"]>;
 
-export const MASSING_MAX_FILE_BYTES = 200 * 1024 * 1024;
+export const MASSING_MAX_FILE_BYTES = 500 * 1024 * 1024;
 export const MASSING_WARN_FILE_BYTES = 100 * 1024 * 1024;
 export const MASSING_MAX_TRIANGLES = 2_000_000;
 
