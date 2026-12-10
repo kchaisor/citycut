@@ -456,8 +456,10 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
   const terrainGrid: TerrainGrid | null = model.terrain
     ? { field: model.terrain, sideM: model.sideM, frameSize }
     : null;
-  const groundSplit = model.terrain && frameShape === "square" ? groundRoadPartition(model) : null;
-  if (model.terrain && groundSplit) {
+  const groundSplit = model.terrain && !model.groundless && frameShape === "square" ? groundRoadPartition(model) : null;
+  if (model.groundless) {
+    group.userData.groundless = true;
+  } else if (model.terrain && groundSplit) {
     const field = model.terrain;
     const remaining = groundGeometry(
       drapeTriangles(groundTriangles(groundSplit.remaining, field, model.sideM), field, model.sideM),
@@ -493,7 +495,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
     order(ground, SURFACE.ground.renderOrder);
     group.add(ground);
   }
-  group.add(basePlinthMesh(model.sideM, model.terrain, frameShape, frameSize));
+  if (!model.groundless) group.add(basePlinthMesh(model.sideM, model.terrain, frameShape, frameSize));
 
   const onTerrain = Boolean(sample && model.terrain);
   const blockMat = paint(

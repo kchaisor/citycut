@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
-import type { ImportedMassing, ImportedMassingBuilding, MassingPlacement } from "../lib/massingImport";
+import {
+  MASSING_MAX_FILE_BYTES,
+  MASSING_MAX_MODELS,
+  MASSING_MAX_TRIANGLES,
+  type ImportedMassing,
+  type ImportedMassingBuilding,
+  type MassingPlacement,
+} from "../lib/massingImport";
 import {
   buildingGroupingNote,
   groupMassingBuildings,
@@ -12,12 +19,15 @@ import {
 import { getColour } from "../lib/colours";
 import type { ImportedBuildingRef } from "../types";
 
+export const MASSING_OPEN_LAYER_LIMIT = 12;
+
 type Props = {
   imported: ImportedMassing[];
   warnings: Map<string, string[]>;
   crsName: string;
   placingId: string | null;
   busy: boolean;
+  reading?: string[];
   error: string | null;
   selected?: ImportedBuildingRef | null;
   onImport: (file: File) => void;
@@ -31,6 +41,8 @@ type Props = {
   onSelectBuilding?: (id: string, buildingId: string, clientX: number, clientY: number) => void;
   onColour: (id: string, colour: string | null) => void;
   onRemove: (id: string) => void;
+  useAsContext?: boolean;
+  onUseAsContext?: (on: boolean) => void;
 };
 
 function NumberField({
@@ -143,17 +155,27 @@ function BuildingRow({
   );
 }
 
+function toggled(prev: Set<string>, key: string): Set<string> {
+  const next = new Set(prev);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
 export function ImportMassingPanel(props: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [placementOpen, setPlacementOpen] = useState<Set<string>>(() => new Set());
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [filesClosed, setFilesClosed] = useState<Set<string>>(() => new Set());
+  const [groupsToggled, setGroupsToggled] = useState<Set<string>>(() => new Set());
   const { imported, warnings, crsName, placingId, busy, error, selected = null } = props;
   const anyVisible = imported.some((item) => item.visible);
   return (
     <div className="import-massing-panel">
       <p className="legend-note">
-        {imported.length} imported model{imported.length === 1 ? "" : "s"} · .3dm only · up to 50 MB, 500k triangles, 20
-        models
+        {imported.length} imported model{imported.length === 1 ? "" : "s"} · .3dm only · up to{" "}
+        {MASSING_MAX_FILE_BYTES / 1048576} MB a file, {(MASSING_MAX_TRIANGLES / 1_000_000).toLocaleString()} million
+        triangles in total, {MASSING_MAX_MODELS} models
       </p>
       <p className="legend-note import-crs-note">
         Position geometry in <strong>{crsName}</strong> coordinates (metres, matching this cut&apos;s .3dm export) so
@@ -164,6 +186,11 @@ export function ImportMassingPanel(props: Props) {
           {busy ? "Reading…" : "Import .3dm…"}
         </button>
       </div>
+      {(props.reading ?? []).map((name, index) => (
+        <p key={`${name}-${index}`} className="massing-helper massing-reading" role="status">
+          Reading {name}…
+        </p>
+      ))}
       {error && <p className="massing-warning is-error">{error}</p>}
       <input
         ref={fileRef}
@@ -193,23 +220,48 @@ export function ImportMassingPanel(props: Props) {
         const open = placementOpen.has(item.id);
         const single = Boolean(item.colour);
         const colour = item.colour ?? getColour("--imported-massing");
+        const fileOpen = !filesClosed.has(item.id);
+        const groupsOpenByDefault = item.buildings.length <= MASSING_OPEN_LAYER_LIMIT;
         return (
           <div key={item.id} className="massing-item">
-            <p className="massing-file-name">{item.name}</p>
+            <button
+              type="button"
+              className="massing-file-head"
+              aria-expanded={fileOpen}
+              onClick={() => setFilesClosed((prev) => toggled(prev, item.id))}
+            >
+              <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="massing-chevron" />
+              <span className="massing-file-name" title={item.name}>
+                {item.name}
+              </span>
+            </button>
             <p className="massing-file-meta">
               {formatFileSize(item.fileBytes)} · {item.triangles.toLocaleString()} triangles
             </p>
             <p className="massing-file-meta">{massingGroupingLine(item)}</p>
-            {groupMassingBuildings(item.buildings).map((group) => {
+            {fileOpen && groupMassingBuildings(item.buildings).map((group) => {
               const ids = group.buildings.map((building) => building.id);
               const groupVisible = group.buildings.some((building) => building.visible);
+              const groupKey = `${item.id}|${group.scheme ?? ""}`;
+              const holdsSelected = selected?.fileId === item.id && ids.includes(selected.buildingId);
+              const groupOpen =
+                group.scheme == null || holdsSelected || groupsToggled.has(groupKey) !== groupsOpenByDefault;
               return (
                 <div key={group.scheme ?? ""} className="massing-scheme" role="group" aria-label={group.scheme ?? item.name}>
                   {group.scheme != null && (
                     <div className="massing-scheme-head">
-                      <span className="massing-scheme-title" title={group.scheme.split("::").join(" › ")}>
-                        {schemeHeading(group.scheme)} · {group.buildings.length}
-                      </span>
+                      <button
+                        type="button"
+                        className="massing-scheme-toggle"
+                        aria-expanded={groupOpen}
+                        onClick={() => setGroupsToggled((prev) => toggled(prev, groupKey))}
+                      >
+                        <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="massing-chevron" />
+                        <span className="massing-scheme-title" title={group.scheme.split("::").join(" › ")}>
+                          <span className="massing-scheme-name">{schemeHeading(group.scheme)}</span>
+                          {` · ${group.buildings.length}`}
+                        </span>
+                      </button>
                       <EyeToggle
                         on={groupVisible}
                         label={`every building in ${schemeHeading(group.scheme)}`}
@@ -217,7 +269,8 @@ export function ImportMassingPanel(props: Props) {
                       />
                     </div>
                   )}
-                  <ul className="massing-building-list">
+                  {groupOpen && (
+                    <ul className="massing-building-list">
                     {group.buildings.map((building) => (
                       <BuildingRow
                         key={building.id}
@@ -228,7 +281,8 @@ export function ImportMassingPanel(props: Props) {
                         onVisible={(visible) => props.onBuildingsVisible?.(item.id, [building.id], visible)}
                       />
                     ))}
-                  </ul>
+                    </ul>
+                  )}
                 </div>
               );
             })}
@@ -236,14 +290,7 @@ export function ImportMassingPanel(props: Props) {
               type="button"
               className="massing-placement-summary"
               aria-expanded={open}
-              onClick={() =>
-                setPlacementOpen((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(item.id)) next.delete(item.id);
-                  else next.add(item.id);
-                  return next;
-                })
-              }
+              onClick={() => setPlacementOpen((prev) => toggled(prev, item.id))}
             >
               <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="massing-chevron" />
               <span className="massing-placement-text" title={placementSummary(item)}>
@@ -358,6 +405,25 @@ export function ImportMassingPanel(props: Props) {
           </div>
         );
       })}
+      {props.onUseAsContext && (
+        <section className="massing-context">
+          <label className="massing-context-toggle">
+            <span className="massing-context-label">Use my model as context</span>
+            <input
+              type="checkbox"
+              role="switch"
+              disabled={imported.length === 0}
+              checked={imported.length > 0 && Boolean(props.useAsContext)}
+              onChange={(event) => props.onUseAsContext?.(event.target.checked)}
+            />
+          </label>
+          <p className="massing-helper">
+            {imported.length === 0
+              ? "Import a .3dm first."
+              : "Hides everything from the map in this cut, ground included. Sun and wind use your model only."}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

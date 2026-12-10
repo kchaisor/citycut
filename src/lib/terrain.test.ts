@@ -679,6 +679,14 @@ describe("terrain in the model", () => {
     }
   });
 
+  it("draws no terrain, ground or BasePlinth when the cut is groundless", () => {
+    for (const model of [slopedModel(), { ...slopedModel(), terrain: null }]) {
+      const group = buildCityGroup({ ...model, groundless: true });
+      for (const name of ["Terrain", "Ground", "BasePlinth"]) expect(group.getObjectByName(name)).toBeUndefined();
+      disposeObject(group);
+    }
+  });
+
   it("builds a solid 3D BasePlinth for flat ground and circle cuts", () => {
     const flatModel = { ...slopedModel(), terrain: null, sideM: 1000 };
     const flatGroup = buildCityGroup(flatModel);

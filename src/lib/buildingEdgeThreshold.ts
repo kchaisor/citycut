@@ -1,0 +1,1 @@
+export const BUILDING_EDGE_THRESHOLD_DEG = 25;

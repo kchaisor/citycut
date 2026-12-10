@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { regionCredit } from "./sources/registry";
-import rhino3dm from "rhino3dm/rhino3dm.module.js";
-import type { RhinoModuleOptions } from "rhino3dm";
+import type rhino3dm from "rhino3dm/rhino3dm.module.js";
+import { loadRhino } from "./rhinoLoader";
 import { BUILDING_USE_META, BUILDING_USES } from "./buildingUse";
 import { buildCityGroup, disposeObject, extrudePart, type ExtrusionPartRecord } from "./buildCity";
 import { buildingExtrusionPoints, type ExtrusionPoints } from "./rhinoExtrusion";
@@ -104,28 +104,6 @@ function displayColor(color: Rgb) {
   return { r: color.r, g: color.g, b: color.b, a: 255 };
 }
 
-let rhinoPromise: Promise<Rhino> | null = null;
-
-async function rhinoOptions(): Promise<RhinoModuleOptions> {
-  // Vitest runs in Node, where the bundler URL for the wasm file is not a path
-  // rhino3dm can read. The browser build drops this branch.
-  if (import.meta.env.VITEST) {
-    const { readFile } = await import("node:fs/promises");
-    const { createRequire } = await import("node:module");
-    const require = createRequire(import.meta.url);
-    const wasmPath = require.resolve("rhino3dm/rhino3dm.wasm");
-    return { wasmBinary: await readFile(wasmPath) };
-  }
-  const wasmUrl = (await import("rhino3dm/rhino3dm.wasm?url")).default;
-  return { locateFile: () => wasmUrl };
-}
-
-export function loadRhino(): Promise<Rhino> {
-  if (!rhinoPromise) {
-    rhinoPromise = rhinoOptions().then((options) => rhino3dm(options));
-  }
-  return rhinoPromise;
-}
 
 function layerName(mesh: THREE.Mesh): string {
   const exportLayer = mesh.userData.exportLayer;
@@ -1032,7 +1010,7 @@ export function applyRhinoMgaDocumentSettings(
   doc.strings().set("CRS note", CRS_NOTE);
   if (comCredit) doc.strings().set("Building heights", comCredit);
   if (treesCredit) doc.strings().set("Trees", treesCredit);
-  if (model.terrain) {
+  if (model.terrain && !model.groundless) {
     doc.strings().set(
       "Vertical",
       `DEM metres from Mapterhorn zoom ${model.terrain.zoom}. The Terrain mesh is the surface only, ${model.terrain.min.toFixed(2)} to ${model.terrain.max.toFixed(2)} m, with no skirt or thickness.`,
@@ -1110,3 +1088,4 @@ export async function cityModelTo3dm(
     disposeObject(group);
   }
 }
+export { loadRhino };

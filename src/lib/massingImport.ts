@@ -17,9 +17,14 @@ export { normaliseMassingColour } from "./massingBuildings";
 type Rhino = Awaited<ReturnType<typeof rhino3dm>>;
 type RhinoDoc = InstanceType<Rhino["File3dm"]>;
 
-export const MASSING_MAX_FILE_BYTES = 50 * 1024 * 1024;
-export const MASSING_WARN_FILE_BYTES = 25 * 1024 * 1024;
-export const MASSING_MAX_TRIANGLES = 500_000;
+export const MASSING_MAX_FILE_BYTES = 500 * 1024 * 1024;
+export const MASSING_WARN_FILE_BYTES = 100 * 1024 * 1024;
+export const MASSING_MAX_TRIANGLES = 2_000_000;
+
+export const MASSING_NOT_SAVED =
+  "Imported, but this browser has no room to keep the file. It will need importing again after a reload.";
+
+export const MASSING_FILE_TOO_BIG = `This file is over ${MASSING_MAX_FILE_BYTES / 1048576} MB. Reduce the model or mesh it more coarsely in Rhino.`;
 export const MASSING_MAX_MODELS = 20;
 
 const MGA_MIN_EASTING = 100_000;
@@ -44,6 +49,8 @@ export type ParsedMassingBuilding = {
   baseZ: number;
   topZ: number;
   height: number;
+  edgeStart?: number;
+  edgeEnd?: number;
 };
 
 export type ImportedMassingBuilding = ParsedMassingBuilding & { visible: boolean; colour?: string };
@@ -51,6 +58,7 @@ export type ImportedMassingBuilding = ParsedMassingBuilding & { visible: boolean
 export type ParsedMassing = {
   buildings: ParsedMassingBuilding[];
   positions: Float32Array;
+  edgePositions?: Float32Array;
   indices: Uint32Array;
   triangles: number;
   partTriangleStarts: number[];
@@ -184,7 +192,7 @@ function buildingGroupFor(doc: RhinoDoc, object: RhinoObject, modelName: string)
  */
 export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: string): ParsedMassing {
   if (bytes.byteLength > MASSING_MAX_FILE_BYTES) {
-    throw new MassingImportError("This file is over 50 MB. Reduce the model or mesh it more coarsely in Rhino.");
+    throw new MassingImportError(MASSING_FILE_TOO_BIG);
   }
   const doc = rhino.File3dm.fromByteArray(bytes);
   if (!doc) throw new MassingImportError("This is not a Rhino .3dm file rhino3dm can read.");
@@ -251,7 +259,7 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     }
     if (triangles > MASSING_MAX_TRIANGLES) {
       throw new MassingImportError(
-        `This model has ${triangles.toLocaleString()} triangles; the limit is 500,000. Reduce the mesh in Rhino.`,
+        `This model has ${triangles.toLocaleString()} triangles; the limit is ${MASSING_MAX_TRIANGLES.toLocaleString()}. Reduce the mesh in Rhino.`,
       );
     }
     if (triangles === 0) {
@@ -378,21 +386,93 @@ export function placedMga(
   return [placement.e + x * cos - y * sin, placement.n + x * sin + y * cos, placement.base + z];
 }
 
+const PROJECTION_GRID = 32;
+
+export type MgaToLocalGrid = { minE: number; minN: number; stepE: number; stepN: number; xy: Float64Array };
+
+export function mgaToLocalGrid(
+  minE: number,
+  minN: number,
+  maxE: number,
+  maxN: number,
+  origin: LonLat,
+  zone: number,
+): MgaToLocalGrid {
+  const stepE = Math.max(maxE - minE, 1) / PROJECTION_GRID;
+  const stepN = Math.max(maxN - minN, 1) / PROJECTION_GRID;
+  const xy = new Float64Array((PROJECTION_GRID + 1) * (PROJECTION_GRID + 1) * 2);
+  for (let j = 0; j <= PROJECTION_GRID; j++) {
+    for (let i = 0; i <= PROJECTION_GRID; i++) {
+      const [x, y] = mgaToLocal(minE + i * stepE, minN + j * stepN, origin, zone);
+      const k = (j * (PROJECTION_GRID + 1) + i) * 2;
+      xy[k] = x;
+      xy[k + 1] = y;
+    }
+  }
+  return { minE, minN, stepE, stepN, xy };
+}
+
+export function gridToLocal(grid: MgaToLocalGrid, e: number, n: number, out: [number, number]): void {
+  const u = Math.min(Math.max((e - grid.minE) / grid.stepE, 0), PROJECTION_GRID);
+  const v = Math.min(Math.max((n - grid.minN) / grid.stepN, 0), PROJECTION_GRID);
+  const i = Math.min(Math.floor(u), PROJECTION_GRID - 1);
+  const j = Math.min(Math.floor(v), PROJECTION_GRID - 1);
+  const fu = u - i;
+  const fv = v - j;
+  const row = PROJECTION_GRID + 1;
+  const k00 = (j * row + i) * 2;
+  const k10 = k00 + 2;
+  const k01 = k00 + row * 2;
+  const k11 = k01 + 2;
+  const xy = grid.xy;
+  out[0] = (xy[k00]! * (1 - fu) + xy[k10]! * fu) * (1 - fv) + (xy[k01]! * (1 - fu) + xy[k11]! * fu) * fv;
+  out[1] = (xy[k00 + 1]! * (1 - fu) + xy[k10 + 1]! * fu) * (1 - fv) + (xy[k01 + 1]! * (1 - fu) + xy[k11 + 1]! * fu) * fv;
+}
+
+const placedCache = new WeakMap<Float32Array, { key: string; out: Float64Array }>();
+
 export function placedLocal(
   massing: Pick<ParsedMassing, "positions">,
   placement: MassingPlacement,
   origin: LonLat,
   zone: number,
 ): Float64Array {
-  const count = massing.positions.length / 3;
+  const key = `${placement.e},${placement.n},${placement.base},${placement.rotDeg}|${origin.lat},${origin.lon}|${zone}`;
+  const cached = placedCache.get(massing.positions);
+  if (cached?.key === key) return cached.out;
+  const positions = massing.positions;
+  const count = positions.length / 3;
   const out = new Float64Array(count * 3);
+  const r = (placement.rotDeg * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  let minE = Infinity;
+  let maxE = -Infinity;
+  let minN = Infinity;
+  let maxN = -Infinity;
   for (let i = 0; i < count; i++) {
-    const [e, n, z] = placedMga(massing, placement, i);
-    const [east, north] = mgaToLocal(e, n, origin, zone);
-    out[i * 3] = east;
-    out[i * 3 + 1] = north;
-    out[i * 3 + 2] = z;
+    const x = positions[i * 3]!;
+    const y = positions[i * 3 + 1]!;
+    const e = placement.e + x * cos - y * sin;
+    const n = placement.n + x * sin + y * cos;
+    out[i * 3] = e;
+    out[i * 3 + 1] = n;
+    out[i * 3 + 2] = placement.base + positions[i * 3 + 2]!;
+    if (e < minE) minE = e;
+    if (e > maxE) maxE = e;
+    if (n < minN) minN = n;
+    if (n > maxN) maxN = n;
   }
+  if (count > 0) {
+    const grid = mgaToLocalGrid(minE, minN, maxE, maxN, origin, zone);
+    const xy: [number, number] = [0, 0];
+    for (let i = 0; i < count; i++) {
+      gridToLocal(grid, out[i * 3]!, out[i * 3 + 1]!, xy);
+      out[i * 3] = xy[0];
+      out[i * 3 + 1] = xy[1];
+    }
+  }
+  placedCache.set(massing.positions, { key, out });
   return out;
 }
 
@@ -439,7 +519,7 @@ export function canAddMassing(existing: Pick<ImportedMassing, "triangles">[], tr
   if (existing.length >= MASSING_MAX_MODELS) return "Up to 20 imported models. Remove one first.";
   const total = existing.reduce((sum, item) => sum + item.triangles, 0) + triangles;
   if (total > MASSING_MAX_TRIANGLES) {
-    return `Imported models would total ${total.toLocaleString()} triangles; the limit is 500,000.`;
+    return `Imported models would total ${total.toLocaleString()} triangles; the limit is ${MASSING_MAX_TRIANGLES.toLocaleString()}.`;
   }
   return null;
 }

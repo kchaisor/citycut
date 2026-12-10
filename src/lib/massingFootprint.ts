@@ -431,6 +431,7 @@ export function massingDrawingBuildings(
         importedMassing: true,
         importedMassingSkipShadow: true,
         importedTopZ: topZ,
+        importedRise: Math.max(...inside.map((caster) => caster.height)),
         importedColour: colour,
         importedBuilding: { fileId: massing.id, buildingId: building.id },
         overtureName: building.name,

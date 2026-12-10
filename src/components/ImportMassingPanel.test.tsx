@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ImportMassingPanel } from "./ImportMassingPanel";
+import { ImportMassingPanel, MASSING_OPEN_LAYER_LIMIT } from "./ImportMassingPanel";
 import { qaSchemeMassing } from "../lib/qaSchemeFixture";
 import { parsedFromSnapshot, type ParsedMassingSnapshot } from "../lib/qaSchemeFixture";
 import snapshot from "../lib/__fixtures__/rhino-three-buildings.parsed.json";
@@ -196,5 +196,48 @@ describe("Import panel buildings", () => {
     expect(container.querySelector(".massing-scheme-title")).toBeNull();
     expect(container.querySelector(".massing-building-name")?.textContent).toBe("rhino-three-buildings");
     expect(container.textContent).toContain(LEGACY_SINGLE_BUILDING_NOTE);
+  });
+});
+
+describe("Import panel folding", () => {
+  it("folds a file's whole layer list from its name", () => {
+    const { container } = setup([qaSchemeMassing(0)]);
+    const head = container.querySelector<HTMLButtonElement>(".massing-file-head")!;
+    expect(head.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(head);
+    expect(head.getAttribute("aria-expanded")).toBe("false");
+    expect(rows(container)).toHaveLength(0);
+    expect(container.textContent).toContain("3 buildings from layers and user text");
+    fireEvent.click(head);
+    expect(rows(container)).toHaveLength(3);
+  });
+
+  it("folds a layer group, and starts groups folded when a file has many layers", () => {
+    const small = setup([qaSchemeMassing(0)]);
+    const toggle = small.container.querySelector<HTMLButtonElement>(".massing-scheme-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(rows(small.container)).toHaveLength(0);
+    expect(small.container.querySelector(".massing-scheme-title")?.textContent).toBe("Scheme A · 3");
+    small.unmount();
+
+    const base = qaSchemeMassing(0);
+    const template = base.buildings[0]!;
+    const many = {
+      ...base,
+      buildings: Array.from({ length: MASSING_OPEN_LAYER_LIMIT + 1 }, (_, index) => ({
+        ...template,
+        id: `layer:Scheme A::L${index}`,
+        name: `L${index}`,
+      })),
+    };
+    const big = setup([many]);
+    expect(rows(big.container)).toHaveLength(0);
+    fireEvent.click(big.container.querySelector<HTMLButtonElement>(".massing-scheme-toggle")!);
+    expect(rows(big.container)).toHaveLength(MASSING_OPEN_LAYER_LIMIT + 1);
+    big.unmount();
+
+    const picked = setup([many], { fileId: base.id, buildingId: "layer:Scheme A::L4" });
+    expect(rows(picked.container)).toHaveLength(MASSING_OPEN_LAYER_LIMIT + 1);
   });
 });
