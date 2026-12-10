@@ -14,10 +14,6 @@ function remember(key: string, rings: Ring[][]) {
   while (hourCache.size > CACHE_LIMIT) hourCache.delete(hourCache.keys().next().value!);
 }
 
-export function sunStudyCacheSize(): number {
-  return hourCache.size;
-}
-
 let nextId = 1;
 
 function startWorker(): Worker | null {

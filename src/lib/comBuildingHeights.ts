@@ -43,9 +43,6 @@ export {
   countBuildingsWithComDerivedExtrusion,
 } from "./comBuildingHeightsCount";
 
-export const COM_BUILDING_HEIGHT_ATTRIBUTION =
-  "2023 Building Footprints © City of Melbourne (CC BY 4.0).";
-
 export const COM_CITY_EXTENT = { south: -37.86, west: 144.89, north: -37.77, east: 145.0 };
 
 type GeoShape = {

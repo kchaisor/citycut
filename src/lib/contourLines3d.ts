@@ -118,13 +118,6 @@ function wideDashedGeometry(draped: DrapedSegments): LineSegmentsGeometry {
   return geometry;
 }
 
-export function buildContourLineGeometry(
-  model: CityModel,
-  planScale = 1000,
-): THREE.BufferGeometry | null {
-  return dashedGeometry(drapedSegments(model, contourPolylinesForModel(model, planScale)));
-}
-
 export function contourLineMaterials(object: THREE.Object3D): (THREE.LineDashedMaterial | LineMaterial)[] {
   const index = object.getObjectByName(CONTOUR_3D_INDEX_NAME) as LineSegments2 | undefined;
   const base = (object as THREE.LineSegments).material as THREE.LineDashedMaterial | undefined;

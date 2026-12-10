@@ -63,11 +63,6 @@ export function sunHoursEasedLabel(resolution: SunHoursResolution): string | nul
   return `Eased from ${formatMetres(resolution.targetCellM)} m grid for this cut size`;
 }
 
-export function sunHoursCalculatingLabel(target: SunHoursResolution | null): string {
-  return target ? `Calculating ${sunHoursResolutionLabel(target)}…` : "Calculating…";
-}
-
-
 export function SunHoursGroundLegendList({
   maxHours,
   resolution,

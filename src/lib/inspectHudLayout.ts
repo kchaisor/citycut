@@ -68,16 +68,6 @@ export function inspectHudPlacement(
   });
 }
 
-export function inspectHudInViewport(
-  anchorX: number,
-  anchorY: number,
-  viewportWidth: number,
-  viewportHeight: number,
-  pad = 4,
-): boolean {
-  return anchorX >= pad && anchorY >= pad && anchorX <= viewportWidth - pad && anchorY <= viewportHeight - pad;
-}
-
 export type InspectHudBox = { left: number; top: number; right: number; bottom: number };
 
 export type InspectHudDockInput = {

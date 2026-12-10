@@ -1,11 +1,11 @@
-import { openRing, signedArea } from "./geo";
+
 import { clampBuildingHeight } from "./height";
-import { intersectionAreaM2, tallestExtrusionHeight, COM_SLIVER_MIN_FRACTION } from "./comBuildingHeightsMatch";
+import { tallestExtrusionHeight } from "./comBuildingHeightsMatch";
 import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 import type { DamFloorRecord } from "./comDevelopmentFloors";
 import { applyHeightSourceTruthPass } from "./buildingHeightSourceTruth";
 import type { LonLat } from "../types";
-import type { BuildingFeat, BuildingExtrusionPart, BuildingHeightTier } from "../types";
+import type { BuildingFeat, BuildingHeightTier } from "../types";
 
 export const STOREY_HEIGHT_M = 3;
 
@@ -35,10 +35,6 @@ export type BuildingHeightTierMeta = {
   zoneDefaultNote?: string;
   recordedFloors?: number;
 };
-
-function partAreaM2(part: BuildingExtrusionPart): number {
-  return Math.abs(signedArea(openRing(part.ring)));
-}
 
 export function effectiveBuildingHeightM(building: BuildingFeat): number {
   return tallestExtrusionHeight(building);
@@ -139,19 +135,6 @@ export function flagUnresolvedZoneDefault(
   return { ...building, zoneDefaultNote: note };
 }
 
-export function buildingHasComOverlap(
-  building: BuildingFeat,
-  footprints: ComBuildingFootprint[],
-): boolean {
-  const osmArea = Math.abs(signedArea(openRing(building.ring)));
-  if (osmArea <= 0) return false;
-  let covered = 0;
-  for (const fp of footprints) {
-    covered += intersectionAreaM2(building, fp);
-  }
-  return covered / osmArea >= COM_SLIVER_MIN_FRACTION;
-}
-
 export function stampPlainZoneDefaultLabels(buildings: BuildingFeat[]): BuildingFeat[] {
   return buildings.map((building) => {
     if (!building.heightFromFallback || building.zoneDefaultNote) return building;
@@ -172,19 +155,4 @@ export function annotateUnresolvedZoneDefaults(
     if (building.zoneDefaultNote) return building;
     return flagUnresolvedZoneDefault(building, "estimate, no measured height");
   });
-}
-
-export function areaWeightedExtrusionHeightM(building: BuildingFeat): number | null {
-  const parts = building.extrusionParts;
-  if (!parts?.length) return null;
-  let weighted = 0;
-  let area = 0;
-  for (const part of parts) {
-    const a = partAreaM2(part);
-    if (a <= 0) continue;
-    weighted += a * part.height;
-    area += a;
-  }
-  if (area <= 0) return null;
-  return weighted / area;
 }

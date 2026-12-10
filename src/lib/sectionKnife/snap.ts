@@ -13,13 +13,6 @@ export type SnapEdge = {
   bNorth: number;
 };
 
-export type SnapCue = {
-  kind: SnapEdgeKind;
-  east: number;
-  north: number;
-  angleDeg: number;
-};
-
 function openPolyline(line: Pt[]): Pt[] {
   if (line.length < 2) return line;
   const first = line[0]!;
@@ -109,28 +102,6 @@ export function poseFromEdgePoint(edge: SnapEdge, east: number, north: number): 
   const normal = knifeNormalXZ({ angleRad, offsetM: 0 });
   const offsetM = normal.x * east + normal.z * -north;
   return { angleRad, offsetM };
-}
-
-export function snapPoseToModel(
-  model: CityModel,
-  pose: SectionKnifePose,
-  maxDistanceM = 28,
-): { pose: SectionKnifePose; cue: SnapCue | null } {
-  const edges = collectSnapEdges(model);
-  if (edges.length === 0) return { pose, cue: null };
-  const normal = knifeNormalXZ(pose);
-  const originEast = normal.x * pose.offsetM;
-  const originNorth = -normal.z * pose.offsetM;
-  const hit = nearestSnapEdge(edges, originEast, originNorth);
-  if (!hit || hit.distance > maxDistanceM) return { pose, cue: null };
-  const next = poseFromEdgePoint(hit.edge, hit.east, hit.north);
-  const tangent = tangentFromEdge(hit.edge);
-  const tangentDeg =
-    ((Math.atan2(tangent.east, -tangent.north) * 180) / Math.PI + 360) % 360;
-  return {
-    pose: next,
-    cue: { kind: hit.edge.kind, east: hit.east, north: hit.north, angleDeg: Math.round(tangentDeg) },
-  };
 }
 
 export function snapPoseToPreset(pose: SectionKnifePose, preset: 0 | 45 | 90): SectionKnifePose {

@@ -2,8 +2,6 @@ import { getColour } from "../colours";
 import type { SectionPlanMarkerClip, SectionPlanMarkerGeometry } from "./marker";
 
 export const PLAN_MARKER_BUBBLE_DIAM_PX = 17;
-export const PLAN_MARKER_BUBBLE_DIAM_MIN_PX = 14;
-export const PLAN_MARKER_BUBBLE_DIAM_MAX_PX = 20;
 export const PLAN_MARKER_BUBBLE_STROKE_PX = 1.5;
 export const PLAN_MARKER_LABEL_PX = 11;
 export const PLAN_MARKER_ARROW_LEN_PX = 10;
@@ -13,10 +11,6 @@ export const PLAN_MARKER_END_SEG_SW_PX = 3;
 export const PLAN_MARKER_GOLD_UNDERLAY_PX = 2;
 export const PLAN_MARKER_BUBBLE_OUTSET_PX = 5;
 export const PLAN_MARKER_DASH_CSS = "12 4 2 4";
-
-export function planMetresPerCssPx(viewWidthM: number, svgClientWidthPx: number): number {
-  return viewWidthM / Math.max(svgClientWidthPx, 1);
-}
 
 export function planMarkerCssToM(metresPerCssPx: number, px: number): number {
   return px * metresPerCssPx;
@@ -29,33 +23,6 @@ export function planMarkerBubbleRadiusM(metresPerCssPx: number, diameterPx = PLA
 export function knifeMarkerLetter(label: string): string {
   const match = label.match(/\b([A-Z])\s*$/);
   return match?.[1] ?? "A";
-}
-
-export function viewArrowTriangleEn(
-  bubbleEast: number,
-  bubbleNorth: number,
-  viewEast: number,
-  viewNorth: number,
-  bubbleRadiusM: number,
-  metresPerCssPx: number,
-): string {
-  const vlen = Math.hypot(viewEast, viewNorth) || 1;
-  const ve = viewEast / vlen;
-  const vn = viewNorth / vlen;
-  const arrowLen = planMarkerCssToM(metresPerCssPx, PLAN_MARKER_ARROW_LEN_PX);
-  const wing = planMarkerCssToM(metresPerCssPx, PLAN_MARKER_ARROW_LEN_PX * 0.52);
-  const baseInset = bubbleRadiusM * 0.15;
-  const baseX = bubbleEast + ve * (bubbleRadiusM + baseInset);
-  const baseY = bubbleNorth + vn * (bubbleRadiusM + baseInset);
-  const tipX = baseX + ve * arrowLen;
-  const tipY = baseY + vn * arrowLen;
-  const px = -vn;
-  const py = ve;
-  const lx = baseX - ve * wing * 0.35 + px * wing * 0.5;
-  const ly = baseY - vn * wing * 0.35 + py * wing * 0.5;
-  const rx = baseX - ve * wing * 0.35 - px * wing * 0.5;
-  const ry = baseY - vn * wing * 0.35 - py * wing * 0.5;
-  return `${lx},${-ly} ${tipX},${-tipY} ${rx},${-ry}`;
 }
 
 export function planMarkerPalette(selected: boolean): {

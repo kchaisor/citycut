@@ -8,8 +8,3 @@ export const SUN_PATH_STYLES = [
 ] as const;
 
 export const HELIODON_LABELLED_HOURS = new Set([6, 9, 12, 15, 18]);
-
-export function sunPathDashMetres(sideM: number, pattern: readonly number[] | null): string | undefined {
-  if (!pattern) return undefined;
-  return pattern.map((fraction) => (fraction * sideM).toFixed(2)).join(" ");
-}

@@ -74,54 +74,6 @@ function dedupe(line: Pt[]): Pt[] {
   return out;
 }
 
-function leftNormal(dir: Pt): Pt {
-  return [-dir[1], dir[0]];
-}
-
-function direction(a: Pt, b: Pt): Pt | null {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const length = Math.hypot(dx, dy);
-  if (length < 1e-6) return null;
-  return [dx / length, dy / length];
-}
-
-export function offsetPolyline(line: Pt[], distance: number): Pt[] {
-  const pts = dedupe(line);
-  if (pts.length < 2) return pts;
-  const out: Pt[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const incoming = i > 0 ? direction(pts[i - 1], pts[i]) : null;
-    const outgoing = i < pts.length - 1 ? direction(pts[i], pts[i + 1]) : null;
-    const n1 = incoming ? leftNormal(incoming) : null;
-    const n2 = outgoing ? leftNormal(outgoing) : null;
-    let nx = 0;
-    let ny = 0;
-    let scale = 1;
-    if (n1 && n2) {
-      nx = n1[0] + n2[0];
-      ny = n1[1] + n2[1];
-      const length = Math.hypot(nx, ny);
-      if (length < 0.25) {
-        nx = n1[0];
-        ny = n1[1];
-      } else {
-        nx /= length;
-        ny /= length;
-        const dot = n1[0] * nx + n1[1] * ny;
-        scale = dot > 0.35 ? Math.min(2.2, 1 / dot) : 1;
-      }
-    } else {
-      const normal = n2 ?? n1;
-      if (!normal) continue;
-      nx = normal[0];
-      ny = normal[1];
-    }
-    out.push([pts[i][0] + nx * distance * scale, pts[i][1] + ny * distance * scale]);
-  }
-  return out;
-}
-
 function clipRings(
   outer: Pt[],
   holes: Pt[][],

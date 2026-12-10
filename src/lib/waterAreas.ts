@@ -27,19 +27,6 @@ const EXCLUDED_BASIN_VALUES = new Set(["detention", "retention", "infiltration"]
 
 const EXCLUDED_MAN_MADE = new Set(["reservoir_covered", "water_tank"]);
 
-export const UNLISTED_WATER_SUBTAGS = [
-  "lock",
-  "moat",
-  "fishpond",
-  "rapids",
-  "waterfall",
-  "yes",
-  "salt",
-  "fresh",
-  "tidal",
-  "shingle",
-] as const;
-
 function waterSubtag(tags: Record<string, string>): string | undefined {
   const raw = tags.water?.trim().toLowerCase();
   return raw || undefined;

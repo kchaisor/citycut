@@ -324,24 +324,6 @@ function relationRings(
   return { outers, inners, used };
 }
 
-export function overpassPolygonAreaM2(element: OverpassElement, origin: LonLat): number | null {
-  if (element.type === "way") {
-    const line = pointsFromGeom(element.geometry, origin);
-    if (!isClosed(line)) return null;
-    return Math.round(Math.abs(signedArea(line)));
-  }
-  if (element.type === "relation") {
-    const stitched = relationRings(element, origin);
-    if (!stitched) return null;
-    const rings = stitchRings(stitched.outers);
-    if (rings.length === 0) return null;
-    let sum = 0;
-    for (const ring of rings) sum += Math.abs(signedArea(ring));
-    return Math.round(sum);
-  }
-  return null;
-}
-
 export type CanopyKind = "wood" | "forest" | "scrub";
 
 export type CanopyPatch = {
@@ -356,72 +338,6 @@ export type TreeContext = {
   water: { ring: Pt[]; holes: Pt[][] }[];
   roads: { line: Pt[]; width: number }[];
 };
-
-function canopyKind(tags: Record<string, string>): CanopyKind | null {
-  if (tags.natural === "scrub") return "scrub";
-  if (tags.natural === "wood") return "wood";
-  if (tags.landuse === "forest") return "forest";
-  return null;
-}
-
-export function collectTreeContext(elements: OverpassElement[], origin: LonLat, half: number): TreeContext {
-  const canopy: CanopyPatch[] = [];
-  const water: TreeContext["water"] = [];
-  const roads: TreeContext["roads"] = [];
-  const consumed = new Set<number>();
-
-  for (const element of elements) {
-    if (element.type !== "relation") continue;
-    const tags = element.tags ?? {};
-    const kind = canopyKind(tags);
-    const waterRel = areaKind(tags) === "water";
-    if (!kind && !waterRel) continue;
-    const stitched = relationRings(element, origin);
-    if (!stitched) continue;
-    const rings = stitchRings(stitched.outers);
-    const holes = rings.length === 1 ? stitchRings(stitched.inners) : [];
-    if (rings.length === 0) continue;
-    for (const ref of stitched.used) consumed.add(ref);
-    for (const ring of rings) {
-      const clipped = clipRing(ring, half);
-      if (clipped.length < 3) continue;
-      const clippedHoles = holes.map((hole) => clipRing(hole, half)).filter((hole) => hole.length >= 3);
-      if (kind) canopy.push({ ring: clipped, holes: clippedHoles, kind });
-      else if (isOpenWaterArea(tags, Math.abs(signedArea(clipped)))) {
-        water.push({ ring: clipped, holes: clippedHoles });
-      }
-    }
-  }
-
-  for (const element of elements) {
-    if (element.type !== "way" || consumed.has(element.id)) continue;
-    const tags = element.tags ?? {};
-    if (hidden(tags)) continue;
-    const line = pointsFromGeom(element.geometry, origin);
-    if (line.length < 2) continue;
-    const kind = canopyKind(tags);
-    if (kind && isClosed(line)) {
-      const clipped = clipRing(line, half);
-      if (clipped.length >= 3) canopy.push({ ring: clipped, holes: [], kind });
-      continue;
-    }
-    if (areaKind(tags) === "water" && isClosed(line)) {
-      const clipped = clipRing(line, half);
-      if (clipped.length >= 3 && isOpenWaterArea(tags, Math.abs(signedArea(clipped)))) {
-        water.push({ ring: clipped, holes: [] });
-      }
-      continue;
-    }
-    const spec = roadWidth(tags);
-    if (!spec) continue;
-    for (const part of clipPolyline(line, -half, half)) {
-      if (polylineLength(part) < 1) continue;
-      roads.push({ line: part, width: spec.width });
-    }
-  }
-
-  return { canopy, buildings: [], water, roads };
-}
 
 export function parseCity(
   data: OverpassResponse,

@@ -1,5 +1,5 @@
 import { clipPolylineRect } from "./clip";
-import { dedupeConsecutive, signedArea, toLocal } from "./geo";
+import { dedupeConsecutive, toLocal } from "./geo";
 import type { LonLat, Pt } from "../types";
 
 export function tileRange(
@@ -75,60 +75,6 @@ export function clipPolylineToRect(line: Pt[], rect: { minE: number; maxE: numbe
   return parts.map((part) => dedupeConsecutive(part, 0.1)).filter((part) => part.length >= 2);
 }
 
-export function clipPolygonToRect(
-  ring: Pt[],
-  rect: { minE: number; maxE: number; minN: number; maxN: number },
-): Pt[] {
-  const min = Math.max(rect.minE, rect.minN);
-  const max = Math.min(rect.maxE, rect.maxN);
-  if (min >= max) return [];
-  const minE = rect.minE;
-  const maxE = rect.maxE;
-  const minN = rect.minN;
-  const maxN = rect.maxN;
-  let output = ring.slice();
-  const slack = 1e-6;
-  const clipHalf = (
-    input: Pt[],
-    inside: (point: Pt) => boolean,
-    intersect: (a: Pt, b: Pt) => Pt,
-  ): Pt[] => {
-    if (input.length === 0) return [];
-    const out: Pt[] = [];
-    let previous = input[input.length - 1];
-    let previousInside = inside(previous);
-    for (const point of input) {
-      const currentInside = inside(point);
-      if (currentInside) {
-        if (!previousInside) out.push(intersect(previous, point));
-        out.push(point);
-      } else if (previousInside) {
-        out.push(intersect(previous, point));
-      }
-      previous = point;
-      previousInside = currentInside;
-    }
-    return out;
-  };
-  const hitX = (a: Pt, b: Pt, x: number): Pt => {
-    const dx = b[0] - a[0];
-    if (Math.abs(dx) < 1e-12) return [x, a[1]];
-    const t = (x - a[0]) / dx;
-    return [x, a[1] + (b[1] - a[1]) * t];
-  };
-  const hitY = (a: Pt, b: Pt, y: number): Pt => {
-    const dy = b[1] - a[1];
-    if (Math.abs(dy) < 1e-12) return [a[0], y];
-    const t = (y - a[1]) / dy;
-    return [a[0] + (b[0] - a[0]) * t, y];
-  };
-  output = clipHalf(output, (p) => p[0] >= minE - slack, (a, b) => hitX(a, b, minE));
-  output = clipHalf(output, (p) => p[0] <= maxE + slack, (a, b) => hitX(a, b, maxE));
-  output = clipHalf(output, (p) => p[1] >= minN - slack, (a, b) => hitY(a, b, minN));
-  output = clipHalf(output, (p) => p[1] <= maxN + slack, (a, b) => hitY(a, b, maxN));
-  return output;
-}
-
 export function lineFromGeoJson(
   coordinates: number[][],
   origin: LonLat,
@@ -140,28 +86,6 @@ export function lineFromGeoJson(
   if (points.length < 2) return [];
   if (!tileRect) return [];
   return clipPolylineToRect(points, tileRect);
-}
-
-export function polygonFromGeoJson(
-  coordinates: number[][][],
-  origin: LonLat,
-  tileRect: ReturnType<typeof clipBoundsForTile>,
-  minArea: number,
-): { ring: Pt[]; holes: Pt[][] } | null {
-  if (!tileRect) return null;
-  const toRing = (loop: number[][]): Pt[] =>
-    dedupeConsecutive(
-      loop.map(([lon, lat]) => toLocal(lat, lon, origin)),
-      0.12,
-    );
-  const clippedOuter = clipPolygonToRect(toRing(coordinates[0]), tileRect);
-  if (clippedOuter.length < 3) return null;
-  if (Math.abs(signedArea(clippedOuter)) < minArea) return null;
-  const holes = coordinates
-    .slice(1)
-    .map((loop) => clipPolygonToRect(toRing(loop), tileRect))
-    .filter((hole) => hole.length >= 3);
-  return { ring: clippedOuter, holes };
 }
 
 export function stableNumericId(id: string): number {
