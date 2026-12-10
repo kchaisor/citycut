@@ -298,9 +298,10 @@ export function meanTerrainElevation(field: TerrainField): number {
 }
 
 export function sampleTerrain(field: TerrainField, east: number, north: number, sideM: number): number {
-  const half = sideM / 2;
-  const u = Math.min(1, Math.max(0, (east + half) / sideM));
-  const v = Math.min(1, Math.max(0, (north + half) / sideM));
+  const side = field.extentM ?? sideM;
+  const half = side / 2;
+  const u = Math.min(1, Math.max(0, (east + half) / side));
+  const v = Math.min(1, Math.max(0, (north + half) / side));
   const x = u * (field.cols - 1);
   const y = v * (field.rows - 1);
   const x0 = Math.min(field.cols - 1, Math.floor(x));

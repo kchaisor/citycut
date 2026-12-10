@@ -202,6 +202,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 active={tab === "3d"}
                 display={view3dDisplay}
                 importedMassing={massing.group}
+                importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
                 onScenePoint={walkDrawing ? walk.addPoint : massing.onScenePoint}
                 quality={renderQuality}
