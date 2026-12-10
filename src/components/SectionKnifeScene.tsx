@@ -9,7 +9,7 @@ import {
   screenConstantHitRadiusM,
   type SectionKnifeGizmoInteraction,
 } from "../lib/sectionKnife/gizmoHit";
-import { knifeNormalXZ, knifePlane, planeCutRect, type SectionKnifePose } from "../lib/sectionKnife/plane";
+import { knifeNormalXZ, type SectionKnifePose } from "../lib/sectionKnife/plane";
 import { sectionPlanMarkerGeometry } from "../lib/sectionKnife/marker";
 import type { CityModel } from "../types";
 
@@ -387,13 +387,4 @@ export function SectionKnifeScene({
       </group>
     </>
   );
-}
-
-export function sectionKnifeCutPolyline(pose: SectionKnifePose, sideM: number, groundY: number, topY: number): [number, number][] {
-  const pts = planeCutRect(pose, sideM * 0.55, groundY, topY);
-  return pts.slice(0, 4).map((p) => [p.x, p.z] as [number, number]);
-}
-
-export function sectionKnifePlaneConstant(pose: SectionKnifePose): THREE.Plane {
-  return knifePlane(pose);
 }

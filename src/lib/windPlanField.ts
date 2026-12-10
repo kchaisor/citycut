@@ -73,7 +73,6 @@ export function windPlanSpeedRamp(scaleMaxMs: number): Array<{ token: ColourKey;
 
 export const WIND_PLAN_BLUR_PASSES = 2;
 export const WIND_PLAN_DISPLAY_SIGMA_M = 6;
-export const WIND_PLAN_ROWS_PER_SLICE = 32;
 
 export const STATION_HEIGHT_M = 10;
 export const PEDESTRIAN_HEIGHT_M = 1.5;

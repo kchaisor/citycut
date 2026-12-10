@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { events as createPointerEvents, useFrame, useThree } from "@react-three/fiber";
 import type { EventManager, RootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { themeColor } from "../lib/themeColor";
-import { markScreenOnly } from "../lib/screenOnly";
 
 export function StudioSky({ colourTick, fallback }: { colourTick: number; fallback: string }) {
   const scene = useThree((state) => state.scene);
@@ -17,61 +16,6 @@ export function StudioSky({ colourTick, fallback }: { colourTick: number; fallba
     };
   }, [scene, gl, colourTick, fallback]);
   return null;
-}
-
-const GRID_STEP_M = 50;
-const GRID_REACH = 4;
-
-export function GroundGrid({ sideM, groundY, colourTick }: { sideM: number; groundY: number; colourTick: number }) {
-  const object = useMemo(() => {
-    const reach = sideM * GRID_REACH;
-    const step = GRID_STEP_M * Math.max(1, Math.round(sideM / 1000));
-    const n = Math.ceil(reach / step);
-    const fadeStart = sideM * 0.5;
-    const colour = new THREE.Color(themeColor("--model-grid-line", "currentColor"));
-    const positions: number[] = [];
-    const colours: number[] = [];
-    const alphaAt = (x: number, z: number) => {
-      const r = Math.hypot(x, z);
-      return r <= fadeStart ? 1 : Math.max(0, 1 - (r - fadeStart) / (reach - fadeStart));
-    };
-    const seg = 24;
-    for (let i = -n; i <= n; i++) {
-      const c = i * step;
-      for (const axis of [0, 1]) {
-        for (let k = 0; k < seg; k++) {
-          const a = -reach + (2 * reach * k) / seg;
-          const b = -reach + (2 * reach * (k + 1)) / seg;
-          const p1 = axis ? [c, a] : [a, c];
-          const p2 = axis ? [c, b] : [b, c];
-          positions.push(p1[0]!, 0, p1[1]!, p2[0]!, 0, p2[1]!);
-          for (const p of [p1, p2]) colours.push(colour.r, colour.g, colour.b, alphaAt(p[0]!, p[1]!));
-        }
-      }
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 4));
-    const material = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, opacity: 0.9 });
-    const lines = new THREE.LineSegments(geometry, material);
-    lines.name = "Ground grid";
-    lines.renderOrder = -1;
-    lines.raycast = () => {};
-    markScreenOnly(lines);
-    return lines;
-  }, [sideM, colourTick]);
-  const forward = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera }) => {
-    camera.getWorldDirection(forward);
-    const fade = THREE.MathUtils.clamp((forward.y + 0.96) / 0.22, 0, 1);
-    object.visible = fade > 0.01;
-    (object.material as THREE.LineBasicMaterial).opacity = 0.9 * fade;
-  });
-  useEffect(() => () => {
-    object.geometry.dispose();
-    (object.material as THREE.Material).dispose();
-  }, [object]);
-  return <primitive object={object} position={[0, groundY - 0.5, 0]} />;
 }
 
 export function ViewInset() {

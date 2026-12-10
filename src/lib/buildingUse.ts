@@ -15,14 +15,6 @@ export const BUILDING_USES = [
   "unclassified",
 ] as const satisfies readonly BuildingUse[];
 
-export const TYPOLOGY_SOURCES = [
-  "osm_tag",
-  "overture_class",
-  "clue",
-  "zone",
-  "none",
-] as const satisfies readonly TypologySource[];
-
 export function uniformBuildingColor(): string {
   return getColour("--building-uniform");
 }
@@ -227,15 +219,6 @@ function normaliseSourceForCount(source: TypologySource): (typeof SOURCE_COUNT_K
     return source;
   }
   return "none";
-}
-
-export function countSources(buildings: { source: TypologySource }[]): Record<TypologySource, number> {
-  const counts = Object.fromEntries(TYPOLOGY_SOURCES.map((source) => [source, 0])) as Record<
-    TypologySource,
-    number
-  >;
-  for (const building of buildings) counts[building.source] += 1;
-  return counts;
 }
 
 export function countSourcesGrouped(buildings: { source: TypologySource }[]): Record<

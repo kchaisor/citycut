@@ -2,7 +2,7 @@ import type { Pt } from "../../types";
 import type { CityModel } from "../../types";
 import { siteFrameFromModel } from "../modelFrame";
 import { clipLine } from "../siteFrame";
-import { knifeNormalXZ, type SectionKnifePose } from "./plane";
+import { type SectionKnifePose } from "./plane";
 import { sectionAxis } from "./profiles";
 export type SectionPlanMarkerGeometry = {
   east0: number;
@@ -24,10 +24,6 @@ export type SectionPlanMarkerClip = {
 
 function sceneToEn(x: number, z: number): { east: number; north: number } {
   return { east: x, north: -z };
-}
-
-function enToScene(east: number, north: number): { x: number; z: number } {
-  return { x: east, z: -north };
 }
 
 export function sectionPlanMarkerGeometry(model: CityModel, pose: SectionKnifePose): SectionPlanMarkerGeometry {
@@ -72,10 +68,4 @@ export function sectionPlanMarkerClip(model: CityModel, geom: SectionPlanMarkerG
   const a = part[0]!;
   const b = part[part.length - 1]!;
   return { east0: a[0], north0: a[1], east1: b[0], north1: b[1] };
-}
-
-export function sectionKnifeKeepSidePositive(pose: SectionKnifePose, east: number, north: number): boolean {
-  const normal = knifeNormalXZ(pose);
-  const { x, z } = enToScene(east, north);
-  return normal.x * x + normal.z * z - pose.offsetM >= -0.05;
 }

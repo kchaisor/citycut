@@ -296,35 +296,6 @@ export function clearAllHeightOverrides(): HeightOverrideStore {
   return { v: HEIGHT_OVERRIDES_VERSION, overrides: [] };
 }
 
-export type BuildingHeightSource = "manual" | "melbourne" | "zone_default" | "overture" | "development" | "lidar";
-
-export function buildingHeightSource(building: BuildingFeat): BuildingHeightSource {
-  const tier = inferHeightTier(building);
-  if (tier === "manual") return "manual";
-  if (tier === "com") return "melbourne";
-  if (tier === "lidar") return "lidar";
-  if (tier === "development_floors") return "development";
-  if (tier === "zone_default") return "zone_default";
-  return "overture";
-}
-
-export function buildingHeightSourceLabel(source: BuildingHeightSource): string {
-  switch (source) {
-    case "manual":
-      return "Manual edit";
-    case "zone_default":
-      return "Zone default";
-    case "melbourne":
-      return "City of Melbourne";
-    case "development":
-      return "CoM development floors";
-    case "lidar":
-      return "LiDAR (Vicmap, licensed)";
-    default:
-      return "Overture (height or floors)";
-  }
-}
-
 export function buildingHeightSourceLabelForBuilding(building: BuildingFeat): string {
   const tier = inferHeightTier(building);
   return heightTierLabel(tier, {

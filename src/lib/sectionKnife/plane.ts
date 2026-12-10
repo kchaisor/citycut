@@ -44,8 +44,3 @@ export function planeCutRect(pose: SectionKnifePose, halfExtent: number, groundY
   }
   return corners;
 }
-
-export function projectOntoSectionAxis(pose: SectionKnifePose, east: number, northSceneZ: number): number {
-  const normal = knifeNormalXZ(pose);
-  return east * normal.x + northSceneZ * normal.z;
-}

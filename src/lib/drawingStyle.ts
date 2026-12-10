@@ -84,22 +84,6 @@ export const STROKE_KEYS = [
   "siteBuilding",
 ] as const satisfies readonly StrokeKey[];
 
-export const STROKE_LABELS: Record<StrokeKey, string> = {
-  building: "Building outlines",
-  kerb: "Road kerb",
-  path: "Footpath edge",
-  rail: "Rail",
-  green: "Green edges",
-  water: "Water edges",
-  contour: "Contours",
-  frame: "Frame",
-  annotation: "Annotation",
-  tree: "Tree crowns",
-  tram: "Tram routes",
-  siteBoundary: "Site boundary",
-  siteBuilding: "Site buildings",
-};
-
 type VarNames = { mm: string; color: string; dash: string };
 
 export const STROKE_VARS: Record<StrokeKey, VarNames> = {
@@ -547,12 +531,6 @@ export function copyCssText(current: LineStyles, baseline: LineStyles): string {
   return `${blocks.join("\n")}\n`;
 }
 
-let fileBaseline: LineStyles | null = null;
-
-export function lineStyleBaseline(): LineStyles {
-  return cloneLineStyles(fileBaseline ?? DEFAULT_LINE_STYLES);
-}
-
 export function applyOverrides(overrides: Record<string, string>, root?: HTMLElement): void {
   const element = root ?? (typeof document === "undefined" ? null : document.documentElement);
   if (!element) return;
@@ -565,11 +543,9 @@ export function applyOverrides(overrides: Record<string, string>, root?: HTMLEle
 
 export function hydrateStoredLineStyles(storage?: StorageLike): LineStyles {
   if (typeof document === "undefined") {
-    fileBaseline = cloneLineStyles();
     return cloneLineStyles();
   }
   applyOverrides({}, document.documentElement);
-  fileBaseline = readDrawingStyle();
   let stored: Record<string, string> = {};
   try {
     stored = readStoredOverrides(storage ?? window.localStorage);
@@ -578,30 +554,4 @@ export function hydrateStoredLineStyles(storage?: StorageLike): LineStyles {
   }
   applyOverrides(stored);
   return readDrawingStyle();
-}
-
-export function commitLineStyles(next: LineStyles, baseline: LineStyles = lineStyleBaseline()): LineStyles {
-  const overrides = changedVariables(next, baseline);
-  try {
-    if (typeof window !== "undefined") writeStoredOverrides(window.localStorage, overrides);
-  } catch {
-  }
-  applyOverrides(overrides);
-  return cloneLineStyles(next);
-}
-
-export function resetStoredLineStyles(): LineStyles {
-  try {
-    if (typeof window !== "undefined") window.localStorage.removeItem(LINE_STYLES_KEY);
-  } catch {
-  }
-  applyOverrides({});
-  if (typeof document === "undefined") return cloneLineStyles(fileBaseline ?? DEFAULT_LINE_STYLES);
-  return readDrawingStyle();
-}
-
-export function patchStroke(style: LineStyles, key: StrokeKey, patch: Partial<StrokeStyle>): LineStyles {
-  const next = cloneLineStyles(style);
-  next[key] = { ...next[key], ...patch };
-  return next;
 }

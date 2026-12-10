@@ -5,7 +5,6 @@ import { PMTiles } from "pmtiles";
 import type { MultiPolygon } from "./safePolygonClip";
 import { clipUnion } from "./safePolygonClip";
 import { classify } from "./buildingUse";
-import { intersectionAreaM2 } from "./comBuildingHeightsMatch";
 import {
   clipAreaToSiteFrame,
   DEFAULT_SITE_FRAME_SHAPE,
@@ -19,7 +18,6 @@ import { overtureBuildingHeight, overtureHeightUsesFallback, overtureMinHeightM 
 import { EnrichmentPmtilesSource } from "./enrichmentPmtilesSource";
 import { overtureBuildingsUrl, resolveOvertureReleaseWithMeta } from "./overtureRelease";
 import { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
-import { pointInPolygon } from "./useCascade";
 import type { BuildingFeat, LonLat, Pt, Ring } from "../types";
 
 export { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
@@ -283,33 +281,6 @@ function fragmentToBuilding(fragment: Fragment): BuildingFeat {
     building.extrusionParts = [{ ring: fragment.ring, holes: fragment.holes, height: extrusionHeight, base: minBase }];
   }
   return building;
-}
-
-export function findOvertureBuildingByOsmWayId(
-  buildings: BuildingFeat[],
-  osmWayId: number,
-): BuildingFeat | undefined {
-  return buildings.find((building) => building.osmWayIds?.includes(osmWayId));
-}
-
-export function findOvertureBuildingForOsmFootprint(
-  buildings: BuildingFeat[],
-  seed: { ring: Ring; holes: Ring[] },
-  at: Pt,
-): BuildingFeat | null {
-  for (const building of buildings) {
-    if (pointInPolygon(at, building.ring, building.holes)) return building;
-  }
-  let best: BuildingFeat | null = null;
-  let bestArea = 4;
-  for (const building of buildings) {
-    const area = intersectionAreaM2(seed, building);
-    if (area > bestArea) {
-      bestArea = area;
-      best = building;
-    }
-  }
-  return best;
 }
 
 export type OvertureBuildingsForCutOptions = {

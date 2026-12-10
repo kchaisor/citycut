@@ -22,14 +22,6 @@ export type WindPeriodId =
   | "spring"
   | `month-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`;
 
-export const WIND_PERIOD_LABELS: Record<Exclude<WindPeriodId, `month-${number}`>, string> = {
-  annual: "Annual",
-  summer: "Summer (Dec–Feb)",
-  autumn: "Autumn (Mar–May)",
-  winter: "Winter (Jun–Aug)",
-  spring: "Spring (Sep–Nov)",
-};
-
 export function monthPeriodLabel(month: number): string {
   const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return names[month - 1] ?? `Month ${month}`;

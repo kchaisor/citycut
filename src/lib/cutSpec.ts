@@ -43,11 +43,6 @@ export function cutSpecSideM(spec: CutSpec): number {
   return Math.max(spec.widthM, spec.heightM);
 }
 
-export function cutSpecAreaM2(spec: CutSpec): number {
-  if (spec.shape === "circle") return Math.PI * (spec.widthM / 2) ** 2;
-  return spec.widthM * spec.heightM;
-}
-
 export function formatCutReadout(spec: CutSpec): string {
   const w = Math.round(spec.widthM).toLocaleString();
   const h = Math.round(spec.heightM).toLocaleString();

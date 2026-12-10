@@ -1,5 +1,4 @@
 import {
-  sectorCenterDeg,
   sectorIndex,
   sectorLabel,
   type WindPeriodId,
@@ -7,13 +6,10 @@ import {
 } from "./windRose";
 import {
   type SiteWindSelection,
-  type WindRose,
   type WindRoseDaypartRecord,
   type WindRoseSeasonId,
   type WindRoseSeasonRecord,
-  WIND_SPEED_BIN_EDGES_MS,
 } from "./windRoseData";
-import { speedBinMidMs } from "./windRoseEpw";
 import type { WindDaypartId } from "./windDayparts";
 
 export function seasonDaypart(record: WindRoseSeasonRecord, daypart: WindDaypartId = "all"): WindRoseDaypartRecord | null {
@@ -33,29 +29,6 @@ export function seasonRecord(
   const rec = selection.asset.stations.find((s) => s.id === selection.station.id);
   if (!rec) return null;
   return seasonDaypart(rec.seasons[period as WindRoseSeasonId], daypart);
-}
-
-export function buildWindRose(
-  selection: SiteWindSelection,
-  period: WindPeriodId,
-  daypart: WindDaypartId = "all",
-): WindRose | null {
-  if (period.startsWith("month-")) return null;
-  const record = seasonRecord(selection, period, daypart);
-  if (!record) return null;
-  const edges = selection.asset.speedBinEdgesMs;
-  return {
-    station: selection.station,
-    season: period as WindRoseSeasonId,
-    sectors: record.sectors.map((speedBins, sector) => ({
-      dirDeg: sectorCenterDeg(sector),
-      speedBins,
-    })),
-    calmPct: record.calmPct,
-    speedBinEdgesMs: edges,
-    prevailingDirDeg: record.prevailingDirDeg,
-    meanSpeedMs: record.meanSpeedMs,
-  };
 }
 
 export function analyzeSiteWind(
@@ -85,26 +58,8 @@ export function analyzeSiteWind(
   };
 }
 
-export function maxSectorFrequency(stats: WindPeriodStats): number {
-  return Math.max(...stats.sectorFrequency, 0.001);
-}
-
 export function stackedSectorArmLength(stats: WindPeriodStats, sector: number): number {
   const bins = stats.sectorSpeedBins?.[sector];
   if (!bins) return stats.sectorFrequency[sector] ?? 0;
   return bins.reduce((a, b) => a + b, 0);
-}
-
-export function meanSpeedMsFromRecord(record: WindRoseSeasonRecord, edges: readonly number[] = WIND_SPEED_BIN_EDGES_MS): number {
-  let weighted = 0;
-  let mass = 0;
-  for (const sector of record.sectors) {
-    for (let band = 0; band < sector.length; band++) {
-      const frac = sector[band] ?? 0;
-      if (frac <= 0) continue;
-      weighted += frac * speedBinMidMs(band, edges);
-      mass += frac;
-    }
-  }
-  return mass > 0 ? weighted / mass : record.meanSpeedMs;
 }
