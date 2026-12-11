@@ -348,7 +348,7 @@ function writeVertex(
 
 export type OverWater = (east: number, north: number) => boolean;
 
-export function writeGroundWindStreakVertices(streaks: GroundWindStreaks, overWater?: OverWater): number {
+export function writeGroundWindStreakVertices(streaks: GroundWindStreaks, overWater?: OverWater, onSite?: OverWater | null): number {
   const out = streaks.vertices;
   const last = GROUND_WIND_TRAIL_POINTS - 1;
   const phase = streaks.sampleClock / GROUND_WIND_TRAIL_SAMPLE_S;
@@ -395,7 +395,8 @@ export function writeGroundWindStreakVertices(streaks: GroundWindStreaks, overWa
       const e = trailE[k]!;
       const n = trailN[k]!;
       const alpha =
-        lifeAlpha * (1 - (k / last) * GROUND_WIND_TAIL_FADE) * (overWater ? groundWindWaterAlpha(overWater(e, n)) : 1);
+        lifeAlpha * (1 - (k / last) * GROUND_WIND_TAIL_FADE) * (overWater ? groundWindWaterAlpha(overWater(e, n)) : 1) *
+        (onSite && !onSite(e, n) ? 0 : 1);
       const y = trailY[k]!;
       const s = trailS[k]!;
       writeVertex(out, o, e, y, n, te, tn, -1, s, alpha);

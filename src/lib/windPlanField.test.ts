@@ -595,3 +595,25 @@ describe("wind plan velocity legend", () => {
     );
   });
 });
+
+describe("plan wind cropped to an imported model", () => {
+  function halfSiteModel(): CityModel {
+    const cols = 25;
+    const siteMask = new Uint8Array(cols * cols);
+    for (let row = 0; row < cols; row++) for (let col = 0; col < 12; col++) siteMask[row * cols + col] = 1;
+    const terrain = { cols, rows: cols, heights: new Float32Array(cols * cols), min: 0, max: 0, spacingM: 10, zoom: 0, metresPerPixel: 10, source: "Your model", siteMask };
+    return { ...modelOf(240, []), groundless: true, terrain };
+  }
+
+  it("leaves cells outside the model unpainted and out of the scale", () => {
+    const { geometry } = buildWindPlanRatio(halfSiteModel(), WEST);
+    const cell = (east: number) => Math.floor((0 - geometry.originN) / geometry.cellM) * geometry.cols + Math.floor((east - geometry.originE) / geometry.cellM);
+    expect(windPlanPaintsCell(geometry, cell(-80))).toBe(true);
+    expect(windPlanPaintsCell(geometry, cell(80))).toBe(false);
+  });
+
+  it("paints everything on a normal map cut", () => {
+    const { geometry } = buildWindPlanRatio(modelOf(240, []), WEST);
+    expect(geometry.outside ?? null).toBeNull();
+  });
+});

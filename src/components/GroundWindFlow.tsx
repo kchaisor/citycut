@@ -33,6 +33,7 @@ import { SURFACE } from "../lib/surfaceLayers";
 import { sectorCenterDeg, type WindPeriodStats } from "../lib/windRose";
 import { GROUND_WIND_RAMP } from "../lib/groundWindRamp";
 import { useWindStreakDensity } from "../lib/windStreakDensity";
+import { modelSiteTest } from "../lib/massingContext";
 
 declare global {
   interface Window {
@@ -171,6 +172,7 @@ export function GroundWindFlow({
     stats?.prevailingMeanSpeedMs ? stats.prevailingMeanSpeedMs * 3.6 : stats?.prevailingMedianKmh,
   );
   const heightAt = useCallback((east: number, north: number) => groundWindHeightAt(model, east, north), [model]);
+  const onSite = useMemo(() => modelSiteTest(model), [model]);
   const frozen = !animate;
   const density = useWindStreakDensity();
   const count = useMemo(() => groundWindStreakCount(model, density), [model, density]);
@@ -239,7 +241,7 @@ export function GroundWindFlow({
   const overWaterRef = useRef<OverWater | null>(null);
 
   const upload = (streaks: GroundWindStreaks) => {
-    const drawn = writeGroundWindStreakVertices(streaks, overWaterRef.current ?? undefined);
+    const drawn = writeGroundWindStreakVertices(streaks, overWaterRef.current ?? undefined, onSite);
     data.needsUpdate = true;
     data.updateRanges.length = 0;
     data.addUpdateRange(0, drawn * GROUND_WIND_VERTS_PER_STREAK * GROUND_WIND_VERTEX_STRIDE);
