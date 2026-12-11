@@ -212,11 +212,13 @@ describe("imported layer colours", () => {
     own.colorSource = rhino.ObjectColorSource.ColorFromObject;
     own.objectColor = { r: 10, g: 160, b: 90, a: 255 };
     addBox(rhino, doc, [331020, 6250000, 0], [331030, 6250010, 10], own);
+    addBox(rhino, doc, [331040, 6250000, 0], [331050, 6250010, 10], onLayer(layer("Black", { r: 0, g: 0, b: 0, a: 255 })));
     const parsed = parseMassing3dm(rhino, doc.toByteArray());
     doc.destroy();
     const byName = new Map(parsed.buildings.map((building) => [building.name, building]));
     expect(byName.get("Towers")!.fileColour).toBe("#c81e28");
     expect(byName.get("Podium")!.fileColour).toBe("#0aa05a");
+    expect(byName.get("Black")!.fileColour).toBeUndefined();
 
     const item = asImported(parsed, 1);
     const towers = item.buildings.find((building) => building.name === "Towers")!;

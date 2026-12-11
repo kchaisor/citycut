@@ -184,7 +184,9 @@ function fileColourOf(rhino: Rhino, doc: RhinoDoc, object: RhinoObject): string 
   const layers = doc.layers();
   const index = attributes.layerIndex;
   if (!Number.isInteger(index) || index < 0 || index >= layers.count) return undefined;
-  return rhinoColourHex((layers.get(index) as unknown as { color?: RhinoColour } | null)?.color);
+  const colour = (layers.get(index) as unknown as { color?: RhinoColour } | null)?.color;
+  if (!colour || colour.r + colour.g + colour.b === 0) return undefined;
+  return rhinoColourHex(colour);
 }
 
 function buildingGroupFor(rhino: Rhino, doc: RhinoDoc, object: RhinoObject, modelName: string): BuildingGroup {
