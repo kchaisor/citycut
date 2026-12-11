@@ -313,6 +313,11 @@ export function WindPlanOverlay({
     const ground = model.buildings.filter((building) => !kept.has(building) && !building.importedMassingShadowCaster);
     return ground.length > 0 ? buildingPath(ground) : null;
   }, [model]);
+  const modelOutline = useMemo(() => {
+    if (!model.groundless) return null;
+    const imported = model.buildings.filter((building) => building.importedMassing && !building.importedMassingShadowCaster);
+    return imported.length > 0 ? buildingPath(imported) : null;
+  }, [model]);
   const cut = useMemo(() => cutExtent(model), [model]);
   const baseMap = useMemo(() => baseMapShapes(model), [model]);
   const { speed, scaleMaxMs, vectorsOn } = plan;
@@ -353,6 +358,7 @@ export function WindPlanOverlay({
     drawBaseMap(ctx, baseMap);
     ctx.save();
     clipToLand(ctx, baseMap, cut);
+    if (modelOutline) ctx.clip(modelOutline, "nonzero");
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -374,7 +380,7 @@ export function WindPlanOverlay({
     ctx.fill(buildings, "nonzero");
     strokeInside(ctx, buildings, style.buildingEdge, scale);
     ctx.restore();
-  }, [store, speed, scaleMaxMs, vectorsOn, buildings, groundLayers, cut, baseMap, colourRevision]);
+  }, [store, speed, scaleMaxMs, vectorsOn, buildings, groundLayers, modelOutline, cut, baseMap, colourRevision]);
 
   const frame = useRef<number | null>(null);
   const schedule = useCallback(() => {

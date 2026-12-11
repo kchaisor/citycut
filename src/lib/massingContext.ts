@@ -67,3 +67,9 @@ export function withoutGroundLayers(model: CityModel): CityModel {
     ),
   };
 }
+
+export function modelSiteTest(model: CityModel): ((east: number, north: number) => boolean) | null {
+  const field = model.groundless ? model.terrain : null;
+  if (!field?.siteMask) return null;
+  return (east, north) => onModelSite(field, east, north, model.sideM);
+}
