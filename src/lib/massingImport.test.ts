@@ -12,9 +12,11 @@ import {
   parseMassing3dm,
   placedLocal,
   placedMga,
+  rhinoColourHex,
   toImportedMassing,
   type ImportedMassing,
 } from "./massingImport";
+import { massingBuildingColour } from "./massingBuildings";
 import type { CityModel, Pt } from "../types";
 
 const origin = { lon: 144.98038, lat: -37.81356 };
@@ -47,7 +49,13 @@ const model: CityModel = {
 
 type Rhino = Awaited<ReturnType<typeof loadRhino>>;
 
-function addBox(rhino: Rhino, doc: InstanceType<Rhino["File3dm"]>, min: number[], max: number[]) {
+function addBox(
+  rhino: Rhino,
+  doc: InstanceType<Rhino["File3dm"]>,
+  min: number[],
+  max: number[],
+  attributes = new rhino.ObjectAttributes(),
+) {
   const mesh = new rhino.Mesh();
   const v = mesh.vertices();
   v.useDoublePrecisionVertices = true;
@@ -64,7 +72,7 @@ function addBox(rhino: Rhino, doc: InstanceType<Rhino["File3dm"]>, min: number[]
   f.addQuadFace(1, 2, 6, 5);
   f.addQuadFace(2, 3, 7, 6);
   f.addQuadFace(3, 0, 4, 7);
-  doc.objects().addMesh(mesh, new rhino.ObjectAttributes());
+  doc.objects().addMesh(mesh, attributes);
 }
 
 function asImported(parsed: ReturnType<typeof parseMassing3dm>, bytes: number): ImportedMassing {
@@ -178,6 +186,49 @@ describe(".3dm massing import", () => {
     expect(canAddMassing(Array.from({ length: 20 }, () => ({ triangles: 1 })), 1)).toMatch(/20/);
     expect(canAddMassing([{ triangles: 1_999_999 }], 2)).toMatch(/2,000,000/);
     expect(canAddMassing([], 12)).toBeNull();
+  });
+});
+
+describe("imported layer colours", () => {
+  it("takes each layer's Rhino colour, or the object's own colour when it has one", async () => {
+    const rhino = await loadRhino();
+    const doc = new rhino.File3dm();
+    doc.settings().modelUnitSystem = rhino.UnitSystem.Meters;
+    const layer = (name: string, color: { r: number; g: number; b: number; a: number }) => {
+      const l = new rhino.Layer();
+      l.name = name;
+      l.color = color;
+      return doc.layers().add(l);
+    };
+    const red = layer("Towers", { r: 200, g: 30, b: 40, a: 255 });
+    const blue = layer("Podium", { r: 20, g: 60, b: 220, a: 255 });
+    const onLayer = (index: number) => {
+      const attributes = new rhino.ObjectAttributes();
+      attributes.layerIndex = index;
+      return attributes;
+    };
+    addBox(rhino, doc, [331000, 6250000, 0], [331010, 6250010, 30], onLayer(red));
+    const own = onLayer(blue);
+    own.colorSource = rhino.ObjectColorSource.ColorFromObject;
+    own.objectColor = { r: 10, g: 160, b: 90, a: 255 };
+    addBox(rhino, doc, [331020, 6250000, 0], [331030, 6250010, 10], own);
+    const parsed = parseMassing3dm(rhino, doc.toByteArray());
+    doc.destroy();
+    const byName = new Map(parsed.buildings.map((building) => [building.name, building]));
+    expect(byName.get("Towers")!.fileColour).toBe("#c81e28");
+    expect(byName.get("Podium")!.fileColour).toBe("#0aa05a");
+
+    const item = asImported(parsed, 1);
+    const towers = item.buildings.find((building) => building.name === "Towers")!;
+    expect(massingBuildingColour(item, towers)).toBe("#c81e28");
+    expect(massingBuildingColour({ ...item, colour: "#123456" }, towers)).toBe("#123456");
+    expect(massingBuildingColour(item, { ...towers, colour: "#abcdef" })).toBe("#abcdef");
+  });
+
+  it("formats Rhino colours as hex", () => {
+    expect(rhinoColourHex({ r: 0, g: 0, b: 0 })).toBe("#000000");
+    expect(rhinoColourHex({ r: 255, g: 128, b: 1 })).toBe("#ff8001");
+    expect(rhinoColourHex(null)).toBeUndefined();
   });
 });
 

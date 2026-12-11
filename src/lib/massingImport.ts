@@ -51,6 +51,7 @@ export type ParsedMassingBuilding = {
   height: number;
   edgeStart?: number;
   edgeEnd?: number;
+  fileColour?: string;
 };
 
 export type ImportedMassingBuilding = ParsedMassingBuilding & { visible: boolean; colour?: string };
@@ -170,12 +171,28 @@ function layerPathOf(doc: RhinoDoc, object: RhinoObject): string | null {
   return layers.get(index)?.fullPath || null;
 }
 
-function buildingGroupFor(doc: RhinoDoc, object: RhinoObject, modelName: string): BuildingGroup {
+type RhinoColour = { r: number; g: number; b: number };
+
+export function rhinoColourHex(colour: RhinoColour | null | undefined): string | undefined {
+  if (!colour || ![colour.r, colour.g, colour.b].every((v) => Number.isFinite(v))) return undefined;
+  return `#${[colour.r, colour.g, colour.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function fileColourOf(rhino: Rhino, doc: RhinoDoc, object: RhinoObject): string | undefined {
+  const attributes = object.attributes() as unknown as { colorSource: unknown; objectColor: RhinoColour; layerIndex: number };
+  if (sameEnum(attributes.colorSource, rhino.ObjectColorSource.ColorFromObject)) return rhinoColourHex(attributes.objectColor);
+  const layers = doc.layers();
+  const index = attributes.layerIndex;
+  if (!Number.isInteger(index) || index < 0 || index >= layers.count) return undefined;
+  return rhinoColourHex((layers.get(index) as unknown as { color?: RhinoColour } | null)?.color);
+}
+
+function buildingGroupFor(rhino: Rhino, doc: RhinoDoc, object: RhinoObject, modelName: string): BuildingGroup {
   const text = userText(object);
   const layerPath = layerPathOf(doc, object);
   const levels = levelsFromUserText(text.get("levels"));
   const named = text.get("building");
-  const base = { layerPath, scheme: layerScheme(layerPath), use: null, levels };
+  const base = { layerPath, scheme: layerScheme(layerPath), use: null, levels, fileColour: fileColourOf(rhino, doc, object) };
   if (named) return { ...base, id: `text:${named}`, name: named, groupedBy: "userText" };
   if (!isDefaultLayerPath(layerPath)) {
     return { ...base, id: `layer:${layerPath}`, name: layerLeafName(layerPath!), groupedBy: "layer" };
@@ -203,7 +220,7 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     const groups = new Map<string, BuildingGroup>();
     const groupMeshes = new Map<string, MeshLike[]>();
     const addMeshes = (object: RhinoObject, found: MeshLike[]) => {
-      const candidate = buildingGroupFor(doc, object, modelName);
+      const candidate = buildingGroupFor(rhino, doc, object, modelName);
       const group = groups.get(candidate.id);
       if (group) {
         group.levels ??= candidate.levels;
