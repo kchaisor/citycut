@@ -67,3 +67,29 @@ export function withoutGroundLayers(model: CityModel): CityModel {
     ),
   };
 }
+
+export function modelSiteTest(model: CityModel): ((east: number, north: number) => boolean) | null {
+  const field = model.groundless ? model.terrain : null;
+  if (!field?.siteMask) return null;
+  return (east, north) => onModelSite(field, east, north, model.sideM);
+}
+
+export function windWalls(model: CityModel): CityModel {
+  if (!model.groundless) return withoutGroundLayers(model);
+  return {
+    ...model,
+    buildings: model.buildings.filter(
+      (building) =>
+        !building.importedMassing || building.importedMassingShadowCaster,
+    ),
+  };
+}
+
+export function standsAboveGround(building: BuildingFeat): boolean {
+  return (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M;
+}
+
+export function withAnalysisExtent(model: CityModel, extent: { sideM: number; field: TerrainField } | null): CityModel {
+  if (!model.groundless || !extent) return model;
+  return { ...model, sideM: extent.sideM, widthM: extent.sideM, heightM: extent.sideM, terrain: extent.field };
+}

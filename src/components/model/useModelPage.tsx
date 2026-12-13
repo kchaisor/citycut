@@ -136,7 +136,7 @@ import {
   type HiddenBuildingStore,
 } from "../../lib/hiddenBuildings";
 import { nextHideSelection } from "../../lib/hideSelection";
-import { withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
+import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
@@ -1397,12 +1397,12 @@ export function useModelPage({
     [siteWind, windSettings.period, windSettings.daypart],
   );
   const windModel = useMemo(
-    () => withoutGroundLayers(windObstacleModel(displayModel, massing.drawingBuildings)),
-    [displayModel, massing.drawingBuildings],
+    () => windWalls(windObstacleModel(withAnalysisExtent(displayModel, massing.analysisGround), massing.drawingBuildings)),
+    [displayModel, massing.analysisGround, massing.drawingBuildings],
   );
   const windPlanOutlineModel = useMemo(
-    () => withImportedOutlines(displayModel, massing.drawingBuildings),
-    [displayModel, massing.drawingBuildings],
+    () => withImportedOutlines(withAnalysisExtent(displayModel, massing.analysisGround), massing.drawingBuildings),
+    [displayModel, massing.analysisGround, massing.drawingBuildings],
   );
   const designWinds = useMemo(() => (siteWind ? designWindsFor(siteWind) : []), [siteWind]);
   const designWind = findDesignWind(designWinds, windSettings.designWind);

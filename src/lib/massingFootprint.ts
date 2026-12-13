@@ -322,6 +322,8 @@ function pushShadowCaster(
 ): void {
   const ground = footprintGround(ring, visible.part.placement.base, groundAt);
   const height = Math.max(0.5, z - ground);
+  const inside = groundAt ? groundAt(...interiorPoint(closeRing(ring), holes.map((hole) => closeRing(hole)))) : NaN;
+  const rise = Number.isFinite(inside) ? z - inside : null;
   out.push({
     id: nextId(),
     ring: closeRing(ring),
@@ -332,6 +334,7 @@ function pushShadowCaster(
     importedMassing: true,
     importedMassingShadowCaster: true,
     importedTopZ: z,
+    ...(rise != null ? { importedRise: rise } : {}),
     importedBuilding: { fileId: visible.massing.id, buildingId: visible.building.id },
     overtureName: visible.building.name,
   });
