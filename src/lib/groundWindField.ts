@@ -1,6 +1,7 @@
 import type { CityModel, Ring } from "../types";
 import { downwindFromSector, WIND_SECTOR_COUNT } from "./windRose";
 import { sampleTerrain } from "./terrain";
+import { MASSING_GROUND_OBSTACLE_M } from "./massingContext";
 
 export const GROUND_WIND_DEFAULT_SECTOR = 0;
 export const GROUND_WIND_CELL_MIN_M = 2;
@@ -87,8 +88,16 @@ export function groundWindCellM(sideM: number): number {
   return Math.min(GROUND_WIND_CELL_MAX_M, Math.max(GROUND_WIND_CELL_MIN_M, sideM / GROUND_WIND_CELLS_TARGET));
 }
 
-function rasterRing(ring: Ring, grid: { cols: number; rows: number; cellM: number; originE: number; originN: number }, value: number, out: Float32Array) {
+function rasterRing(
+  ring: Ring,
+  grid: { cols: number; rows: number; cellM: number; originE: number; originN: number },
+  value: number,
+  out: Float32Array,
+  valueAt?: (east: number, north: number) => number,
+  holes: Ring[] = [],
+) {
   const { cols, rows, cellM, originE, originN } = grid;
+  const rings = [ring, ...holes];
   let minN = Infinity;
   let maxN = -Infinity;
   for (const [, n] of ring) {
@@ -101,12 +110,14 @@ function rasterRing(ring: Ring, grid: { cols: number; rows: number; cellM: numbe
   for (let j = j0; j <= j1; j++) {
     const y = originN + (j + 0.5) * cellM;
     crossings.length = 0;
-    for (let k = 0, m = ring.length; k < m; k++) {
-      const [ax, ay] = ring[k]!;
-      const [bx, by] = ring[(k + 1) % m]!;
-      if (ay === by) continue;
-      if (y < Math.min(ay, by) || y >= Math.max(ay, by)) continue;
-      crossings.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
+    for (const edgeRing of rings) {
+      for (let k = 0, m = edgeRing.length; k < m; k++) {
+        const [ax, ay] = edgeRing[k]!;
+        const [bx, by] = edgeRing[(k + 1) % m]!;
+        if (ay === by) continue;
+        if (y < Math.min(ay, by) || y >= Math.max(ay, by)) continue;
+        crossings.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
+      }
     }
     if (crossings.length < 2) continue;
     crossings.sort((a, b) => a - b);
@@ -115,7 +126,8 @@ function rasterRing(ring: Ring, grid: { cols: number; rows: number; cellM: numbe
       const i1 = Math.min(cols - 1, Math.floor((crossings[c + 1]! - originE) / cellM - 0.5));
       for (let i = i0; i <= i1; i++) {
         const idx = j * cols + i;
-        if (out[idx]! < value) out[idx] = value;
+        const v = valueAt ? valueAt(originE + (i + 0.5) * cellM, y) : value;
+        if (out[idx]! < v) out[idx] = v;
       }
     }
   }
@@ -172,7 +184,19 @@ export function rasterGroundWindObstacles(model: CityModel): GroundWindObstacles
   const rows = Math.max(4, Math.ceil(h / cellM));
   const grid = { cols, rows, cellM, originE: -w / 2, originN: -h / 2 };
   const heights = new Float32Array(cols * rows);
-  for (const building of model.buildings) rasterRing(building.ring, grid, Math.max(3, building.height), heights);
+  const ground = model.groundless ? model.terrain : null;
+  for (const building of model.buildings) {
+    const topZ = building.importedMassingShadowCaster ? building.importedTopZ : undefined;
+    if (ground && topZ != null) {
+      const sideM = model.sideM;
+      rasterRing(building.ring, grid, 0, heights, (east, north) => {
+        const rise = topZ - sampleTerrain(ground, east, north, sideM);
+        return rise >= MASSING_GROUND_OBSTACLE_M ? rise : 0;
+      }, building.holes);
+    } else {
+      rasterRing(building.ring, grid, Math.max(3, building.height), heights);
+    }
+  }
   const canopy = new Float32Array(cols * rows);
   for (const tree of model.trees) {
     rasterDisc(tree.at[0], tree.at[1], tree.crown_diameter_m / 2, grid, Math.max(2, tree.height_m), canopy);

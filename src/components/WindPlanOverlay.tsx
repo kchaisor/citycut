@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { CityModel, Pt } from "../types";
 import { colourRgb, getColour } from "../lib/colours";
 import { useColourRevision } from "../lib/useColourRevision";
-import { withoutGroundLayers } from "../lib/massingContext";
+import { standsAboveGround, windWalls } from "../lib/massingContext";
 import {
   bilinearSample,
   rampRgb,
@@ -307,9 +307,9 @@ export function WindPlanOverlay({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const colourRevision = useColourRevision();
-  const buildings = useMemo(() => buildingPath(withoutGroundLayers(model).buildings), [model]);
+  const buildings = useMemo(() => buildingPath(windWalls(model).buildings.filter(standsAboveGround)), [model]);
   const groundLayers = useMemo(() => {
-    const kept = new Set(withoutGroundLayers(model).buildings);
+    const kept = new Set(windWalls(model).buildings);
     const ground = model.buildings.filter((building) => !kept.has(building) && !building.importedMassingShadowCaster);
     return ground.length > 0 ? buildingPath(ground) : null;
   }, [model]);

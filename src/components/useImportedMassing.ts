@@ -305,6 +305,19 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     }
   }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
 
+  const analysisGround = useMemo(() => {
+    if (!rt || !contextOnly || visible.length === 0) return null;
+    try {
+      const sideM = rt.massingAnalysisSide(imported, model.center, zone, model.sideM);
+      if (sideM <= model.sideM) return null;
+      const field = rt.massingGroundField(imported, model.center, zone, sideM);
+      return field ? { sideM, field } : null;
+    } catch (err) {
+      console.warn("[CityCut] imported massing analysis ground failed", err);
+      return null;
+    }
+  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
+
   const drawingGroundAt = useMemo(() => {
     if (contextOnly) {
       return contextGround ? (east: number, north: number) => sampleTerrain(contextGround, east, north, model.sideM) : undefined;
@@ -341,6 +354,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     imported,
     contextOnly,
     contextGround,
+    analysisGround,
     contextRequested,
     setUseAsContext,
     forExport,
