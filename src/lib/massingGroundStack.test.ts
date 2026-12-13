@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { projectLocal } from "./crs";
 import { rasterGroundWindObstacles, groundWindCellIndex } from "./groundWindField";
 import { wholeFileBuildings } from "./massingBuildings";
-import { standsAboveGround, windWalls, withAnalysisExtent } from "./massingContext";
+import { onModelSite, standsAboveGround, windWalls, withAnalysisExtent } from "./massingContext";
 import { massingAnalysisSide, massingGroundField } from "./massingGround";
 import type { ImportedMassing } from "./massingImport";
 import { sampleTerrain } from "./terrain";
@@ -47,6 +47,12 @@ function ground(objects: Box[]): TerrainField {
 }
 
 describe("ground from stacked and solid model parts", () => {
+  it("counts a gap enclosed by the model as part of the site", () => {
+    const field = ground([[-40, -40, 40, -20, 0, 0], [-40, 20, 40, 40, 0, 0], [-40, -20, -20, 20, 0, 0], [20, -20, 40, 20, 0, 0]]);
+    expect(onModelSite(field, 0, 0, sideM)).toBe(true);
+    expect(onModelSite(field, 70, 70, sideM)).toBe(false);
+  });
+
   it("reads a stack of floor plates as a building, not as raised ground", () => {
     const floors: Box[] = Array.from({ length: 10 }, (_, k) => [10, -5, 20, 5, 5 + 3 * k, 5 + 3 * k + 0.3]);
     const field = ground([[-40, -40, 40, 40, 5, 5], ...floors]);

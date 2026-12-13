@@ -102,6 +102,32 @@ function fillFromNearest(heights: Float32Array, known: Uint8Array, cols: number)
   }
 }
 
+function fillEnclosedGaps(site: Uint8Array, cols: number): void {
+  const outside = new Uint8Array(site.length);
+  const queue = new Int32Array(site.length);
+  let tail = 0;
+  const visit = (node: number) => {
+    if (site[node] || outside[node]) return;
+    outside[node] = 1;
+    queue[tail++] = node;
+  };
+  for (let k = 0; k < cols; k++) {
+    visit(k);
+    visit((cols - 1) * cols + k);
+    visit(k * cols);
+    visit(k * cols + cols - 1);
+  }
+  for (let head = 0; head < tail; head++) {
+    const node = queue[head]!;
+    const col = node % cols;
+    if (col > 0) visit(node - 1);
+    if (col < cols - 1) visit(node + 1);
+    if (node >= cols) visit(node - cols);
+    if (node + cols < site.length) visit(node + cols);
+  }
+  for (let i = 0; i < site.length; i++) if (!outside[i]) site[i] = 1;
+}
+
 function median(values: number[]): number {
   values.sort((a, b) => a - b);
   return values[values.length >> 1]!;
@@ -223,6 +249,7 @@ export function massingGroundField(
   }
   if (!anyKnown) return null;
   fillFromNearest(heights, known, cols);
+  fillEnclosedGaps(site, cols);
   let min = Infinity;
   let max = -Infinity;
   for (let i = 0; i < count; i++) {
