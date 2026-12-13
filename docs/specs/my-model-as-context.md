@@ -35,6 +35,12 @@ Kelvin confirmed these on 8 Dec 2026:
 3. **Bigger files.** The file limit goes from 50 MB to 200 MB, then to 500 MB (Kelvin, 10 Dec 2026).
 4. **Nothing from the map at all.** After trying the first build, Kelvin asked for the switch to also hide the map terrain, ground, roads and other layers, with nothing drawn under his model: "my model will come in the right AHD and MGA location". This replaces "Ground, roads, water and terrain stay from the map".
 
+5. **Wind follows my model, not the A3 cut (13 Dec 2026).** Kelvin asked for the wind to stop getting stuck on his contour model and to cover his whole model instead of the A3 cut:
+   - **Ground:** a layer whose surfaces stack storey by storey (2.5 m or more apart) is a building, not raised ground. White-card contour sheets count as ground at the top sheet. A deep solid slab counts as ground where its top meets the surfaces beside it.
+   - **Walls:** a part of the model blocks wind only where it stands 3 m or more above the ground beneath it. Holes in a sheet stay open.
+   - **Area:** wind covers a square big enough for the whole model, up to 3 km a side. Parts placed more than 1.5 km away are ignored.
+   - **Edges:** wind is trimmed to where the model has surfaces, plus any gap the model encloses, such as a site with no ground modelled.
+
 ### Size and speed
 
 New limits:
@@ -70,6 +76,7 @@ Tick these on the real desktop view, with a test `.3dm` of a few context buildin
 - [ ] With the switch on, Direct Sun Hours and the Solar Study shadows come only from imported buildings. A spot shaded only by a map building or tree is now in sun.
 - [ ] With the switch on, wind streaks and plan wind flow through where map buildings were and around imported buildings only. The wind card says "Wind uses your model only".
 - [ ] Hiding an imported building with its eye still removes it from view, sun and wind.
+- [ ] With a contour model as context, wind runs over the land and stops only at buildings, across the whole model past the cut, and over a site enclosed by the model.
 - [ ] The 3D and site plan exports match what is shown.
 - [ ] The switch is remembered after reloading the cut.
 - [ ] The switch can't be turned on with no imported files.
