@@ -1,4 +1,7 @@
+import type { Aabb } from "./isoCamera";
 import type { BuildingFeat, CityModel, TerrainField } from "../types";
+
+export type MassingExtent = { halfE: number; halfN: number; minZ: number; maxZ: number };
 
 export const MASSING_GROUND_OBSTACLE_M = 3;
 
@@ -92,4 +95,12 @@ export function standsAboveGround(building: BuildingFeat): boolean {
 export function withAnalysisExtent(model: CityModel, extent: { sideM: number; field: TerrainField } | null): CityModel {
   if (!model.groundless || !extent) return model;
   return { ...model, sideM: extent.sideM, widthM: extent.sideM, heightM: extent.sideM, terrain: extent.field };
+}
+
+export function massingSceneBounds(extent: MassingExtent | null | undefined): Aabb | null {
+  if (!extent) return null;
+  return {
+    min: [-extent.halfE, extent.minZ, -extent.halfN],
+    max: [extent.halfE, extent.maxZ, extent.halfN],
+  };
 }

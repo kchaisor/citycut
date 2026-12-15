@@ -1080,8 +1080,12 @@ export function useModelPage({
     };
   }, [displayModel, massing.drawingBuildings, massing.drawingUpperLevels, view3dDisplay]);
   const sunHoursAssessModel = useMemo(
-    () => withoutGroundLayers(sunHoursModel(tab === "drawing", displayModel, drawingModel, massing.drawingBuildings)),
-    [tab, displayModel, drawingModel, massing.drawingBuildings],
+    () =>
+      withAnalysisExtent(
+        withoutGroundLayers(sunHoursModel(tab === "drawing", displayModel, drawingModel, massing.drawingBuildings)),
+        tab === "drawing" ? null : massing.analysisGround,
+      ),
+    [tab, displayModel, drawingModel, massing.drawingBuildings, massing.analysisGround],
   );
   const sunHoursGround = useSunHoursGround(
     sunHoursAssessModel,
@@ -1395,6 +1399,10 @@ export function useModelPage({
   const consoleWindStats = useMemo(
     () => (siteWind ? analyzeSiteWind(siteWind, windSettings.period, windSettings.daypart) : null),
     [siteWind, windSettings.period, windSettings.daypart],
+  );
+  const analysisModel = useMemo(
+    () => withAnalysisExtent(displayModel, massing.analysisGround),
+    [displayModel, massing.analysisGround],
   );
   const windModel = useMemo(
     () => windWalls(windObstacleModel(withAnalysisExtent(displayModel, massing.analysisGround), massing.drawingBuildings)),
@@ -2511,6 +2519,7 @@ export function useModelPage({
     defaultExplodedAxoGapM,
     defaultExplodedAxoSettings,
     displayModel,
+    analysisModel,
     windModel,
     windPlanOutlineModel,
     dragReorderAxoLayer,

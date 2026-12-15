@@ -22,6 +22,8 @@ Screens this touches:
 
 The switch is saved with the cut, like the imported files.
 
+**Whole model, not just the cut (10 Dec 2026).** With the switch on, sun hours, sun shadows and the Plan fit cover the same whole-model area as wind (up to 3 km a side). With the switch on or off, the 3D view never slices off part of an imported model.
+
 Sketch or screenshot:
 
 <!-- drop a sketch or screenshot here -->

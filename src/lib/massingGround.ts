@@ -1,6 +1,6 @@
 import { placedLocal, type ImportedMassing } from "./massingImport";
 import { visibleMassingBuildings } from "./massingBuildings";
-import { MASSING_GROUND_OBSTACLE_M } from "./massingContext";
+import { MASSING_GROUND_OBSTACLE_M, type MassingExtent } from "./massingContext";
 import type { LonLat, TerrainField } from "../types";
 
 export const MASSING_GROUND_SOURCE = "Your model";
@@ -283,4 +283,26 @@ export function massingAnalysisSide(imported: ImportedMassing[], origin: LonLat,
     }
   }
   return Math.max(cutSideM, Math.ceil(reach * 2));
+}
+
+export function massingExtent(imported: ImportedMassing[], origin: LonLat, zone: number): MassingExtent | null {
+  const limit = MASSING_ANALYSIS_MAX_M / 2;
+  let halfE = 0;
+  let halfN = 0;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const { massing, building } of visibleMassingBuildings(imported)) {
+    const local = placedLocal(massing, massing.placement, origin, zone);
+    for (let v = building.vertexStart; v < building.vertexEnd; v++) {
+      const east = Math.abs(local[v * 3]!);
+      const north = Math.abs(local[v * 3 + 1]!);
+      if (east > limit || north > limit) continue;
+      const z = local[v * 3 + 2]!;
+      halfE = Math.max(halfE, east);
+      halfN = Math.max(halfN, north);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+  }
+  return Number.isFinite(minZ) ? { halfE, halfN, minZ, maxZ } : null;
 }

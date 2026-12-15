@@ -305,6 +305,16 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     }
   }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
 
+  const extent = useMemo(() => {
+    if (!rt || visible.length === 0) return null;
+    try {
+      return rt.massingExtent(imported, model.center, zone);
+    } catch (err) {
+      console.warn("[CityCut] imported massing extent failed", err);
+      return null;
+    }
+  }, [rt, visible, imported, model.center, zone]);
+
   const analysisGround = useMemo(() => {
     if (!rt || !contextOnly || visible.length === 0) return null;
     try {
@@ -355,6 +365,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     contextOnly,
     contextGround,
     analysisGround,
+    extent,
     contextRequested,
     setUseAsContext,
     forExport,
