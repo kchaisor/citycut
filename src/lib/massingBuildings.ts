@@ -101,9 +101,9 @@ export function visibleBuildings(buildings: ParsedMassingBuilding[]): ImportedMa
 
 export function massingBuildingColour(
   massing: Pick<ImportedMassing, "colour">,
-  building: Pick<ImportedMassingBuilding, "colour">,
+  building: Pick<ImportedMassingBuilding, "colour" | "fileColour">,
 ): string {
-  return building.colour ?? massing.colour ?? getColour("--imported-massing");
+  return building.colour ?? massing.colour ?? building.fileColour ?? getColour("--imported-massing");
 }
 
 export function formatMassingHeight(height: number): string {
