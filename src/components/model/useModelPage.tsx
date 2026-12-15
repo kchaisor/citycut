@@ -136,7 +136,7 @@ import {
   type HiddenBuildingStore,
 } from "../../lib/hiddenBuildings";
 import { nextHideSelection } from "../../lib/hideSelection";
-import { withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
+import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
@@ -1039,9 +1039,8 @@ export function useModelPage({
         },
         massing.contextOnly,
         massing.contextGround,
-        massing.extent,
       ),
-    [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround, massing.extent],
+    [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround],
   );
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);
@@ -1084,8 +1083,9 @@ export function useModelPage({
     () =>
       withAnalysisExtent(
         withoutGroundLayers(sunHoursModel(tab === "drawing", displayModel, drawingModel, massing.drawingBuildings)),
+        tab === "drawing" ? null : massing.analysisGround,
       ),
-    [tab, displayModel, drawingModel, massing.drawingBuildings],
+    [tab, displayModel, drawingModel, massing.drawingBuildings, massing.analysisGround],
   );
   const sunHoursGround = useSunHoursGround(
     sunHoursAssessModel,
@@ -1400,13 +1400,17 @@ export function useModelPage({
     () => (siteWind ? analyzeSiteWind(siteWind, windSettings.period, windSettings.daypart) : null),
     [siteWind, windSettings.period, windSettings.daypart],
   );
+  const analysisModel = useMemo(
+    () => withAnalysisExtent(displayModel, massing.analysisGround),
+    [displayModel, massing.analysisGround],
+  );
   const windModel = useMemo(
-    () => withAnalysisExtent(withoutGroundLayers(windObstacleModel(displayModel, massing.drawingBuildings))),
-    [displayModel, massing.drawingBuildings],
+    () => windWalls(windObstacleModel(withAnalysisExtent(displayModel, massing.analysisGround), massing.drawingBuildings)),
+    [displayModel, massing.analysisGround, massing.drawingBuildings],
   );
   const windPlanOutlineModel = useMemo(
-    () => withAnalysisExtent(withImportedOutlines(displayModel, massing.drawingBuildings)),
-    [displayModel, massing.drawingBuildings],
+    () => withImportedOutlines(withAnalysisExtent(displayModel, massing.analysisGround), massing.drawingBuildings),
+    [displayModel, massing.analysisGround, massing.drawingBuildings],
   );
   const designWinds = useMemo(() => (siteWind ? designWindsFor(siteWind) : []), [siteWind]);
   const designWind = findDesignWind(designWinds, windSettings.designWind);
@@ -2515,6 +2519,7 @@ export function useModelPage({
     defaultExplodedAxoGapM,
     defaultExplodedAxoSettings,
     displayModel,
+    analysisModel,
     windModel,
     windPlanOutlineModel,
     dragReorderAxoLayer,

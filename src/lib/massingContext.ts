@@ -30,20 +30,10 @@ export function massingContextActive(requested: boolean, importedCount: number):
   return requested && importedCount > 0;
 }
 
-export function withoutMapContext(
-  model: CityModel,
-  contextOnly: boolean,
-  ground: TerrainField | null = null,
-  extent: MassingExtent | null = null,
-): CityModel {
+export function withoutMapContext(model: CityModel, contextOnly: boolean, ground: TerrainField | null = null): CityModel {
   if (!contextOnly) return model;
-  const widthM = model.widthM ?? model.sideM;
-  const heightM = model.heightM ?? model.sideM;
   return {
     ...model,
-    analysisSize: extent
-      ? { widthM: Math.max(widthM, 2 * extent.halfE), heightM: Math.max(heightM, 2 * extent.halfN) }
-      : undefined,
     terrain: ground,
     buildings: [],
     trees: [],
@@ -64,7 +54,7 @@ export function withoutMapContext(
 export function onModelSite(field: TerrainField | null | undefined, east: number, north: number, sideM: number): boolean {
   const mask = field?.siteMask;
   if (!field || !mask) return true;
-  const half = (field.extentM ?? sideM) / 2;
+  const half = sideM / 2;
   const col = Math.round((east + half) / field.spacingM);
   const row = Math.round((north + half) / field.spacingM);
   if (col < 0 || row < 0 || col >= field.cols || row >= field.rows) return false;
@@ -81,20 +71,33 @@ export function withoutGroundLayers(model: CityModel): CityModel {
   };
 }
 
-export function withAnalysisExtent<T extends Pick<CityModel, "sideM" | "widthM" | "heightM" | "frameShape" | "analysisSize">>(
-  model: T,
-): T {
-  const size = model.analysisSize;
-  if (!size) return model;
-  const widthM = Math.max(model.widthM ?? model.sideM, size.widthM);
-  const heightM = Math.max(model.heightM ?? model.sideM, size.heightM);
-  const frameShape = model.frameShape === "circle" ? "square" : model.frameShape;
-  return { ...model, widthM, heightM, sideM: Math.max(model.sideM, widthM, heightM), frameShape };
+export function modelSiteTest(model: CityModel): ((east: number, north: number) => boolean) | null {
+  const field = model.groundless ? model.terrain : null;
+  if (!field?.siteMask) return null;
+  return (east, north) => onModelSite(field, east, north, model.sideM);
 }
 
-export function massingSceneBounds(
-  extent: MassingExtent | null | undefined,
-): Aabb | null {
+export function windWalls(model: CityModel): CityModel {
+  if (!model.groundless) return withoutGroundLayers(model);
+  return {
+    ...model,
+    buildings: model.buildings.filter(
+      (building) =>
+        !building.importedMassing || building.importedMassingShadowCaster,
+    ),
+  };
+}
+
+export function standsAboveGround(building: BuildingFeat): boolean {
+  return (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M;
+}
+
+export function withAnalysisExtent(model: CityModel, extent: { sideM: number; field: TerrainField } | null): CityModel {
+  if (!model.groundless || !extent) return model;
+  return { ...model, sideM: extent.sideM, widthM: extent.sideM, heightM: extent.sideM, terrain: extent.field };
+}
+
+export function massingSceneBounds(extent: MassingExtent | null | undefined): Aabb | null {
   if (!extent) return null;
   return {
     min: [-extent.halfE, extent.minZ, -extent.halfN],

@@ -295,25 +295,38 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
 
   const visible = useMemo(() => visibleMassingBuildings(imported), [imported]);
 
-  const extent = useMemo(() => {
-    if (!rt || visible.length === 0) return null;
-    try {
-      return rt.massingExtent(imported, model.center, zone, model.sideM);
-    } catch (err) {
-      console.warn("[CityCut] imported massing extent failed", err);
-      return null;
-    }
-  }, [rt, visible, imported, model.center, zone, model.sideM]);
-
   const contextGround = useMemo(() => {
     if (!rt || !contextOnly || visible.length === 0) return null;
     try {
-      return rt.massingGroundField(imported, model.center, zone, model.sideM, extent);
+      return rt.massingGroundField(imported, model.center, zone, model.sideM);
     } catch (err) {
       console.warn("[CityCut] imported massing ground failed", err);
       return null;
     }
-  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM, extent]);
+  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
+
+  const extent = useMemo(() => {
+    if (!rt || visible.length === 0) return null;
+    try {
+      return rt.massingExtent(imported, model.center, zone);
+    } catch (err) {
+      console.warn("[CityCut] imported massing extent failed", err);
+      return null;
+    }
+  }, [rt, visible, imported, model.center, zone]);
+
+  const analysisGround = useMemo(() => {
+    if (!rt || !contextOnly || visible.length === 0) return null;
+    try {
+      const sideM = rt.massingAnalysisSide(imported, model.center, zone, model.sideM);
+      if (sideM <= model.sideM) return null;
+      const field = rt.massingGroundField(imported, model.center, zone, sideM);
+      return field ? { sideM, field } : null;
+    } catch (err) {
+      console.warn("[CityCut] imported massing analysis ground failed", err);
+      return null;
+    }
+  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
 
   const drawingGroundAt = useMemo(() => {
     if (contextOnly) {
@@ -351,6 +364,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     imported,
     contextOnly,
     contextGround,
+    analysisGround,
     extent,
     contextRequested,
     setUseAsContext,

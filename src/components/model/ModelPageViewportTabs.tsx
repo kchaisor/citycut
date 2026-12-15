@@ -32,6 +32,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     colourByUse,
     displayModel,
     windModel,
+    analysisModel,
     windPlanOutlineModel,
     drawing,
     drawingLandmarkSources,
@@ -150,6 +151,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
               <Scene3D
                 model={displayModel}
                 windModel={windModel}
+                analysisModel={analysisModel}
                 windPlanOutlineModel={windPlanOutlineModel}
                 uniformBuildings={!colourByUse && !showSource}
                 colourBySource={showSource}

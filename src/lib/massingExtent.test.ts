@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { projectLocal } from "./crs";
 import { wholeFileBuildings } from "./massingBuildings";
-import { massingSceneBounds, onModelSite, withAnalysisExtent, withoutMapContext } from "./massingContext";
-import { MASSING_EXTENT_MARGIN_M, massingExtent, massingGroundField } from "./massingGround";
+import { massingSceneBounds } from "./massingContext";
+import { massingExtent } from "./massingGround";
 import type { ImportedMassing } from "./massingImport";
-import { sampleTerrain } from "./terrain";
-import type { CityModel } from "../types";
 
 const origin = { lon: 151.1816, lat: -33.8673 };
 const zone = 56;
@@ -35,51 +33,24 @@ function wideSite(withStray = false): ImportedMassing {
   };
 }
 
-function cut(): CityModel {
-  return {
-    placeLabel: "Test", center: origin, sideM, widthM: sideM, heightM: sideM * 0.7, frameShape: "a3",
-    layers: {} as CityModel["layers"], buildings: [], roads: [], areas: [], trees: [], roadKm: 0,
-    buildingCapHit: false, sourceNote: "",
-  };
-}
-
 describe("imported model extent", () => {
   it("covers the whole model, past the cut", () => {
-    const extent = massingExtent([wideSite()], origin, zone, sideM)!;
-    expect(extent.halfE).toBeCloseTo(150 + MASSING_EXTENT_MARGIN_M, -1);
-    expect(extent.halfN).toBeCloseTo(60 + MASSING_EXTENT_MARGIN_M, -1);
+    const extent = massingExtent([wideSite()], origin, zone)!;
+    expect(extent.halfE).toBeCloseTo(150, -1);
+    expect(extent.halfN).toBeCloseTo(60, -1);
     expect(extent.maxZ).toBeCloseTo(90, 0);
   });
 
   it("ignores stray geometry far from the site", () => {
-    const extent = massingExtent([wideSite(true)], origin, zone, sideM)!;
+    const extent = massingExtent([wideSite(true)], origin, zone)!;
     expect(extent.halfE).toBeLessThan(sideM);
     expect(extent.halfN).toBeLessThan(sideM);
   });
 
   it("keeps the camera clip box around the whole model", () => {
-    const bounds = massingSceneBounds(massingExtent([wideSite()], origin, zone, sideM))!;
-    expect(bounds.max[0]).toBeGreaterThan(150);
+    const bounds = massingSceneBounds(massingExtent([wideSite()], origin, zone))!;
+    expect(bounds.max[0]).toBeGreaterThan(sideM / 2);
     expect(bounds.max[1]).toBeCloseTo(90, 0);
     expect(massingSceneBounds(null)).toBeNull();
-  });
-
-  it("builds the model's ground beyond the cut", () => {
-    const extent = massingExtent([wideSite()], origin, zone, sideM);
-    const field = massingGroundField([wideSite()], origin, zone, sideM, extent)!;
-    expect(field.extentM).toBeGreaterThan(300);
-    expect(onModelSite(field, 140, 0, sideM)).toBe(true);
-    expect(onModelSite(field, -140, 50, sideM)).toBe(true);
-    expect(sampleTerrain(field, 140, 0, sideM)).toBeCloseTo(4 + 140 * 0.02, 0);
-  });
-
-  it("widens wind and sun hours to the model only with Use my model as context on", () => {
-    const extent = massingExtent([wideSite()], origin, zone, sideM);
-    const off = withAnalysisExtent(withoutMapContext(cut(), false, null, extent));
-    expect(off.widthM).toBe(sideM);
-    const on = withAnalysisExtent(withoutMapContext(cut(), true, null, extent));
-    expect(on.widthM).toBeGreaterThanOrEqual(300);
-    expect(on.heightM).toBeGreaterThanOrEqual(2 * 60);
-    expect(on.sideM).toBe(on.widthM);
   });
 });

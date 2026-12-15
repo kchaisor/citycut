@@ -21,7 +21,7 @@ import { basePlinthBottomY, terrainTint } from "../lib/terrain";
 import { GROUND_ROADS_LAYER } from "../lib/groundRoads";
 import { hudSafeArea, type ScreenRect } from "../lib/heliodonSunDome";
 import { siteFrameFromModel } from "../lib/modelFrame";
-import { massingSceneBounds, withAnalysisExtent, type MassingExtent } from "../lib/massingContext";
+import { massingSceneBounds, type MassingExtent } from "../lib/massingContext";
 import { outline, type SiteFrame } from "../lib/siteFrame";
 import { auditBuildingSelection, mountSelectedBuildingsVisual } from "../lib/buildingSelectionVisual";
 import { CAMERA_FIT_INCLUDES_HELIODON } from "../lib/sceneCameraFit";
@@ -3108,6 +3108,7 @@ function WindLayer({
 export function Scene3D({
   model,
   windModel,
+  analysisModel: analysisModelProp,
   windPlanOutlineModel,
   uniformBuildings,
   colourBySource,
@@ -3166,6 +3167,7 @@ export function Scene3D({
 }: {
   model: CityModel;
   windModel?: CityModel;
+  analysisModel?: CityModel;
   windPlanOutlineModel?: CityModel;
   uniformBuildings: boolean;
   colourBySource: boolean;
@@ -3252,7 +3254,7 @@ export function Scene3D({
   );
   const boundsRef = useRef<Aabb | null>(null);
   const cityBoundsRaw = useRef<Aabb | null>(null);
-  const analysisModel = useMemo(() => withAnalysisExtent(model), [model]);
+  const analysisModel = analysisModelProp ?? model;
   const importedBounds = useMemo(() => massingSceneBounds(importedExtent), [importedExtent]);
   const importedBoundsRef = useRef(importedBounds);
   importedBoundsRef.current = importedBounds;
