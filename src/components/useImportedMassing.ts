@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { track } from "../lib/analytics";
 import { mgaCrs } from "../lib/crsZone";
 import { disposeObject } from "../lib/buildCity";
 import {
@@ -165,6 +166,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
           addedAt: new Date().toISOString(),
         });
         if (!saved) setError(MASSING_NOT_SAVED);
+        track("import", { format: "3dm" });
       } catch (err) {
         const runtime = runtimePromise ? await runtimePromise : null;
         const known = (err instanceof MassingParseError && err.known) || (runtime && err instanceof runtime.MassingImportError);

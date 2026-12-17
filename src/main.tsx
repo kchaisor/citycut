@@ -14,13 +14,21 @@ import "./floating.css";
 import { hydrateStoredColours } from "./lib/colours";
 import { hydrateStoredLineStyles } from "./lib/drawingStyle";
 import { installPreloadErrorGuard } from "./lib/preloadErrorGuard";
+import { initAnalytics } from "./lib/analytics";
+import { pagesRedirectTarget } from "./lib/pagesRedirect";
 
-hydrateStoredLineStyles();
-hydrateStoredColours();
-installPreloadErrorGuard();
+const redirectTarget = pagesRedirectTarget(location, import.meta.env.VITE_PAGES_REDIRECT === "1");
+if (redirectTarget) {
+  location.replace(redirectTarget);
+} else {
+  initAnalytics();
+  hydrateStoredLineStyles();
+  hydrateStoredColours();
+  installPreloadErrorGuard();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <AppRoot />
-  </StrictMode>,
-);
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <AppRoot />
+    </StrictMode>,
+  );
+}
