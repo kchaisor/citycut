@@ -18,15 +18,17 @@ import { initAnalytics } from "./lib/analytics";
 import { pagesRedirectTarget } from "./lib/pagesRedirect";
 
 const redirectTarget = pagesRedirectTarget(location, import.meta.env.VITE_PAGES_REDIRECT === "1");
-if (redirectTarget) location.replace(redirectTarget);
+if (redirectTarget) {
+  location.replace(redirectTarget);
+} else {
+  initAnalytics();
+  hydrateStoredLineStyles();
+  hydrateStoredColours();
+  installPreloadErrorGuard();
 
-initAnalytics();
-hydrateStoredLineStyles();
-hydrateStoredColours();
-installPreloadErrorGuard();
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <AppRoot />
-  </StrictMode>,
-);
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <AppRoot />
+    </StrictMode>,
+  );
+}
