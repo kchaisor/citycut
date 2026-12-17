@@ -2,19 +2,23 @@ import * as THREE from "three";
 import { applyMatteFinish } from "./matteMaterial";
 import type { BuildingUse } from "../types";
 import { getColour } from "./colours";
+import { heightBandColour, heightBandFromLayerName } from "./buildingHeightBands";
 import { BUILDING_USE_META, SOURCE_META, buildingLayerName, uniformBuildingColor } from "./buildingUse";
 
 export type BuildingColourMode = {
   colourByUse: boolean;
   uniformBuildings: boolean;
   colourBySource: boolean;
+  colourByHeight?: boolean;
 };
 
 export function buildingViewportFill(
   mode: BuildingColourMode,
   use: BuildingUse | undefined,
   sourceKey: string | undefined,
+  heightBand?: number,
 ): string {
+  if (mode.colourByHeight && heightBand !== undefined) return heightBandColour(heightBand);
   if (mode.colourBySource && sourceKey) {
     const meta = SOURCE_META[sourceKey as keyof typeof SOURCE_META];
     if (meta) return meta.color;
@@ -23,8 +27,10 @@ export function buildingViewportFill(
   return BUILDING_USE_META[use].color;
 }
 
-export function parseBuildingBucketName(name: string): { use?: BuildingUse; sourceKey?: string } {
+export function parseBuildingBucketName(name: string): { use?: BuildingUse; sourceKey?: string; heightBand?: number } {
   if (name.startsWith("source:")) return { sourceKey: name.slice("source:".length) };
+  const heightBand = heightBandFromLayerName(name);
+  if (heightBand !== undefined) return { heightBand };
   const use = (Object.keys(BUILDING_USE_META) as BuildingUse[]).find((key) => buildingLayerName(key) === name);
   return use ? { use } : {};
 }
@@ -68,8 +74,8 @@ export function snapshotBuildingViewportColors(root: THREE.Object3D, mode: Build
       });
       continue;
     }
-    const { use, sourceKey } = parseBuildingBucketName(name);
-    const fill = buildingViewportFill(mode, use, sourceKey);
+    const { use, sourceKey, heightBand } = parseBuildingBucketName(name);
+    const fill = buildingViewportFill(mode, use, sourceKey, heightBand);
     forEachStandardMaterial(mesh, (material) => {
       material.userData.viewportFill = fill;
       material.color.setStyle(fill);

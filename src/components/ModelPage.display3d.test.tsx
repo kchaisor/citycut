@@ -594,14 +594,14 @@ describe("Display panel controls by view tab", () => {
     expect(floatingCss).toMatch(/\.select\.is-loading\s+\.omnibox-stack/);
   });
 
-  it("lays out view style control as one row of five segments that share the track", () => {
+  it("lays out view style control as one row of six segments that share the track", () => {
     const floatingCss = readFileSync(resolve(__dirname, "../floating.css"), "utf8");
     expect(floatingCss).toMatch(/\.model \.left-outliner \.style-seg[\s\S]*flex-wrap:\s*nowrap/);
     expect(floatingCss).toMatch(/\.model \.left-outliner \.style-seg[\s\S]*padding:\s*3px/);
     const btnRule = floatingCss.match(/\.model \.left-outliner \.style-seg \.style-btn \{[^}]*\}/)?.[0] ?? "";
     expect(btnRule).toMatch(/flex:\s*1 1 auto/);
     expect(btnRule).toMatch(/height:\s*32px/);
-    expect(btnRule).toMatch(/padding:\s*0 8px/);
+    expect(btnRule).toMatch(/padding:\s*0 5px/);
     expect(btnRule).toMatch(/font-family:\s*var\(--sans\)/);
     expect(btnRule).toMatch(/font-size:\s*11px/);
     expect(btnRule).toMatch(/font-weight:\s*500/);
@@ -708,7 +708,7 @@ describe("Display panel controls by view tab", () => {
     render(<ModelPage model={sampleModel({})} onHome={vi.fn()} onNewCut={vi.fn()} />);
     const group = screen.getByRole("group", { name: "Building style" });
     const buttons = within(group).getAllByRole("button");
-    expect(buttons.map((button) => button.textContent)).toEqual(["Primary", "Use", "Src", "Card", "B&W"]);
+    expect(buttons.map((button) => button.textContent)).toEqual(["Primary", "Use", "Src", "Card", "B&W", "Ht"]);
     expect(within(group).getByRole("button", { name: "Source" }).textContent).toBe("Src");
     expect(within(group).getByRole("button", { name: "Black and white" }).textContent).toBe("B&W");
     expect(buttons.filter((button) => button.getAttribute("aria-pressed") === "true").map((b) => b.textContent)).toEqual([

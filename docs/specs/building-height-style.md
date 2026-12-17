@@ -10,11 +10,12 @@ Screens this touches: the Display panel's View style row (a sixth option after B
 
 Sketch or screenshot: see the PR screenshot.
 
-1. **Option.** "Height" sits after B&W in the same segmented row. If six labels do not fit the panel width, the label is "Ht" and is read out as "Height".
+1. **Option.** "Ht" (read out as "Height") sits after B&W in the same segmented row. "Height" in full does not fit six to a row, so the label is short and the segment padding drops from 8 to 5 px each side.
 2. **Bands.** Six bands: under 10 m, 10–25 m, 25–50 m, 50–100 m, 100–200 m, over 200 m. Each band is one flat colour, light for low and dark for tall, from new theme tokens.
-3. **Key.** While Height is on, a one-line key of six swatches with their band labels shows under the row, where the "Colours off in B&W" caption sits today.
+3. **Key.** While Height is on, a key of six swatches with their band labels (metres) shows under the row, where the "Colours off in B&W" caption sits for B&W.
 4. **What keeps its own colour.** Site buildings stay yellow. Manual-height amber still wins when Manual edits is on. Trees, roads, ground and the other layers are unchanged. Imported models keep their Rhino layer colours.
-5. **Remembered** like the other styles: saved in named views and across reloads.
+5. **Remembered** like B&W: saved in named views. A new cut opens in Primary, as it does for every style today.
+6. **Selecting a building** keeps its height colour under the selection overlay (Kelvin, 17 Dec 2026: selecting should not change the view style).
 
 ## How we'll know it works
 

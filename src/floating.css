@@ -2794,6 +2794,35 @@ body,
   color: var(--ink-3);
 }
 
+.model .left-outliner .height-key {
+  display: flex;
+  gap: 2px;
+  margin: -6px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.model .left-outliner .height-key-band {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.model .left-outliner .height-key-swatch {
+  height: 6px;
+  border-radius: 2px;
+}
+
+.model .left-outliner .height-key-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
 .model .left-outliner .style-seg .style-btn {
   box-sizing: border-box !important;
   flex: 1 1 auto !important;
@@ -2802,7 +2831,7 @@ body,
   height: 32px !important;
   min-height: 32px !important;
   max-height: 32px !important;
-  padding: 0 8px !important;
+  padding: 0 5px !important;
   margin: 0 !important;
   border-radius: 5px !important;
   border: 0 !important;

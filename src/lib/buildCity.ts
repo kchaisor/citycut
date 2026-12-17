@@ -4,6 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { BUILDING_EDGE_COLOR, BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
 import { BUILDING_USE_META, SOURCE_META, buildingLayerName, uniformBuildingColor } from "./buildingUse";
 import { getColour } from "./colours";
+import { heightBandColour, heightBandFromLayerName, heightBandIndex, heightBandLayerName } from "./buildingHeightBands";
 import { containsPoint, DEFAULT_SITE_FRAME_SHAPE, SITE_FRAME_CIRCLE_SEGMENTS, type FrameGroundSize } from "./siteFrame";
 import { modelFrameSize, siteFrameFromModel } from "./modelFrame";
 import { buildTreeGroup } from "./treeMassing";
@@ -23,6 +24,7 @@ import type { AreaFeat, BuildingFeat, BuildingUse, CityModel, Pt, Ring, RoadGrad
 export type CityBuildOptions = {
   uniformBuildings?: boolean;
   colourBySource?: boolean;
+  colourByHeight?: boolean;
   splitBuildings?: boolean;
   highlightManual?: boolean;
   introStagger?: boolean;
@@ -615,7 +617,8 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
   const siteFill = getColour("--site-building");
   const siteLayerName = "Buildings::Site";
   const bySource = Boolean(options.colourBySource) && !options.splitBuildings;
-  const uniform = Boolean(options.uniformBuildings) && !bySource && !options.splitBuildings;
+  const byHeight = Boolean(options.colourByHeight) && !bySource && !options.splitBuildings;
+  const uniform = Boolean(options.uniformBuildings) && !bySource && !byHeight && !options.splitBuildings;
   if (options.splitBuildings) {
     for (const building of model.buildings) {
       const base = (model.terrain ? footprintBase(model.terrain, building.ring, model.sideM) : 0) + SURFACE.building.lift;
@@ -641,6 +644,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
     const bucketMinBaseY = new Map<string, number>();
     const bucketName = (building: BuildingFeat) => {
       if (bySource) return `source:${building.source}`;
+      if (byHeight) return heightBandLayerName(heightBandIndex(building.height));
       if (uniform) return "Buildings";
       return buildingLayerName(building.use);
     };
@@ -705,7 +709,14 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
       const use = (Object.keys(BUILDING_USE_META) as BuildingUse[]).find(
         (key) => buildingLayerName(key) === name,
       );
-      const color = sourceMeta?.color ?? (uniform || !use ? uniformBuildingColor() : BUILDING_USE_META[use].color);
+      const heightBand = byHeight ? heightBandFromLayerName(name) : undefined;
+      const color =
+        sourceMeta?.color ??
+        (heightBand !== undefined
+          ? heightBandColour(heightBand)
+          : uniform || !use
+            ? uniformBuildingColor()
+            : BUILDING_USE_META[use].color);
       const material = paint(matteStandardMaterial({ color }), SURFACE.building);
       if (sourceMeta?.inferred) {
         const map = inferredStripeMap();

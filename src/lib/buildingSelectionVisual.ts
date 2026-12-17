@@ -3,6 +3,7 @@ import type { CityModel } from "../types";
 import { SELECTED_BUILDING_FILL_OPACITY, buildHeightEditOverlay, disposeObject } from "./buildCity";
 import { hideBuildingsForHeightEdit } from "./buildingHeightEditVisibility";
 import { auditBuildingSelection, type BuildingSelectionAudit } from "./buildingSelectionAudit";
+import { heightBandIndex } from "./buildingHeightBands";
 import { buildingViewportFill, type BuildingColourMode } from "./buildingViewportColor";
 export { SELECTED_BUILDING_FILL_OPACITY };
 export type { BuildingSelectionAudit };
@@ -16,7 +17,7 @@ export type SelectedBuildingVisual = {
 };
 
 function fillForBuilding(colourMode: BuildingColourMode, building: CityModel["buildings"][number]): string {
-  return buildingViewportFill(colourMode, building.use, building.source);
+  return buildingViewportFill(colourMode, building.use, building.source, heightBandIndex(building.height));
 }
 
 export function mountSelectedBuildingsVisual(
