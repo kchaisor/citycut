@@ -174,3 +174,9 @@ CityCut is an original interface. Kelvin Chai, Melbourne.
 - `src/lib/aiView.ts` — 3D-view Illustrator `.ai`
 - `src/lib/aiDocument.ts` — layered PDF written out as `.ai`
 - `src/lib/capturePng.ts` — PNG of the 3D view
+
+## Privacy & analytics
+
+CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It is off unless `VITE_UMAMI_WEBSITE_ID` is set at build time.
+
+The old GitHub Pages address can forward to citycut.kchaisor.com. It is off by default; set the repo variable `CITYCUT_PAGES_REDIRECT=1` and re-run the Pages workflow to switch it on.
