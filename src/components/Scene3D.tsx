@@ -32,7 +32,7 @@ import { useColourRevision } from "../lib/useColourRevision";
 import { captureViewPng } from "../lib/capturePng";
 import { StudioSky, ViewInset, insetPointerEvents } from "./SceneBackdrop";
 import { INTRO_ACTIVE_KEY, StudioEffects, useCameraMoving } from "./StudioEffects";
-import type { RenderQuality } from "../lib/renderQuality";
+import { VIEWPORT_DPR_AT_REST, viewportDpr, type RenderQuality } from "../lib/renderQuality";
 import { markScreenOnly } from "../lib/screenOnly";
 import { cameraForExportFrame, exportFrameSize } from "../lib/exportFrame";
 import { flushControlInertia, holdControlPose, type HeldControl } from "../lib/controlInertia";
@@ -757,12 +757,12 @@ function AdaptiveViewportDpr() {
   const setDpr = useThree((state) => state.setDpr);
   const invalidate = useThree((state) => state.invalidate);
   const moving = useCameraMoving();
-  useFrame(() => {
+  useFrame((state) => {
     if (typeof window === "undefined") return;
-    const cap = Math.min(1.5, window.devicePixelRatio);
-    const drop =
-      typeof window !== "undefined" && window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
-    setDpr(drop && moving.current ? 1 : cap);
+    const drop = window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
+    const next = viewportDpr(window.devicePixelRatio, moving.current, drop);
+    if (state.viewport.dpr !== next) setDpr(next);
+    if (moving.current) invalidate();
   });
   useLayoutEffect(() => {
     invalidate();
@@ -3353,7 +3353,7 @@ export function Scene3D({
       <Canvas
         key={glEpoch}
         className="scene-canvas"
-        dpr={[1, 1.5]}
+        dpr={[1, VIEWPORT_DPR_AT_REST]}
         gl={{
           antialias: true,
           alpha: true,
