@@ -2,7 +2,7 @@
 
 ## What it does
 
-CityCut gets ready for a 7-day public demand test at citycut.kchaisor.com. Visitors see a small "Feedback · by kchaisor" line, page views and export/import counts are measured with cookie-free Umami (only on the live domains), shared links get a proper title and preview, and the old GitHub Pages address can forward to the new one (switched off by default).
+CityCut gets ready for a 7-day public demand test at citycut.kchaisor.com. Visitors see a small "Feedback · by kchaisor" line, page views and export/import counts are measured with cookie-free Umami (only on the live domains), shared links get a proper title and preview, and the old GitHub Pages address forwards to the new one (on by default; off-switch CITYCUT_PAGES_REDIRECT=0).
 
 ## What it looks like
 
@@ -24,7 +24,7 @@ Observable checks (tick these on the real desktop view, not implementation detai
 - [ ] The Export panel ends with the same line; Feedback opens an email to feedback@kchaisor.com, "by kchaisor" opens kchaisor.com in a new tab.
 - [ ] The analytics script loads once, only on citycut.kchaisor.com and citycut-kchai.vercel.app in a production build (never in tests, local dev or previews); each export/import is counted by format only.
 - [ ] Every download goes through one tracked function (a test fails if a new one bypasses it).
-- [ ] The Pages redirect does nothing unless the repo variable CITYCUT_PAGES_REDIRECT is 1.
+- [ ] The Pages redirect forwards kchaisor.github.io/citycut/ to citycut.kchaisor.com unless the repo variable CITYCUT_PAGES_REDIRECT is 0 (changed 17 Dec 2026: on by default).
 
 ## Out of scope
 
