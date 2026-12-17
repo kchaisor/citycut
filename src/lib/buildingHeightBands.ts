@@ -1,19 +1,42 @@
 import { getColour } from "./colours";
+import { effectiveBuildingHeightM, inferHeightTier, STOREY_HEIGHT_M } from "./buildingHeightResolve";
+import type { BuildingFeat } from "../types";
 
 export const HEIGHT_BANDS = [
-  { max: 10, label: "<10", keyLabel: "0 m", token: "--height-band-1" },
-  { max: 25, label: "10–25", keyLabel: "10", token: "--height-band-2" },
-  { max: 50, label: "25–50", keyLabel: "25", token: "--height-band-3" },
-  { max: 100, label: "50–100", keyLabel: "50", token: "--height-band-4" },
-  { max: 200, label: "100–200", keyLabel: "100", token: "--height-band-5" },
-  { max: Infinity, label: "200+", keyLabel: "200+", token: "--height-band-6" },
+  { maxStoreys: 2, label: "1–2", keyLabel: "1", token: "--height-band-1" },
+  { maxStoreys: 5, label: "3–5", keyLabel: "3", token: "--height-band-2" },
+  { maxStoreys: 10, label: "6–10", keyLabel: "6", token: "--height-band-3" },
+  { maxStoreys: 25, label: "11–25", keyLabel: "11", token: "--height-band-4" },
+  { maxStoreys: 50, label: "26–50", keyLabel: "26", token: "--height-band-5" },
+  { maxStoreys: Infinity, label: "51+", keyLabel: "51+", token: "--height-band-6" },
 ] as const;
 
-export const HEIGHT_BAND_LAYER_PREFIX = "Buildings::Height ";
+export const HEIGHT_BAND_LAYER_PREFIX = "Buildings::Storeys ";
 
-export function heightBandIndex(heightM: number): number {
-  const index = HEIGHT_BANDS.findIndex((band) => heightM < band.max);
+export const MAX_PLAUSIBLE_STOREY_M = 8;
+
+export function buildingStoreys(building: BuildingFeat): number {
+  const heightM = effectiveBuildingHeightM(building);
+  const recorded = building.developmentFloors ?? building.numFloors;
+  if (
+    recorded != null &&
+    recorded > 0 &&
+    !building.heightManual &&
+    inferHeightTier(building) !== "zone_default" &&
+    heightM / recorded <= MAX_PLAUSIBLE_STOREY_M
+  ) {
+    return recorded;
+  }
+  return Math.max(1, Math.round(heightM / STOREY_HEIGHT_M));
+}
+
+export function heightBandIndexForStoreys(storeys: number): number {
+  const index = HEIGHT_BANDS.findIndex((band) => storeys <= band.maxStoreys);
   return index < 0 ? HEIGHT_BANDS.length - 1 : index;
+}
+
+export function heightBandIndex(building: BuildingFeat): number {
+  return heightBandIndexForStoreys(buildingStoreys(building));
 }
 
 export function heightBandLayerName(index: number): string {

@@ -644,7 +644,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
     const bucketMinBaseY = new Map<string, number>();
     const bucketName = (building: BuildingFeat) => {
       if (bySource) return `source:${building.source}`;
-      if (byHeight) return heightBandLayerName(heightBandIndex(building.height));
+      if (byHeight) return heightBandLayerName(heightBandIndex(building));
       if (uniform) return "Buildings";
       return buildingLayerName(building.use);
     };

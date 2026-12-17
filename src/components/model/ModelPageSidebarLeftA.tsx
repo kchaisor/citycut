@@ -88,13 +88,14 @@ export function ModelPageSidebarLeftA({ vm }: { vm: import("./useModelPage").Mod
                     </div>
                     {monoOn && <p className="style-seg-caption">Colours off in B&amp;W</p>}
                     {viewStyle === "height" && (
-                      <ul className="height-key" aria-label="Building height key, metres">
+                      <ul className="height-key" aria-label="Building height key, storeys">
                         {HEIGHT_BANDS.map((band) => (
                           <li key={band.token} className="height-key-band">
                             <span className="height-key-swatch" style={{ background: `var(${band.token})` }} />
                             <span className="height-key-label">{band.keyLabel}</span>
                           </li>
                         ))}
+                        <li className="height-key-unit">Storeys (height ÷ 3 m if not recorded)</li>
                       </ul>
                     )}
                     <label className="check-field sr-only">

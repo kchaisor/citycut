@@ -17,7 +17,7 @@ export type SelectedBuildingVisual = {
 };
 
 function fillForBuilding(colourMode: BuildingColourMode, building: CityModel["buildings"][number]): string {
-  return buildingViewportFill(colourMode, building.use, building.source, heightBandIndex(building.height));
+  return buildingViewportFill(colourMode, building.use, building.source, heightBandIndex(building));
 }
 
 export function mountSelectedBuildingsVisual(

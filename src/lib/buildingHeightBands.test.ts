@@ -1,13 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { HEIGHT_BANDS, heightBandFromLayerName, heightBandIndex, heightBandLayerName } from "./buildingHeightBands";
+import { buildingStoreys, HEIGHT_BANDS, heightBandFromLayerName, heightBandIndexForStoreys, heightBandLayerName } from "./buildingHeightBands";
+import type { BuildingFeat } from "../types";
+
+function building(extra: Partial<BuildingFeat>): BuildingFeat {
+  return { id: 1, ring: [], holes: [], height: 12, use: "residential", source: "osm", heightTier: "com", ...extra } as BuildingFeat;
+}
 import { activeViewStyle, DEFAULT_VIEW3D_DISPLAY, heightViewActive, selectViewStyle3d } from "./view3dDisplay";
 
 describe("building height bands", () => {
-  it("puts heights into six bands: <10, 10–25, 25–50, 50–100, 100–200, 200+", () => {
-    expect(HEIGHT_BANDS.map((band) => band.label)).toEqual(["<10", "10–25", "25–50", "50–100", "100–200", "200+"]);
-    expect([0, 9.9, 10, 24.9, 25, 49, 50, 99, 100, 199, 200, 320].map(heightBandIndex)).toEqual([
+  it("puts storeys into six bands: 1–2, 3–5, 6–10, 11–25, 26–50, 51+", () => {
+    expect(HEIGHT_BANDS.map((band) => band.label)).toEqual(["1–2", "3–5", "6–10", "11–25", "26–50", "51+"]);
+    expect([1, 2, 3, 5, 6, 10, 11, 25, 26, 50, 51, 90].map(heightBandIndexForStoreys)).toEqual([
       0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
     ]);
+  });
+
+  it("uses recorded storeys, else height over 3 m", () => {
+    expect(buildingStoreys(building({ numFloors: 7, height: 44 }))).toBe(7);
+    expect(buildingStoreys(building({ developmentFloors: 9, numFloors: 7 }))).toBe(9);
+    expect(buildingStoreys(building({ height: 44 }))).toBe(15);
+    expect(buildingStoreys(building({ height: 1 }))).toBe(1);
+    expect(buildingStoreys(building({ numFloors: 7, height: 44, heightManual: true }))).toBe(15);
+    expect(buildingStoreys(building({ numFloors: 3, height: 150 }))).toBe(50);
   });
 
   it("round-trips a band through its layer name", () => {
