@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { exportKind, initAnalytics, track } from "./analytics";
+import { ANALYTICS_HOSTS, DEFAULT_UMAMI_WEBSITE_ID, exportKind, initAnalytics, track, umamiScriptConfig } from "./analytics";
 import { aiFilename, downloadBlob, fileStem, pngFilename, sitePlan3dmFilename, svgFilename } from "./download";
 import { sunStudySiteSlug, sunStudyZipName } from "./sunStudyExport";
 import { SUN_STUDY_DATES } from "./solar";
@@ -51,25 +51,38 @@ describe("exportKind", () => {
   });
 });
 
-describe("initAnalytics", () => {
-  it("adds no script when the id is unset", () => {
-    vi.stubEnv("VITE_UMAMI_WEBSITE_ID", "");
-    initAnalytics();
-    expect(document.querySelectorAll("script")).toHaveLength(0);
+describe("umamiScriptConfig", () => {
+  it("stays off outside production builds, so tests and the dev server never load it", () => {
+    expect(umamiScriptConfig({ prod: false, hostname: "citycut.kchaisor.com" })).toBeNull();
   });
 
-  it("adds exactly one script when the id is set, even if called twice", () => {
+  it("stays off on localhost, previews and GitHub Pages", () => {
+    for (const hostname of ["localhost", "citycut-git-feat-x-kchai.vercel.app", "citycut-app.vercel.app", "kchaisor.github.io"]) {
+      expect(umamiScriptConfig({ prod: true, hostname })).toBeNull();
+    }
+  });
+
+  it("uses the default site id on the real domains, restricted to them", () => {
+    for (const hostname of ANALYTICS_HOSTS) {
+      expect(umamiScriptConfig({ prod: true, hostname })).toEqual({
+        src: "https://cloud.umami.is/script.js",
+        websiteId: DEFAULT_UMAMI_WEBSITE_ID,
+        domains: "citycut.kchaisor.com,citycut-kchai.vercel.app",
+      });
+    }
+  });
+
+  it("lets VITE_UMAMI_WEBSITE_ID override the default", () => {
+    expect(umamiScriptConfig({ prod: true, hostname: "citycut.kchaisor.com", websiteId: "other-id" })?.websiteId).toBe("other-id");
+  });
+});
+
+describe("initAnalytics", () => {
+  it("adds no script in tests (not a production build, not a real host)", () => {
     vi.stubEnv("VITE_UMAMI_WEBSITE_ID", "site-id");
     initAnalytics();
     initAnalytics();
-    const scripts = document.querySelectorAll("script");
-    expect(scripts).toHaveLength(1);
-    const script = scripts[0]!;
-    expect(script.getAttribute("src")).toBe("https://cloud.umami.is/script.js");
-    expect(script.getAttribute("data-website-id")).toBe("site-id");
-    expect(script.getAttribute("data-domains")).toBe("citycut.kchaisor.com,citycut-kchai.vercel.app,kchaisor.github.io");
-    expect(script.getAttribute("data-do-not-track")).toBe("true");
-    expect(script.defer).toBe(true);
+    expect(document.querySelectorAll("script")).toHaveLength(0);
   });
 });
 

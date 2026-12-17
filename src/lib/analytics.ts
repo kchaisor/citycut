@@ -5,7 +5,15 @@ declare global {
 }
 
 const SCRIPT_SRC = "https://cloud.umami.is/script.js";
-const DOMAINS = "citycut.kchaisor.com,citycut-kchai.vercel.app,kchaisor.github.io";
+export const DEFAULT_UMAMI_WEBSITE_ID = "2537d60f-a8b8-498f-a471-666e8e71081e";
+export const ANALYTICS_HOSTS = ["citycut.kchaisor.com", "citycut-kchai.vercel.app"] as const;
+
+export type UmamiScriptConfig = { src: string; websiteId: string; domains: string };
+
+export function umamiScriptConfig(input: { prod: boolean; hostname: string; websiteId?: string }): UmamiScriptConfig | null {
+  if (!input.prod || !(ANALYTICS_HOSTS as readonly string[]).includes(input.hostname)) return null;
+  return { src: SCRIPT_SRC, websiteId: input.websiteId || DEFAULT_UMAMI_WEBSITE_ID, domains: ANALYTICS_HOSTS.join(",") };
+}
 
 export type ExportKind =
   | "3dm"
@@ -21,13 +29,17 @@ export type ExportKind =
   | "other";
 
 export function initAnalytics(): void {
-  const websiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
-  if (!websiteId || document.querySelector(`script[src="${SCRIPT_SRC}"]`)) return;
+  const config = umamiScriptConfig({
+    prod: import.meta.env.PROD,
+    hostname: location.hostname,
+    websiteId: import.meta.env.VITE_UMAMI_WEBSITE_ID,
+  });
+  if (!config || document.querySelector(`script[src="${config.src}"]`)) return;
   const script = document.createElement("script");
   script.defer = true;
-  script.src = SCRIPT_SRC;
-  script.dataset.websiteId = websiteId;
-  script.dataset.domains = DOMAINS;
+  script.src = config.src;
+  script.dataset.websiteId = config.websiteId;
+  script.dataset.domains = config.domains;
   script.dataset.doNotTrack = "true";
   document.head.appendChild(script);
 }
