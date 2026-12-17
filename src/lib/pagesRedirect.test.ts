@@ -4,7 +4,7 @@ import { pagesRedirectTarget } from "./pagesRedirect";
 const at = (hostname: string, pathname: string, search = "", hash = "") => ({ hostname, pathname, search, hash });
 
 describe("pagesRedirectTarget", () => {
-  it("is off by default", () => {
+  it("is off when disabled", () => {
     expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut/"), false)).toBeNull();
   });
   it("maps path, search and hash when on", () => {

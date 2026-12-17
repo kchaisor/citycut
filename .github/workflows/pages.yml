@@ -76,7 +76,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_PAGES_REDIRECT: ${{ vars.CITYCUT_PAGES_REDIRECT }}
+          VITE_PAGES_REDIRECT: ${{ vars.CITYCUT_PAGES_REDIRECT || '1' }}
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact

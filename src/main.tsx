@@ -17,7 +17,7 @@ import { installPreloadErrorGuard } from "./lib/preloadErrorGuard";
 import { initAnalytics } from "./lib/analytics";
 import { pagesRedirectTarget } from "./lib/pagesRedirect";
 
-const redirectTarget = pagesRedirectTarget(location, import.meta.env.VITE_PAGES_REDIRECT === "1");
+const redirectTarget = pagesRedirectTarget(location, import.meta.env.VITE_PAGES_REDIRECT !== "0");
 if (redirectTarget) {
   location.replace(redirectTarget);
 } else {
