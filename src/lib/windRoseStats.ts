@@ -11,10 +11,10 @@ import {
   type WindRoseDaypartRecord,
   type WindRoseSeasonId,
   type WindRoseSeasonRecord,
-  WIND_SPEED_BIN_EDGES_MS,
 } from "./windRoseData";
 import { speedBinMidMs } from "./windRoseEpw";
 import type { WindDaypartId } from "./windDayparts";
+import { WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 
 export function seasonDaypart(record: WindRoseSeasonRecord, daypart: WindDaypartId = "all"): WindRoseDaypartRecord | null {
   if (daypart === "all") {

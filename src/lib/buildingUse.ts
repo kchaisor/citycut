@@ -139,7 +139,6 @@ const TAG_PRIORITY: BuildingUse[] = [
   "outbuilding",
 ];
 
-export { ZONE_USE } from "./zoneUseTable";
 
 export const C1Z_RETAIL_BELOW_M = 15;
 

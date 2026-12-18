@@ -1,9 +1,7 @@
 import type { WindPeriodId } from "./windRose";
-import { CALM_SPEED_MS, WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 
 export const WIND_ROSE_ASSET_VERSION = 3;
 export const WIND_ROSE_SUPPORTED_ASSET_VERSIONS: readonly number[] = [1, 2, WIND_ROSE_ASSET_VERSION];
-export { CALM_SPEED_MS, WIND_SPEED_BIN_EDGES_MS };
 export const WIND_ROSE_SOURCE = "climate.onebuilding.org TMYx EPW";
 
 export type WindRoseSeasonId = Exclude<WindPeriodId, `month-${number}`>;

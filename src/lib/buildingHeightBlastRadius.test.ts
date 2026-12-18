@@ -9,10 +9,10 @@ import {
   upsertOverrideForBuilding,
   type HeightOverrideStore,
 } from "./heightOverrides";
-import { applyComBuildingHeights, attachFootprintBBox } from "./comBuildingHeights";
 import { applyDevelopmentFloorsToBuildings } from "./comDevelopmentFloors";
 import { inferHeightTier } from "./buildingHeightResolve";
 import type { BuildingFeat, CityModel, Ring } from "../types";
+import { applyComBuildingHeights, attachFootprintBBox } from "./comBuildingHeightsMatch";
 
 const origin = { lon: 144.98, lat: -37.812 };
 

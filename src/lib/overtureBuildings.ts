@@ -24,7 +24,6 @@ import { pointInPolygon } from "./useCascade";
 import type { BuildingFeat, LonLat, Pt, Ring } from "../types";
 import { throwIfAborted } from "./http";
 
-export { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
 
 export const OVERTURE_BUILDING_ZOOM = 14;
 const MIN_AREA = 4;
