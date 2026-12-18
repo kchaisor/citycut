@@ -21,6 +21,7 @@ import { overtureBuildingsUrl, resolveOvertureReleaseWithMeta } from "./overture
 import { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
 import { pointInPolygon } from "./useCascade";
 import type { BuildingFeat, LonLat, Pt, Ring } from "../types";
+import { throwIfAborted } from "./http";
 
 export { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
 
@@ -347,7 +348,7 @@ export async function fetchOvertureBuildingsForCut(
   const tiles = tileRange(bounds, OVERTURE_BUILDING_ZOOM);
   const tileResults = await Promise.all(
     tiles.map(async ({ z, x, y }) => {
-      if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+      throwIfAborted(signal);
       const tile = await pmtiles.getZxy(z, x, y, signal);
       if (!tile?.data) return [] as Fragment[];
       return fragmentsFromTile(tile.data, z, x, y, origin, sideM, frameShape, frameSize);

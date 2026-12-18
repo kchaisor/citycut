@@ -42,6 +42,7 @@ export {
   buildingHasComDerivedExtrusion,
   countBuildingsWithComDerivedExtrusion,
 } from "./comBuildingHeightsCount";
+import { throwIfAborted } from "./http";
 
 export const COM_BUILDING_HEIGHT_ATTRIBUTION =
   "2023 Building Footprints © City of Melbourne (CC BY 4.0).";
@@ -146,7 +147,7 @@ async function loadRecordsIntoCache(bounds: BBox, origin: LonLat, signal?: Abort
   let payloadBytes = 0;
 
   async function fetchPage(offset: number): Promise<{ total: number; rows: ApiRow[]; bytes: number }> {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     requestCount += 1;
     const response = await fetch(comRecordsQueryUrl(bounds, offset), {
       signal,
