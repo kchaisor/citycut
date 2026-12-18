@@ -40,7 +40,6 @@ const FONT_FAMILY_BASELINE: Record<string, number> = {
   "src/components/DrawingExplodedAxo.tsx": 4,
   "src/components/DrawingPlan.tsx": 3,
   "src/components/HeliodonPlanOverlay.tsx": 6,
-  "src/components/NswPlanLayers.tsx": 1,
   "src/index.css": 1,
   "src/lib/viewStyleSegLayout.ts": 1,
 };

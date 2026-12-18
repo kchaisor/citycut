@@ -61,12 +61,6 @@ export function roadGradeLayer(grade: RoadGrade | undefined): SurfaceLayer {
   return SURFACE.local;
 }
 
-export function roadStroke(grade: RoadGrade | undefined): string {
-  if (grade === "arterial") return ROAD_COLOR.arterial;
-  if (grade === "path") return ROAD_COLOR.path;
-  return ROAD_COLOR.local;
-}
-
 export function hexRgb(hex: string): { r: number; g: number; b: number } {
   const value = Number.parseInt(hex.slice(1), 16);
   return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };

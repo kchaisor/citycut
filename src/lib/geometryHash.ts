@@ -33,13 +33,6 @@ export function hashRoadFeatures(roads: RoadFeat[]): string {
   return h.toString(16);
 }
 
-export function hashStripLines(lines: Pt[][], widthM: number, filletM: number): string {
-  let h = mixGeometryHash(2166136261, Math.round(widthM * 100));
-  h = mixGeometryHash(h, Math.round(filletM * 100));
-  for (const line of lines) h = hashLineCoords(h, line);
-  return h.toString(16);
-}
-
 export function hashMultiPolygon(multi: MultiPolygon): string {
   let h = 2166136261;
   h = mixGeometryHash(h, multi.length);

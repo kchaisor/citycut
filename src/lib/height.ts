@@ -39,16 +39,6 @@ export function clampBuildingHeight(meters: number): number {
   return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, meters));
 }
 
-export function buildingHeightUsesFallback(tags: Record<string, string>): boolean {
-  const tagged =
-    parseMeters(tags.height) ??
-    parseMeters(tags["building:height"]) ??
-    parseMeters(tags.est_height);
-  if (tagged !== null && tagged > 0) return false;
-  const levels = parseLooseNumber(tags["building:levels"]);
-  return levels === null || levels <= 0;
-}
-
 export function buildingHeight(
   tags: Record<string, string>,
   options: BuildingHeightOptions = {},

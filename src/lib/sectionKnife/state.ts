@@ -34,11 +34,6 @@ export function createSectionKnifeEntry(sideM: number, label?: string): SectionK
   };
 }
 
-export function initialSectionKnifeToolState(sideM: number): SectionKnifeToolState {
-  const first = createSectionKnifeEntry(sideM, "Section Knife A");
-  return { active: false, selectedId: first.id, knives: [first], snap: true, snapCue: null };
-}
-
 export function selectedKnife(state: SectionKnifeToolState): SectionKnifeEntry {
   return state.knives.find((k) => k.id === state.selectedId) ?? state.knives[0];
 }

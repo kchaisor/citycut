@@ -23,8 +23,3 @@ export function landmarkFootprintDescriptor(
   }
   return parts.join(" · ");
 }
-
-export function footprintMatchesExpectations(descriptor: string, mustContain: string[]): boolean {
-  const hay = descriptor.toLowerCase();
-  return mustContain.every((needle) => hay.includes(needle.toLowerCase()));
-}

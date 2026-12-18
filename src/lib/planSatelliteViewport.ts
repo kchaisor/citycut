@@ -1,6 +1,6 @@
 import { fromLocal, toLocal } from "./geo";
 import type { LonLat } from "../types";
-import { planViewportEqual, type PlanViewport } from "./planViewport";
+import { type PlanViewport } from "./planViewport";
 
 export function planViewportLngLatBounds(
   view: PlanViewport,
@@ -22,8 +22,4 @@ export function planViewportFromLngLatBounds(
   const [west, south] = toLocal(sw[1], sw[0], center);
   const [east, north] = toLocal(ne[1], ne[0], center);
   return { x: west, y: -north, w: east - west, h: north - south };
-}
-
-export function planSatelliteViewportEqual(a: PlanViewport, b: PlanViewport): boolean {
-  return planViewportEqual(a, b);
 }
