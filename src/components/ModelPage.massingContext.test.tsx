@@ -66,10 +66,15 @@ describe("Use my model as context", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ total_count: 0, results: [] }), { status: 200 })),
+    );
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     window.history.replaceState(null, "", originalUrl);
   });
 

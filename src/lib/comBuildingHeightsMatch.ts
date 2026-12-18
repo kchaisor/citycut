@@ -138,7 +138,7 @@ function partsFromMultiPolygon(
   return parts;
 }
 
-function applyComScalarHeight(building: BuildingFeat, heightM: number): BuildingFeat {
+export function applyComScalarHeight(building: BuildingFeat, heightM: number): BuildingFeat {
   if (building.heightManual) return building;
   const height = clampBuildingHeight(heightM);
   return {

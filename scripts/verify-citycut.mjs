@@ -1152,7 +1152,7 @@ async function main() {
     // TYPOGRAPHY & CSS SURFACE INVARIANTS
     const uiInvariants = await page.evaluate(() => {
       const bodyFont = getComputedStyle(document.body).fontFamily;
-      const monoEl = document.querySelector(".mono, .coord-chip, .right-inspector");
+      const monoEl = document.querySelector(".mono, .right-inspector");
       const monoFont = monoEl ? getComputedStyle(monoEl).fontFamily : "";
       const geistLoaded = Array.from(document.fonts).some(
         (f) => f.family.includes("Geist") && f.status === "loaded",
@@ -1177,7 +1177,7 @@ async function main() {
       }
 
       const outlinerHeader = document.querySelector(
-        ".model .left-outliner .card-title, .model .left-outliner .outliner-section-title",
+        ".model .left-outliner .card-title",
       );
       const outlinerText = outlinerHeader ? outlinerHeader.innerText.trim() : "";
       const leftExportBtn = document.querySelector(".model .left-tool-rail button[data-section=\"exports\"]");
@@ -1614,7 +1614,7 @@ async function main() {
       const cy = svgRect.top + svgRect.height / 2;
       const candidates = [];
       for (const p of svg.querySelectorAll("path")) {
-        if (p.closest("[data-shadow-hour]") || p.closest(".heliodon-plan-overlay") || p.closest(".plan-north-arrow")) continue;
+        if (p.closest("[data-shadow-hour]") || p.closest(".heliodon-plan") || p.closest(".plan-north-arrow")) continue;
         const fill = p.getAttribute("fill") ?? "";
         if (!fill || fill === "none" || fill.includes("canvas")) continue;
         const r = p.getBoundingClientRect();

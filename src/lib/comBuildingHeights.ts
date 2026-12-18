@@ -10,6 +10,8 @@ import {
 import { attachFootprintBBox, intersectionAreaM2 } from "./comBuildingHeightsMatch";
 import type { BBox, ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
+import { throwIfAborted } from "./http";
+
 export { paddedComFetchBounds } from "./comBuildingHeightsApi";
 export type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
@@ -116,7 +118,7 @@ async function loadRecordsIntoCache(bounds: BBox, origin: LonLat, signal?: Abort
   let payloadBytes = 0;
 
   async function fetchPage(offset: number): Promise<{ total: number; rows: ApiRow[]; bytes: number }> {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     requestCount += 1;
     const response = await fetch(comRecordsQueryUrl(bounds, offset), {
       signal,

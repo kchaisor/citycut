@@ -4,6 +4,7 @@ import { intersectsComCity } from "./comBuildingHeights";
 import type { BBox } from "./comBuildingHeightsTypes";
 import type { BuildingFeat, LonLat } from "../types";
 import { applyDevelopmentFloorsHeight, buildingEligibleForDamFloors } from "./buildingHeightResolve";
+import { throwIfAborted } from "./http";
 
 const COM_EXPLORE = "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets";
 const DAM_SLUG = "development-activity-monitor";
@@ -67,7 +68,7 @@ export async function fetchDevelopmentFloorRecords(
   const out: DamFloorRecord[] = [];
 
   async function fetchPage(offset: number): Promise<{ total: number; rows: DamRow[] }> {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     const response = await fetch(damRecordsUrl(bounds, offset), {
       signal,
       headers: { Accept: "application/json" },
