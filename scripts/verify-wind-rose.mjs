@@ -63,13 +63,13 @@ async function assertRose(page) {
       station: root?.getAttribute("data-wind-station") ?? "",
       distanceKm: root?.getAttribute("data-wind-distance-km") ?? "",
       period: root?.getAttribute("data-wind-period") ?? "",
-      calmCaption: document.querySelector(".wind-rose-calm-caption")?.textContent ?? "",
+      calmCaption: document.querySelector(".wind-rose-chart .wind-rose-calm")?.textContent ?? "",
       caption: document.querySelector(".wind-rose-meta")?.textContent ?? "",
-      note: document.querySelector(".wind-rose-meta-note")?.textContent ?? "",
+      note: document.querySelector(".wind-rose-footnote")?.textContent ?? "",
     };
   });
   if (!meta.station || !meta.distanceKm || !meta.period) throw new Error(`missing station meta: ${JSON.stringify(meta)}`);
-  if (!meta.note.includes("Regional station wind")) throw new Error("missing regional note");
+  if (!meta.note.includes("Regional station, not site wind")) throw new Error("missing regional note");
   if (!/^Calm \d+\.\d%/.test(meta.calmCaption)) throw new Error(`missing calm caption: ${meta.calmCaption}`);
   if (meta.caption.includes("N,") || meta.caption.includes("NNE")) throw new Error("prevailing should not be in card caption");
   return meta;
@@ -82,7 +82,7 @@ async function assertRoseLayout(page, viewportWidth) {
     }
     const svg = document.querySelector(".wind-rose-panel-svg");
     const caption = document.querySelector(
-      ".wind-rose-analysis-card .wind-rose-meta:not(.wind-rose-meta-source):not(.wind-rose-meta-note)",
+      ".wind-rose-analysis-card .wind-rose-meta",
     );
     if (!svg || !caption) {
       return { ok: false, reason: "missing svg or caption line 1" };
@@ -157,10 +157,10 @@ try {
         if (season === "winter") {
           await page.getByRole("button", { name: "Annual", exact: true }).click();
           await page.waitForTimeout(300);
-          const annualCalm = await page.locator(".wind-rose-calm-caption").textContent();
+          const annualCalm = await page.locator(".wind-rose-chart .wind-rose-calm").textContent();
           await page.getByRole("button", { name: "Winter", exact: true }).click();
           await page.waitForTimeout(350);
-          const winterCalm = await page.locator(".wind-rose-calm-caption").textContent();
+          const winterCalm = await page.locator(".wind-rose-chart .wind-rose-calm").textContent();
           const seasonAttr = await page.getAttribute(".model", "data-ground-wind-season");
           if (seasonAttr !== "winter") throw new Error(`season attr not winter: ${seasonAttr}`);
           if (site.name === "melbourne-cbd" && (!annualCalm || !winterCalm || annualCalm === winterCalm)) {
