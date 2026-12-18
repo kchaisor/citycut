@@ -1,5 +1,5 @@
 /** Pinned when the STAC catalog cannot be read. Only a few releases stay hosted. */
-export const OVERTURE_RELEASE_FALLBACK = "2026-09-23.1";
+export const OVERTURE_RELEASE_FALLBACK = "2026-11-18.0";
 
 const RELEASE_ID = /^\d{4}-\d{2}-\d{2}\.\d+$/;
 
@@ -14,9 +14,9 @@ export function releaseIdFromStacHref(href) {
 
 /**
  * Newest Overture release described by a STAC root catalog.
- * Order: root `latest` string → `rel=latest` link → newest `rel=child` → pin.
+ * Order: root `latest` string → `rel=latest` link → newest `rel=child` → null.
  */
-export function releaseFromStacCatalog(catalog) {
+export function listedReleaseFromStacCatalog(catalog) {
   if (catalog && typeof catalog.latest === "string" && RELEASE_ID.test(catalog.latest)) {
     return catalog.latest;
   }
@@ -39,5 +39,9 @@ export function releaseFromStacCatalog(catalog) {
     return childReleases[childReleases.length - 1];
   }
 
-  return OVERTURE_RELEASE_FALLBACK;
+  return null;
+}
+
+export function releaseFromStacCatalog(catalog) {
+  return listedReleaseFromStacCatalog(catalog) ?? OVERTURE_RELEASE_FALLBACK;
 }
