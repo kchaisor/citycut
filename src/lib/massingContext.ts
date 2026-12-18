@@ -1,4 +1,7 @@
+import type { Aabb } from "./isoCamera";
 import type { BuildingFeat, CityModel, TerrainField } from "../types";
+
+export type MassingExtent = { halfE: number; halfN: number; minZ: number; maxZ: number };
 
 export const MASSING_GROUND_OBSTACLE_M = 3;
 
@@ -65,5 +68,39 @@ export function withoutGroundLayers(model: CityModel): CityModel {
     buildings: model.buildings.filter(
       (building: BuildingFeat) => !building.importedMassing || (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M,
     ),
+  };
+}
+
+export function modelSiteTest(model: CityModel): ((east: number, north: number) => boolean) | null {
+  const field = model.groundless ? model.terrain : null;
+  if (!field?.siteMask) return null;
+  return (east, north) => onModelSite(field, east, north, model.sideM);
+}
+
+export function windWalls(model: CityModel): CityModel {
+  if (!model.groundless) return withoutGroundLayers(model);
+  return {
+    ...model,
+    buildings: model.buildings.filter(
+      (building) =>
+        !building.importedMassing || building.importedMassingShadowCaster,
+    ),
+  };
+}
+
+export function standsAboveGround(building: BuildingFeat): boolean {
+  return (building.importedRise ?? building.height) >= MASSING_GROUND_OBSTACLE_M;
+}
+
+export function withAnalysisExtent(model: CityModel, extent: { sideM: number; field: TerrainField } | null): CityModel {
+  if (!model.groundless || !extent) return model;
+  return { ...model, sideM: extent.sideM, widthM: extent.sideM, heightM: extent.sideM, terrain: extent.field };
+}
+
+export function massingSceneBounds(extent: MassingExtent | null | undefined): Aabb | null {
+  if (!extent) return null;
+  return {
+    min: [-extent.halfE, extent.minZ, -extent.halfN],
+    max: [extent.halfE, extent.maxZ, extent.halfN],
   };
 }

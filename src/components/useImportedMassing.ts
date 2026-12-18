@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { track } from "../lib/analytics";
 import { mgaCrs } from "../lib/crsZone";
 import { disposeObject } from "../lib/buildCity";
 import {
@@ -165,6 +166,7 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
           addedAt: new Date().toISOString(),
         });
         if (!saved) setError(MASSING_NOT_SAVED);
+        track("import", { format: "3dm" });
       } catch (err) {
         const runtime = runtimePromise ? await runtimePromise : null;
         const known = (err instanceof MassingParseError && err.known) || (runtime && err instanceof runtime.MassingImportError);
@@ -305,6 +307,29 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     }
   }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
 
+  const extent = useMemo(() => {
+    if (!rt || visible.length === 0) return null;
+    try {
+      return rt.massingExtent(imported, model.center, zone);
+    } catch (err) {
+      console.warn("[CityCut] imported massing extent failed", err);
+      return null;
+    }
+  }, [rt, visible, imported, model.center, zone]);
+
+  const analysisGround = useMemo(() => {
+    if (!rt || !contextOnly || visible.length === 0) return null;
+    try {
+      const sideM = rt.massingAnalysisSide(imported, model.center, zone, model.sideM);
+      if (sideM <= model.sideM) return null;
+      const field = rt.massingGroundField(imported, model.center, zone, sideM);
+      return field ? { sideM, field } : null;
+    } catch (err) {
+      console.warn("[CityCut] imported massing analysis ground failed", err);
+      return null;
+    }
+  }, [rt, contextOnly, visible, imported, model.center, zone, model.sideM]);
+
   const drawingGroundAt = useMemo(() => {
     if (contextOnly) {
       return contextGround ? (east: number, north: number) => sampleTerrain(contextGround, east, north, model.sideM) : undefined;
@@ -341,6 +366,8 @@ export function useImportedMassing(model: Pick<CityModel, "center" | "sideM" | "
     imported,
     contextOnly,
     contextGround,
+    analysisGround,
+    extent,
     contextRequested,
     setUseAsContext,
     forExport,

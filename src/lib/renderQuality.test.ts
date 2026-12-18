@@ -5,7 +5,8 @@ import {
   RENDER_QUALITY_KEY,
   studioAoActive,
   studioN8AoParams,
-  studioSmaaActive,
+  studioMultisampling,
+  viewportDpr,
   writeStoredRenderQuality,
 } from "./renderQuality";
 
@@ -43,9 +44,9 @@ describe("render quality", () => {
     expect(ambientOcclusionActive("fast", true)).toBe(false);
   });
 
-  it("enables SMAA and AO only on high", () => {
-    expect(studioSmaaActive("high")).toBe(true);
-    expect(studioSmaaActive("fast")).toBe(false);
+  it("multisamples on both qualities and AO only on high", () => {
+    expect(studioMultisampling("high")).toBe(4);
+    expect(studioMultisampling("fast")).toBe(2);
     expect(studioAoActive("high")).toBe(true);
     expect(studioAoActive("fast")).toBe(false);
   });
@@ -56,5 +57,13 @@ describe("render quality", () => {
     expect(primary.intensity).toBeLessThan(standard.intensity);
     expect(primary.distanceFalloff).toBeLessThan(standard.distanceFalloff);
     expect(ambientOcclusionActive("high", true)).toBe(true);
+  });
+
+  it("renders at up to 2x at rest and 1.5x while the camera moves", () => {
+    expect(viewportDpr(2, false)).toBe(2);
+    expect(viewportDpr(2, true)).toBe(1.5);
+    expect(viewportDpr(1, false)).toBe(1);
+    expect(viewportDpr(3, false)).toBe(2);
+    expect(viewportDpr(2, true, true)).toBe(1);
   });
 });
