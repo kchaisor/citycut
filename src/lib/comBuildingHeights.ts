@@ -10,38 +10,10 @@ import {
 import { attachFootprintBBox, intersectionAreaM2 } from "./comBuildingHeightsMatch";
 import type { BBox, ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
-export {
-  COM_BUILDINGS_DATASET,
-  COM_FETCH_BUFFER_M,
-  COM_RECORDS_PAGE_SIZE,
-  comRecordsWhereIntersects,
-  paddedComFetchBounds,
-} from "./comBuildingHeightsApi";
-export type { BBox, ComBuildingFootprint } from "./comBuildingHeightsTypes";
-export {
-  applyComBuildingHeights,
-  applyComBuildingHeightsClipOnly,
-  applyComBuildingHeightsLegacyOsmOnlyFastPath,
-  applyComBuildingHeightsWithStats,
-  classifyComHeightApplication,
-  classifyComHeightApplicationLegacy,
-  attachFootprintBBox,
-  COM_SINGLE_PART_COVERAGE,
-  COM_SLIVER_MIN_FRACTION,
-  COM_SLIVER_MIN_M2,
-  COM_FALLBACK_MIN_FRACTION,
-  intersectionAreaM2,
-  pickComHeightFallback20,
-  pickPrimaryComMatchMeta,
-  ringBBox,
-  tallestExtrusionHeight,
-  clipBuildingComExtrusionsForTest as clipBuildingComExtrusions,
-} from "./comBuildingHeightsMatch";
-export type { ComClipStats } from "./comBuildingHeightsMatch";
-export {
-  buildingHasComDerivedExtrusion,
-  countBuildingsWithComDerivedExtrusion,
-} from "./comBuildingHeightsCount";
+import { throwIfAborted } from "./http";
+
+export { paddedComFetchBounds } from "./comBuildingHeightsApi";
+export type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 
 export const COM_CITY_EXTENT = { south: -37.86, west: 144.89, north: -37.77, east: 145.0 };
 
@@ -143,7 +115,7 @@ async function loadRecordsIntoCache(bounds: BBox, origin: LonLat, signal?: Abort
   let payloadBytes = 0;
 
   async function fetchPage(offset: number): Promise<{ total: number; rows: ApiRow[]; bytes: number }> {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     requestCount += 1;
     const response = await fetch(comRecordsQueryUrl(bounds, offset), {
       signal,

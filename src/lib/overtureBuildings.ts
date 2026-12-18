@@ -12,6 +12,7 @@ import {
   type SiteFrameShape,
 } from "./siteFrame";
 import { dedupeBuildings } from "./footprints";
+import { stableNumericId, tileRange } from "./overtureTiles";
 import { dedupeConsecutive, openRing, signedArea, toLocal } from "./geo";
 import { footprintArea } from "./useCascade";
 import { overtureBuildingHeight, overtureHeightUsesFallback, overtureMinHeightM } from "./overtureHeight";
@@ -19,8 +20,8 @@ import { EnrichmentPmtilesSource } from "./enrichmentPmtilesSource";
 import { overtureBuildingsUrl, resolveOvertureReleaseWithMeta } from "./overtureRelease";
 import { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
 import type { BuildingFeat, LonLat, Pt, Ring } from "../types";
+import { throwIfAborted } from "./http";
 
-export { parseOvertureSources, pickTallestOvertureProps } from "./overtureSources";
 
 export const OVERTURE_BUILDING_ZOOM = 14;
 const MIN_AREA = 4;
@@ -45,31 +46,6 @@ type Fragment = {
   microsoft: boolean;
   osmWayIds: number[];
 };
-
-function stableNumericId(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function tileRange(bounds: { south: number; west: number; north: number; east: number }, z: number) {
-  const n = 2 ** z;
-  const xMin = Math.floor(((bounds.west + 180) / 360) * n);
-  const xMax = Math.floor(((bounds.east + 180) / 360) * n);
-  const latRad = (lat: number) => (lat * Math.PI) / 180;
-  const yFor = (lat: number) =>
-    Math.floor(((1 - Math.log(Math.tan(latRad(lat)) + 1 / Math.cos(latRad(lat))) / Math.PI) / 2) * n);
-  const yMin = Math.min(yFor(bounds.north), yFor(bounds.south));
-  const yMax = Math.max(yFor(bounds.north), yFor(bounds.south));
-  const tiles: { z: number; x: number; y: number }[] = [];
-  for (let x = xMin; x <= xMax; x++) {
-    for (let y = yMin; y <= yMax; y++) tiles.push({ z, x, y });
-  }
-  return tiles;
-}
 
 function ringFromGeoJson(
   coordinates: number[][][],
@@ -318,7 +294,7 @@ export async function fetchOvertureBuildingsForCut(
   const tiles = tileRange(bounds, OVERTURE_BUILDING_ZOOM);
   const tileResults = await Promise.all(
     tiles.map(async ({ z, x, y }) => {
-      if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+      throwIfAborted(signal);
       const tile = await pmtiles.getZxy(z, x, y, signal);
       if (!tile?.data) return [] as Fragment[];
       return fragmentsFromTile(tile.data, z, x, y, origin, sideM, frameShape, frameSize);

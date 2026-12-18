@@ -2,6 +2,7 @@ import { defaultExplodedAxoSettings, type ExplodedAxoSettings } from "./exploded
 import type { LineStyles } from "./drawingStyle";
 import type { ViewStyle } from "./aiView";
 import type { CameraShot } from "./cameraShot";
+import { exportKind, track } from "./analytics";
 import { slugifyPlace } from "./placeLabel";
 import type { SitePlanExportOptions } from "./aiPlan";
 import type { HeliodonDiagramExportOptions, HeliodonGroundExportOptions } from "./heliodonDiagram";
@@ -46,6 +47,7 @@ export function downloadBlob(filename: string, blob: Blob) {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+  track("export", { format: exportKind(filename) });
 }
 
 export function downloadBytes(filename: string, bytes: Uint8Array, type: string) {

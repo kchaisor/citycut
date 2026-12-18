@@ -1,3 +1,16 @@
 {
-  "buildCommand": "tsc --noEmit && VITE_PREBAKED_TILES_BASE=https://kchaisor.github.io/citycut/ vite build --base=/"
+  "buildCommand": "tsc --noEmit && VITE_PREBAKED_TILES_BASE=https://kchaisor.github.io/citycut/ vite build --base=/",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "citycut-app.vercel.app"
+        }
+      ],
+      "destination": "https://citycut.kchaisor.com/$1",
+      "permanent": true
+    }
+  ]
 }

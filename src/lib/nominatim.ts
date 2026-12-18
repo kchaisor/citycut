@@ -6,6 +6,7 @@ import {
   type GeocoderAddress,
   type GeocoderRow,
 } from "./placeLabel";
+import { sleep } from "./http";
 
 type NominatimRow = GeocoderRow & {
   place_id?: number;
@@ -50,33 +51,13 @@ function nominatimInit(signal?: AbortSignal): RequestInit {
   };
 }
 
-function abortError(): Error {
-  const error = new Error("Aborted");
-  error.name = "AbortError";
-  return error;
-}
-
 export function waitForNominatim(signal?: AbortSignal): Promise<void> {
   const now = Date.now();
   const start = Math.max(now, nextSlot);
   nextSlot = start + NOMINATIM_MIN_INTERVAL_MS;
   const delay = start - now;
   if (delay === 0) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, delay);
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(abortError());
-    };
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
+  return sleep(delay, signal);
 }
 
 function hitFromRow(row: NominatimRow): PlaceHit | null {

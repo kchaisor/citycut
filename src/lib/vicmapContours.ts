@@ -43,8 +43,6 @@ export const VICTORIA_BOUNDS = {
 
 export type LonLatBounds = { south: number; west: number; north: number; east: number };
 
-export type { ContourLayer, ContourSourceId, StoredContour };
-
 export type ContourFetch = (url: string, signal: AbortSignal) => Promise<unknown>;
 
 type RawLine = { z: number; coordinates: number[][] };

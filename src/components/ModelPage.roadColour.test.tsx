@@ -9,8 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getColour, resetStoredColours } from "../lib/colours";
-import { ModelPage } from "./ModelPage";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 vi.mock("./Scene3D", () => ({
   Scene3D: () => <div data-testid="scene-3d" />,

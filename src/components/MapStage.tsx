@@ -318,7 +318,6 @@ export function MapStage({
       setReady(false);
     };
     // The map is created once per mount. Later camera changes go through flyTo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

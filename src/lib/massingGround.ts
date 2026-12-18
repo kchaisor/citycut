@@ -1,12 +1,14 @@
 import { placedLocal, type ImportedMassing } from "./massingImport";
 import { visibleMassingBuildings } from "./massingBuildings";
-import { MASSING_GROUND_OBSTACLE_M } from "./massingContext";
+import { MASSING_GROUND_OBSTACLE_M, type MassingExtent } from "./massingContext";
 import type { LonLat, TerrainField } from "../types";
 
 export const MASSING_GROUND_SOURCE = "Your model";
+export const MASSING_ANALYSIS_MAX_M = 3000;
 const MAX_NODES_PER_SIDE = 401;
 const MIN_SPACING_M = 1;
 const STEEP_NZ = 0.2;
+export const MASSING_GROUND_STOREY_M = 2.5;
 
 export function massingGroundSpacing(sideM: number): { cols: number; spacingM: number } {
   const spacingM = Math.max(MIN_SPACING_M, sideM / (MAX_NODES_PER_SIDE - 1));
@@ -100,6 +102,65 @@ function fillFromNearest(heights: Float32Array, known: Uint8Array, cols: number)
   }
 }
 
+function fillEnclosedGaps(site: Uint8Array, cols: number): void {
+  const outside = new Uint8Array(site.length);
+  const queue = new Int32Array(site.length);
+  let tail = 0;
+  const visit = (node: number) => {
+    if (site[node] || outside[node]) return;
+    outside[node] = 1;
+    queue[tail++] = node;
+  };
+  for (let k = 0; k < cols; k++) {
+    visit(k);
+    visit((cols - 1) * cols + k);
+    visit(k * cols);
+    visit(k * cols + cols - 1);
+  }
+  for (let head = 0; head < tail; head++) {
+    const node = queue[head]!;
+    const col = node % cols;
+    if (col > 0) visit(node - 1);
+    if (col < cols - 1) visit(node + 1);
+    if (node >= cols) visit(node - cols);
+    if (node + cols < site.length) visit(node + cols);
+  }
+  for (let i = 0; i < site.length; i++) if (!outside[i]) site[i] = 1;
+}
+
+function median(values: number[]): number {
+  values.sort((a, b) => a - b);
+  return values[values.length >> 1]!;
+}
+
+function groundLikeSolidTops(
+  solids: { nodes: number[]; tops: number[] }[],
+  thinTop: Float32Array,
+  solidTop: Float32Array,
+  cols: number,
+): Float32Array {
+  const out = new Float32Array(thinTop.length).fill(-Infinity);
+  const stamp = new Int32Array(thinTop.length).fill(-1);
+  solids.forEach((solid, id) => {
+    for (const node of solid.nodes) stamp[node] = id;
+    const outside: number[] = [];
+    for (const node of solid.nodes) {
+      const col = node % cols;
+      const row = (node - col) / cols;
+      for (const next of [col > 0 ? node - 1 : -1, col < cols - 1 ? node + 1 : -1, row > 0 ? node - cols : -1, row < cols - 1 ? node + cols : -1]) {
+        if (next < 0 || stamp[next] === id) continue;
+        const z = Number.isFinite(thinTop[next]!) ? thinTop[next]! : solidTop[next]!;
+        if (Number.isFinite(z)) outside.push(z);
+      }
+    }
+    if (outside.length === 0 || median([...solid.tops]) - median(outside) > MASSING_GROUND_OBSTACLE_M) return;
+    solid.nodes.forEach((node, k) => {
+      if (solid.tops[k]! > out[node]!) out[node] = solid.tops[k]!;
+    });
+  });
+  return out;
+}
+
 export function massingGroundField(
   imported: ImportedMassing[],
   origin: LonLat,
@@ -120,11 +181,15 @@ export function massingGroundField(
   };
   const thinTop = new Float32Array(count).fill(-Infinity);
   const lowest = new Float32Array(count).fill(Infinity);
+  const solidTop = new Float32Array(count).fill(-Infinity);
   const site = new Uint8Array(count);
+  const groupLevels = new Map<number, number[]>();
+  const solids: { nodes: number[]; tops: number[] }[] = [];
   for (const { massing, building } of visibleMassingBuildings(imported)) {
+    groupLevels.clear();
     const local = placedLocal(massing, massing.placement, origin, zone);
     const idx = massing.indices;
-    const starts = massing.partTriangleStarts.filter((s) => s > building.triStart && s < building.triEnd);
+    const starts = (massing.objectTriangleStarts ?? massing.partTriangleStarts).filter((s) => s > building.triStart && s < building.triEnd);
     const bounds = [building.triStart, ...starts, building.triEnd];
     for (let b = 0; b < bounds.length - 1; b++) {
       raster.objectId += 1;
@@ -140,19 +205,39 @@ export function massingGroundField(
           local[c]!, local[c + 1]!, local[c + 2]!,
         );
       }
+      const solid = { nodes: [] as number[], tops: [] as number[] };
       for (const node of raster.touched) {
         site[node] = 1;
         const top = raster.top[node]!;
         const bot = raster.bot[node]!;
-        if (top - bot <= MASSING_GROUND_OBSTACLE_M && top > thinTop[node]!) thinTop[node] = top;
         if (bot < lowest[node]!) lowest[node] = bot;
+        if (top - bot > MASSING_GROUND_OBSTACLE_M) {
+          if (top > solidTop[node]!) solidTop[node] = top;
+          solid.nodes.push(node);
+          solid.tops.push(top);
+          continue;
+        }
+        const levels = groupLevels.get(node);
+        if (levels) levels.push(top);
+        else groupLevels.set(node, [top]);
       }
+      if (solid.nodes.length > 0) solids.push(solid);
+    }
+    for (const [node, levels] of groupLevels) {
+      levels.sort((a, b) => a - b);
+      let storeys = 0;
+      for (let k = 1; k < levels.length; k++) if (levels[k]! - levels[k - 1]! >= MASSING_GROUND_STOREY_M) storeys += 1;
+      if (storeys < 2 && levels[levels.length - 1]! > thinTop[node]!) thinTop[node] = levels[levels.length - 1]!;
     }
   }
   const heights = new Float32Array(count);
   const known = new Uint8Array(count);
   let anyThin = false;
-  for (let i = 0; i < count; i++) if (Number.isFinite(thinTop[i]!)) anyThin = true;
+  const groundSolidTop = groundLikeSolidTops(solids, thinTop, solidTop, cols);
+  for (let i = 0; i < count; i++) {
+    if (!Number.isFinite(thinTop[i]!) && Number.isFinite(groundSolidTop[i]!)) thinTop[i] = groundSolidTop[i]!;
+    if (Number.isFinite(thinTop[i]!)) anyThin = true;
+  }
   const source = anyThin ? thinTop : lowest;
   let anyKnown = false;
   for (let i = 0; i < count; i++) {
@@ -164,6 +249,7 @@ export function massingGroundField(
   }
   if (!anyKnown) return null;
   fillFromNearest(heights, known, cols);
+  fillEnclosedGaps(site, cols);
   let min = Infinity;
   let max = -Infinity;
   for (let i = 0; i < count; i++) {
@@ -182,4 +268,41 @@ export function massingGroundField(
     source: MASSING_GROUND_SOURCE,
     siteMask: site,
   };
+}
+
+export function massingAnalysisSide(imported: ImportedMassing[], origin: LonLat, zone: number, cutSideM: number): number {
+  const limit = MASSING_ANALYSIS_MAX_M / 2;
+  let reach = 0;
+  for (const { massing, building } of visibleMassingBuildings(imported)) {
+    const local = placedLocal(massing, massing.placement, origin, zone);
+    for (let v = building.vertexStart; v < building.vertexEnd; v++) {
+      const east = Math.abs(local[v * 3]!);
+      const north = Math.abs(local[v * 3 + 1]!);
+      if (east > limit || north > limit) continue;
+      reach = Math.max(reach, east, north);
+    }
+  }
+  return Math.max(cutSideM, Math.ceil(reach * 2));
+}
+
+export function massingExtent(imported: ImportedMassing[], origin: LonLat, zone: number): MassingExtent | null {
+  const limit = MASSING_ANALYSIS_MAX_M / 2;
+  let halfE = 0;
+  let halfN = 0;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const { massing, building } of visibleMassingBuildings(imported)) {
+    const local = placedLocal(massing, massing.placement, origin, zone);
+    for (let v = building.vertexStart; v < building.vertexEnd; v++) {
+      const east = Math.abs(local[v * 3]!);
+      const north = Math.abs(local[v * 3 + 1]!);
+      if (east > limit || north > limit) continue;
+      const z = local[v * 3 + 2]!;
+      halfE = Math.max(halfE, east);
+      halfN = Math.max(halfN, north);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+  }
+  return Number.isFinite(minZ) ? { halfE, halfN, minZ, maxZ } : null;
 }

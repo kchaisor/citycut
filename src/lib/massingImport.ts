@@ -51,6 +51,7 @@ export type ParsedMassingBuilding = {
   height: number;
   edgeStart?: number;
   edgeEnd?: number;
+  fileColour?: string;
 };
 
 export type ImportedMassingBuilding = ParsedMassingBuilding & { visible: boolean; colour?: string };
@@ -62,6 +63,7 @@ export type ParsedMassing = {
   indices: Uint32Array;
   triangles: number;
   partTriangleStarts: number[];
+  objectTriangleStarts?: number[];
   anchor: { e: number; n: number; z: number };
   halfExtent: { x: number; y: number };
   sourceUnits: string;
@@ -170,12 +172,30 @@ function layerPathOf(doc: RhinoDoc, object: RhinoObject): string | null {
   return layers.get(index)?.fullPath || null;
 }
 
-function buildingGroupFor(doc: RhinoDoc, object: RhinoObject, modelName: string): BuildingGroup {
+type RhinoColour = { r: number; g: number; b: number };
+
+export function rhinoColourHex(colour: RhinoColour | null | undefined): string | undefined {
+  if (!colour || ![colour.r, colour.g, colour.b].every((v) => Number.isFinite(v))) return undefined;
+  return `#${[colour.r, colour.g, colour.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function fileColourOf(rhino: Rhino, doc: RhinoDoc, object: RhinoObject): string | undefined {
+  const attributes = object.attributes() as unknown as { colorSource: unknown; objectColor: RhinoColour; layerIndex: number };
+  if (sameEnum(attributes.colorSource, rhino.ObjectColorSource.ColorFromObject)) return rhinoColourHex(attributes.objectColor);
+  const layers = doc.layers();
+  const index = attributes.layerIndex;
+  if (!Number.isInteger(index) || index < 0 || index >= layers.count) return undefined;
+  const colour = (layers.get(index) as unknown as { color?: RhinoColour } | null)?.color;
+  if (!colour || colour.r + colour.g + colour.b === 0) return undefined;
+  return rhinoColourHex(colour);
+}
+
+function buildingGroupFor(rhino: Rhino, doc: RhinoDoc, object: RhinoObject, modelName: string): BuildingGroup {
   const text = userText(object);
   const layerPath = layerPathOf(doc, object);
   const levels = levelsFromUserText(text.get("levels"));
   const named = text.get("building");
-  const base = { layerPath, scheme: layerScheme(layerPath), use: null, levels };
+  const base = { layerPath, scheme: layerScheme(layerPath), use: null, levels, fileColour: fileColourOf(rhino, doc, object) };
   if (named) return { ...base, id: `text:${named}`, name: named, groupedBy: "userText" };
   if (!isDefaultLayerPath(layerPath)) {
     return { ...base, id: `layer:${layerPath}`, name: layerLeafName(layerPath!), groupedBy: "layer" };
@@ -201,16 +221,16 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     const fileZone = fileZoneOf(doc);
     const modelName = modelNameFromFile(fileName);
     const groups = new Map<string, BuildingGroup>();
-    const groupMeshes = new Map<string, MeshLike[]>();
+    const groupMeshes = new Map<string, MeshLike[][]>();
     const addMeshes = (object: RhinoObject, found: MeshLike[]) => {
-      const candidate = buildingGroupFor(doc, object, modelName);
+      const candidate = buildingGroupFor(rhino, doc, object, modelName);
       const group = groups.get(candidate.id);
       if (group) {
         group.levels ??= candidate.levels;
       } else {
         groups.set(candidate.id, candidate);
       }
-      groupMeshes.set(candidate.id, [...(groupMeshes.get(candidate.id) ?? []), ...found]);
+      groupMeshes.set(candidate.id, [...(groupMeshes.get(candidate.id) ?? []), found]);
     };
     let rejectedSurfaces = 0;
     let blocks = 0;
@@ -248,8 +268,8 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     }
 
     let triangles = 0;
-    for (const meshes of groupMeshes.values()) {
-      for (const mesh of meshes) {
+    for (const objects of groupMeshes.values()) {
+      for (const mesh of objects.flat()) {
         const faces = mesh.faces();
         for (let f = 0; f < faces.count; f++) {
           const [, , c, d] = faces.get(f);
@@ -273,35 +293,40 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
     const world: number[] = [];
     const indices = new Uint32Array(triangles * 3);
     const partTriangleStarts: number[] = [];
+    const objectTriangleStarts: number[] = [];
     const ranges: { triStart: number; triEnd: number; vertexStart: number; vertexEnd: number }[] = [];
     let t = 0;
     for (const group of groups.values()) {
       const triStart = t / 3;
       const vertexStart = world.length / 3;
-      for (const mesh of groupMeshes.get(group.id)!) {
-        partTriangleStarts.push(t / 3);
-        const base = world.length / 3;
-        const vertices = mesh.vertices();
-        for (let v = 0; v < vertices.count; v++) {
-          const [x, y, z] = vertices.point3dAt(v);
-          world.push(x * units.scale, y * units.scale, z * units.scale);
-        }
-        const faces = mesh.faces();
-        for (let f = 0; f < faces.count; f++) {
-          const [a, b, c, d] = faces.get(f);
-          indices[t++] = base + a;
-          indices[t++] = base + b;
-          indices[t++] = base + c;
-          if (c !== d) {
+      for (const object of groupMeshes.get(group.id)!) {
+        objectTriangleStarts.push(t / 3);
+        for (const mesh of object) {
+          partTriangleStarts.push(t / 3);
+          const base = world.length / 3;
+          const vertices = mesh.vertices();
+          for (let v = 0; v < vertices.count; v++) {
+            const [x, y, z] = vertices.point3dAt(v);
+            world.push(x * units.scale, y * units.scale, z * units.scale);
+          }
+          const faces = mesh.faces();
+          for (let f = 0; f < faces.count; f++) {
+            const [a, b, c, d] = faces.get(f);
             indices[t++] = base + a;
+            indices[t++] = base + b;
             indices[t++] = base + c;
-            indices[t++] = base + d;
+            if (c !== d) {
+              indices[t++] = base + a;
+              indices[t++] = base + c;
+              indices[t++] = base + d;
+            }
           }
         }
       }
       ranges.push({ triStart, triEnd: t / 3, vertexStart, vertexEnd: world.length / 3 });
     }
     partTriangleStarts.push(t / 3);
+    objectTriangleStarts.push(t / 3);
 
     let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < world.length; i += 3) {
@@ -346,6 +371,7 @@ export function parseMassing3dm(rhino: Rhino, bytes: Uint8Array, fileName?: stri
       indices,
       triangles,
       partTriangleStarts,
+      objectTriangleStarts,
       anchor,
       halfExtent: { x: (maxX - minX) / 2, y: (maxY - minY) / 2 },
       sourceUnits: units.name,

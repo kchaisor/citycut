@@ -1,8 +1,10 @@
 
 import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
+import { tileRange } from "./overtureTiles";
 import { sharedPmtilesForAbsoluteUrl } from "./registerPmtilesProtocol";
 import type { BuildingUse, BuildingUseSourceTier } from "../types";
+import { throwIfAborted } from "./http";
 
 export const ENRICHMENT_TILE_ZOOM = 14;
 const DEFAULT_PMTILES_URL = `${import.meta.env.BASE_URL}building-enrichment.pmtiles`;
@@ -88,22 +90,6 @@ export type EnrichmentManifest = {
   overtureBuildingUseSha256?: string;
   overtureRelease?: string;
 };
-
-function tileRange(bounds: { south: number; west: number; north: number; east: number }, z: number) {
-  const n = 2 ** z;
-  const xMin = Math.floor(((bounds.west + 180) / 360) * n);
-  const xMax = Math.floor(((bounds.east + 180) / 360) * n);
-  const latRad = (lat: number) => (lat * Math.PI) / 180;
-  const yFor = (lat: number) =>
-    Math.floor(((1 - Math.log(Math.tan(latRad(lat)) + 1 / Math.cos(latRad(lat))) / Math.PI) / 2) * n);
-  const yMin = Math.min(yFor(bounds.north), yFor(bounds.south));
-  const yMax = Math.max(yFor(bounds.north), yFor(bounds.south));
-  const tiles: { z: number; x: number; y: number }[] = [];
-  for (let x = xMin; x <= xMax; x++) {
-    for (let y = yMin; y <= yMax; y++) tiles.push({ z, x, y });
-  }
-  return tiles;
-}
 
 function parseUse(raw: unknown): BuildingUse | null {
   if (typeof raw !== "string") return null;
@@ -215,7 +201,7 @@ export async function fetchBuildingEnrichmentForCut(
     const tiles = tileRange(bounds, ENRICHMENT_TILE_ZOOM);
     await Promise.all(
       tiles.map(async ({ z, x, y }) => {
-        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        throwIfAborted(signal);
         const response = await pmtiles.getZxy(z, x, y);
         if (!response?.data) return;
         const vt = new VectorTile(new PbfReader(response.data));

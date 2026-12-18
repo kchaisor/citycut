@@ -6,6 +6,7 @@ import type { RangeResponse, Source } from "pmtiles";
 import { PMTiles } from "pmtiles";
 import type { BuildingEnrichmentRecord } from "../buildingEnrichmentTiles";
 import { ENRICHMENT_TILE_ZOOM, fetchBuildingEnrichmentForCut } from "../buildingEnrichmentTiles";
+import { tileRange } from "../overtureTiles";
 
 const LOCAL_PMTILES = resolve(process.cwd(), "public/building-enrichment.pmtiles");
 
@@ -21,22 +22,6 @@ class NodePmtilesFileSource implements Source {
     const slice = buffer.subarray(offset, offset + length);
     return { data: slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength) };
   }
-}
-
-function tileRange(bounds: { south: number; west: number; north: number; east: number }, z: number) {
-  const n = 2 ** z;
-  const xMin = Math.floor(((bounds.west + 180) / 360) * n);
-  const xMax = Math.floor(((bounds.east + 180) / 360) * n);
-  const latRad = (lat: number) => (lat * Math.PI) / 180;
-  const yFor = (lat: number) =>
-    Math.floor(((1 - Math.log(Math.tan(latRad(lat)) + 1 / Math.cos(latRad(lat))) / Math.PI) / 2) * n);
-  const yMin = Math.min(yFor(bounds.north), yFor(bounds.south));
-  const yMax = Math.max(yFor(bounds.north), yFor(bounds.south));
-  const tiles: { z: number; x: number; y: number }[] = [];
-  for (let x = xMin; x <= xMax; x++) {
-    for (let y = yMin; y <= yMax; y++) tiles.push({ z, x, y });
-  }
-  return tiles;
 }
 
 export async function loadEnrichmentForCutFromDisk(
