@@ -21,6 +21,7 @@ import { basePlinthBottomY, terrainTint } from "../lib/terrain";
 import { GROUND_ROADS_LAYER } from "../lib/groundRoads";
 import { hudSafeArea, type ScreenRect } from "../lib/heliodonSunDome";
 import { siteFrameFromModel } from "../lib/modelFrame";
+import { massingSceneBounds, type MassingExtent } from "../lib/massingContext";
 import { outline, type SiteFrame } from "../lib/siteFrame";
 import { auditBuildingSelection, mountSelectedBuildingsVisual } from "../lib/buildingSelectionVisual";
 import { CAMERA_FIT_INCLUDES_HELIODON } from "../lib/sceneCameraFit";
@@ -31,7 +32,7 @@ import { useColourRevision } from "../lib/useColourRevision";
 import { captureViewPng } from "../lib/capturePng";
 import { StudioSky, ViewInset, insetPointerEvents } from "./SceneBackdrop";
 import { INTRO_ACTIVE_KEY, StudioEffects, useCameraMoving } from "./StudioEffects";
-import type { RenderQuality } from "../lib/renderQuality";
+import { VIEWPORT_DPR_AT_REST, viewportDpr, type RenderQuality } from "../lib/renderQuality";
 import { markScreenOnly } from "../lib/screenOnly";
 import { cameraForExportFrame, exportFrameSize } from "../lib/exportFrame";
 import { flushControlInertia, holdControlPose, type HeldControl } from "../lib/controlInertia";
@@ -756,12 +757,12 @@ function AdaptiveViewportDpr() {
   const setDpr = useThree((state) => state.setDpr);
   const invalidate = useThree((state) => state.invalidate);
   const moving = useCameraMoving();
-  useFrame(() => {
+  useFrame((state) => {
     if (typeof window === "undefined") return;
-    const cap = Math.min(1.5, window.devicePixelRatio);
-    const drop =
-      typeof window !== "undefined" && window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
-    setDpr(drop && moving.current ? 1 : cap);
+    const drop = window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
+    const next = viewportDpr(window.devicePixelRatio, moving.current, drop);
+    if (state.viewport.dpr !== next) setDpr(next);
+    if (moving.current) invalidate();
   });
   useLayoutEffect(() => {
     invalidate();
@@ -3107,6 +3108,7 @@ function WindLayer({
 export function Scene3D({
   model,
   windModel,
+  analysisModel: analysisModelProp,
   windPlanOutlineModel,
   uniformBuildings,
   colourBySource,
@@ -3138,6 +3140,7 @@ export function Scene3D({
   onCameraRestored,
   display,
   importedMassing = null,
+  importedExtent = null,
   walkLayer = null,
   walkRippleLayer = null,
   walkRippleTint = null,
@@ -3164,6 +3167,7 @@ export function Scene3D({
 }: {
   model: CityModel;
   windModel?: CityModel;
+  analysisModel?: CityModel;
   windPlanOutlineModel?: CityModel;
   uniformBuildings: boolean;
   colourBySource: boolean;
@@ -3195,6 +3199,7 @@ export function Scene3D({
   onCameraRestored?: (id: number) => void;
   display: View3dDisplaySettings;
   importedMassing?: THREE.Object3D | null;
+  importedExtent?: MassingExtent | null;
   walkLayer?: THREE.Object3D | null;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
@@ -3248,20 +3253,32 @@ export function Scene3D({
     [introPlayed, sceneCutKey],
   );
   const boundsRef = useRef<Aabb | null>(null);
+  const cityBoundsRaw = useRef<Aabb | null>(null);
+  const analysisModel = analysisModelProp ?? model;
+  const importedBounds = useMemo(() => massingSceneBounds(importedExtent), [importedExtent]);
+  const importedBoundsRef = useRef(importedBounds);
+  importedBoundsRef.current = importedBounds;
   const windPlanStore = useMemo(() => createWindPlanTransformStore(), []);
   const windPlanOn = windPlan?.active === true;
   const windDiagramOn = windDiagramStreams != null && windDiagramStreams.length > 0;
   const windLayers = windSceneLayers({ planMapOn: windPlanOn, flowOn: windEnabled, streamsOn: windDiagramOn });
-  const onBounds = useCallback((bounds: Aabb) => {
+  const onBounds = useCallback((cityBounds: Aabb) => {
+    cityBoundsRaw.current = cityBounds;
+    const extra = importedBoundsRef.current;
+    const bounds = extra ? unionAabb(cityBounds, extra) : cityBounds;
     boundsRef.current = bounds;
     if (typeof document === "undefined") return;
     const canvas = document.querySelector(".scene-viewport canvas");
     if (!(canvas instanceof HTMLElement)) return;
-    const spanX = bounds.max[0] - bounds.min[0];
-    const spanZ = bounds.max[2] - bounds.min[2];
+    const spanX = cityBounds.max[0] - cityBounds.min[0];
+    const spanZ = cityBounds.max[2] - cityBounds.min[2];
     canvas.dataset.citycutGroundSpanX = spanX.toFixed(3);
     canvas.dataset.citycutGroundSpanZ = spanZ.toFixed(3);
   }, []);
+  useEffect(() => {
+    const city = cityBoundsRaw.current;
+    if (city) boundsRef.current = importedBounds ? unionAabb(city, importedBounds) : city;
+  }, [importedBounds]);
   const [sectionKnifeGizmoInteraction, setSectionKnifeGizmoInteraction] = useState<SectionKnifeGizmoInteraction>(
     () => idleSectionKnifeGizmoInteraction,
   );
@@ -3336,7 +3353,7 @@ export function Scene3D({
       <Canvas
         key={glEpoch}
         className="scene-canvas"
-        dpr={[1, 1.5]}
+        dpr={[1, VIEWPORT_DPR_AT_REST]}
         gl={{
           antialias: true,
           alpha: true,
@@ -3374,14 +3391,14 @@ export function Scene3D({
         noToneMapping={noToneMapping}
         sideM={model.sideM}
         plinthBottomY={plinthBottomY}
-        showShadow={projection !== "plan"}
+        showShadow={projection !== "plan" && !model.groundless}
         frame={cutFrame}
         colourTick={colourTick}
         primaryView={display.primaryView}
       />
       <SolarLight
         sample={sunSample}
-        sideM={Math.max(model.sideM, heliodonRadius * 0.5)}
+        sideM={Math.max(analysisModel.sideM, heliodonRadius * 0.5)}
         enabled={solar.castShadows}
         intensity={sunIntensity}
         targetY={shadowTargetY}
@@ -3392,7 +3409,7 @@ export function Scene3D({
           grid={sunHoursGroundGrid}
           overlay={null}
           scaleMaxHours={sunHoursScaleMax || sunHoursGroundGrid.maxSunHours}
-          model={model}
+          model={analysisModel}
           planView={projection === "plan"}
           groundOnly
         />
@@ -3442,7 +3459,7 @@ export function Scene3D({
             grid={sunHoursGroundGrid}
             overlay={sunHoursFaces}
             scaleMaxHours={sunHoursScaleMax || sunHoursGroundGrid.maxSunHours}
-            model={model}
+            model={analysisModel}
             planView={projection === "plan"}
             surfacesOnly
           />
@@ -3500,9 +3517,9 @@ export function Scene3D({
       ) : null}
       {windLayers.planOverlay ? <WindPlanProjector store={windPlanStore} /> : null}
       <Cameras
-        side={model.sideM}
-        frameWidthM={model.widthM ?? model.sideM}
-        frameHeightM={model.heightM ?? model.sideM}
+        side={analysisModel.sideM}
+        frameWidthM={analysisModel.widthM ?? analysisModel.sideM}
+        frameHeightM={analysisModel.heightM ?? analysisModel.sideM}
         lift={lift}
         groundY={groundY}
         siteTopY={siteTopY}

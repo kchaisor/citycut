@@ -2,6 +2,7 @@ import { sunStudyDateText } from "../../lib/sunStudyExport";
 import { ImportMassingPanel } from "../ImportMassingPanel";
 import { NamedViewsPanel } from "../NamedViewsPanel";
 import { ExportTiles } from "../ExportTiles";
+import { StudioCredit } from "../StudioCredit";
 import { CRS_NOTE } from "../../lib/crsZone";
 import { exportTiles } from "../../lib/exportTiles";
 
@@ -47,6 +48,7 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
                 crsName={crs.name}
                 placingId={massing.placingId}
                 busy={massing.busy}
+                reading={massing.reading}
                 error={massing.error}
                 onImport={(file) => void massing.importFile(file)}
                 onMode={massing.setMode}
@@ -64,6 +66,8 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
                 onSelectBuilding={selectImportedBuilding}
                 onColour={massing.setColour}
                 onRemove={massing.remove}
+                useAsContext={massing.contextRequested}
+                onUseAsContext={massing.setUseAsContext}
               />
             </div>
 
@@ -140,6 +144,7 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
                     {figureFit}
                   </p>
                 )}
+                <StudioCredit />
               </div>
               <p className="v2">
                 This file includes {layerBits.join(", ") || "an empty block"}. DXF, DAE, and JPG are not available in

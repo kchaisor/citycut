@@ -12,6 +12,8 @@ import { WindPlanSwitch } from "./WindPlanSwitch";
 import { WIND_SEASON_IDS, windPrevailingBadge, windRoseCardMeta, windStreaksSliderOn } from "./windRoseCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
+export const WIND_MODEL_ONLY_NOTE = "Wind uses your model only";
+
 const PLAN_VIEWS = [
   ["map", "Wind map"],
   ["flow", "Flow"],
@@ -75,6 +77,7 @@ export function WindRoseHudCard({ vm }: { vm: ModelPageViewModel }) {
       ) : (
         <p className="ac-note">Wind data is not available for this site yet.</p>
       )}
+      {siteWind && vm.massing?.contextOnly ? <p className="ac-note">{WIND_MODEL_ONLY_NOTE}</p> : null}
       {siteWind && tab === "3d" && !planWind ? (
         <PrevailingStreamsLegend
           streams={windStreams}

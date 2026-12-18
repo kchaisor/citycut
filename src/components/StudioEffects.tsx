@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { EffectComposer, N8AO, SMAA, ToneMapping } from "@react-three/postprocessing";
+import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode, type EffectComposer as EffectComposerImpl } from "postprocessing";
 import * as THREE from "three";
 import { getColour } from "../lib/colours";
@@ -18,7 +18,7 @@ import {
   ambientOcclusionActive,
   studioAoActive,
   studioN8AoParams,
-  studioSmaaActive,
+  studioMultisampling,
   type RenderQuality,
 } from "../lib/renderQuality";
 
@@ -125,7 +125,7 @@ function StudioComposer({
   });
   const ao = studioN8AoParams(sideM, primaryView);
   return (
-    <EffectComposer ref={composerRef} multisampling={0} renderPriority={1}>
+    <EffectComposer ref={composerRef} multisampling={studioMultisampling(quality)} renderPriority={1}>
       {studioAoActive(quality) ? (
         <N8AO
           ref={setAoPass}
@@ -142,7 +142,6 @@ function StudioComposer({
         />
       ) : null}
       <ToneMapping mode={noToneMapping ? ToneMappingMode.LINEAR : ToneMappingMode.ACES_FILMIC} />
-      {studioSmaaActive(quality) ? <SMAA /> : null}
     </EffectComposer>
   );
 }
