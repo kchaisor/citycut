@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { MultiPolygon } from "./safePolygonClip";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BUILDING_EDGE_COLOR, BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
+import { BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdges";
+import { SELECTION_FILL_OPACITY, selectionOutline } from "./selectionStyle";
 import { BUILDING_USE_META, SOURCE_META, buildingLayerName, uniformBuildingColor } from "./buildingUse";
 import { getColour } from "./colours";
 import { containsPoint, DEFAULT_SITE_FRAME_SHAPE, SITE_FRAME_CIRCLE_SEGMENTS, type FrameGroundSize } from "./siteFrame";
@@ -788,19 +789,17 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
   return group;
 }
 
-export const SELECTED_BUILDING_FILL_OPACITY = 0.5;
+export const SELECTED_BUILDING_FILL_OPACITY = SELECTION_FILL_OPACITY;
 
 const HEIGHT_EDIT_FILL_OPACITY = SELECTED_BUILDING_FILL_OPACITY;
 
-export const HEIGHT_EDIT_EDGE_DASH_M = 2;
-export const HEIGHT_EDIT_EDGE_GAP_M = 1.5;
 
 export const SELECTION_OVERLAY_RENDER_ORDER = SURFACE.building.renderOrder + 120;
 
 export function buildHeightEditOverlay(
   model: CityModel,
   buildingId: number,
-  fillColor: string,
+  fillColor: THREE.ColorRepresentation,
 ): THREE.Group | null {
   const building = model.buildings.find((item) => item.id === buildingId);
   if (!building) return null;
@@ -818,27 +817,12 @@ export function buildHeightEditOverlay(
   fillMaterial.toneMapped = false;
   fillMaterial.depthTest = true;
   fillMaterial.polygonOffset = false;
-  const edgeMaterial = new THREE.LineDashedMaterial({
-    color: BUILDING_EDGE_COLOR,
-    dashSize: HEIGHT_EDIT_EDGE_DASH_M,
-    gapSize: HEIGHT_EDIT_EDGE_GAP_M,
-    scale: 1,
-    transparent: true,
-    opacity: 1,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
   for (const geometry of geometries) {
     const mesh = new THREE.Mesh(geometry, fillMaterial);
     mesh.userData.buildingId = buildingId;
     mesh.renderOrder = SELECTION_OVERLAY_RENDER_ORDER;
     group.add(mesh);
-    const edges = new THREE.EdgesGeometry(geometry, BUILDING_EDGE_THRESHOLD_DEG);
-    const lines = new THREE.LineSegments(edges, edgeMaterial);
-    lines.computeLineDistances();
-    lines.renderOrder = SELECTION_OVERLAY_RENDER_ORDER + 1;
-    group.add(lines);
+    group.add(selectionOutline(new THREE.EdgesGeometry(geometry, BUILDING_EDGE_THRESHOLD_DEG), SELECTION_OVERLAY_RENDER_ORDER + 1));
   }
   return group;
 }
