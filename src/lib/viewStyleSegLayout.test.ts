@@ -24,6 +24,7 @@ const CHROMIUM_LABEL_WIDTH_PX: Record<string, number> = {
   Src: 17.28125,
   Card: 24.5625,
   "B&W": 24.90625,
+  Ht: 12,
 };
 const CHROMIUM_ACTIVE_LABEL_WIDTH_PX: Record<string, number> = {
   Primary: 41.03125,
@@ -31,20 +32,22 @@ const CHROMIUM_ACTIVE_LABEL_WIDTH_PX: Record<string, number> = {
   Src: 17.796875,
   Card: 25.140625,
   "B&W": 25.625,
+  Ht: 12.75,
 };
 const CHROMIUM_FULL_SOURCE_LABEL_WIDTH_PX = 36.453125;
 
 describe("view style seg layout", () => {
-  it("lists Primary, Use, Src, Card and B&W, with Src read out as Source and B&W as Black and white", () => {
-    expect(VIEW_STYLE_SEG_LABELS).toEqual(["Primary", "Use", "Src", "Card", "B&W"]);
+  it("lists Primary, Use, Src, Card, B&W and Ht, with Src read out as Source, B&W as Black and white and Ht as Height", () => {
+    expect(VIEW_STYLE_SEG_LABELS).toEqual(["Primary", "Use", "Src", "Card", "B&W", "Ht"]);
     expect(VIEW_STYLE_SEG_OPTIONS.find((option) => option.id === "source")?.name).toBe("Source");
-    expect(VIEW_STYLE_SEG_COLUMNS).toBe(5);
-    expect(VIEW_STYLE_SEG_OPTIONS.map((option) => option.id)).toEqual(["primary", "use", "source", "uniform", "mono"]);
+    expect(VIEW_STYLE_SEG_COLUMNS).toBe(6);
+    expect(VIEW_STYLE_SEG_OPTIONS.map((option) => option.id)).toEqual(["primary", "use", "source", "uniform", "mono", "height"]);
     expect(VIEW_STYLE_SEG_OPTIONS.find((option) => option.id === "mono")?.name).toBe("Black and white");
+    expect(VIEW_STYLE_SEG_OPTIONS.find((option) => option.id === "height")?.name).toBe("Height");
   });
 
   for (const [viewport, trackWidth] of Object.entries(TRACK_WIDTH_AT_VIEWPORT)) {
-    it(`fits all five segment labels on one row at ${viewport}px viewport (track ${trackWidth}px)`, () => {
+    it(`fits all six segment labels on one row at ${viewport}px viewport (track ${trackWidth}px)`, () => {
       for (const active of VIEW_STYLE_SEG_LABELS) {
         const chromium = VIEW_STYLE_SEG_LABELS.map(
           (label) =>
@@ -58,14 +61,14 @@ describe("view style seg layout", () => {
     });
   }
 
-  it("is 32 high with Geist 11 / 500 labels and 8 px of padding each side", () => {
+  it("is 32 high with Geist 11 / 500 labels and 5 px of padding each side", () => {
     expect(VIEW_STYLE_SEG_HEIGHT_PX).toBe(32);
     expect(VIEW_STYLE_SEG_FONT_SIZE_PX).toBe(11);
     expect(VIEW_STYLE_SEG_FONT_WEIGHT).toBe(500);
-    expect(VIEW_STYLE_SEG_CELL_PADDING_X_PX).toBe(8);
+    expect(VIEW_STYLE_SEG_CELL_PADDING_X_PX).toBe(5);
   });
 
-  it("needs Src: the full Source label does not fit the 222 px track at 11 / 500 with 8 px padding", () => {
+  it("needs Src: the full Source label does not fit the 222 px track at 11 / 500 with 5 px padding", () => {
     const full = VIEW_STYLE_SEG_LABELS.map((label) =>
       label === "Src" ? CHROMIUM_FULL_SOURCE_LABEL_WIDTH_PX : (CHROMIUM_LABEL_WIDTH_PX[label] ?? 0),
     );

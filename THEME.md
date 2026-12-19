@@ -205,6 +205,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--building-uniform` | `#FFFFFF` | Buildings when colour-by-use is off, that legend swatch, and the Rhino Buildings layer. |
 | `--uniform-road` | `#555555` | Road fill in Drawing when the plan building style is uniform (3D Card view uses `--primary-surface` on canvas instead). |
 | `--building-manual` | `#D4A017` | 3D viewport tint for buildings with a manual height override when “Show manual edits” is on. |
+| `--height-band-1` | `#EEF1F4` | 3D Height view style and its key: buildings 1–2 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-2` | `#CAD3DC` | 3D Height view style and its key: buildings 3–5 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-3` | `#9DAEBE` | 3D Height view style and its key: buildings 6–10 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-4` | `#6F879C` | 3D Height view style and its key: buildings 11–25 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-5` | `#46617A` | 3D Height view style and its key: buildings 26–50 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-6` | `#243B52` | 3D Height view style and its key: buildings 51+ storeys (recorded storeys, else height ÷ 3 m). |
 | `--site-building` | `#FFF500` | Buildings on the searched property: site plan, 3D, Rhino `Buildings::Site`, and Illustrator Site buildings layer. Manual-height amber and uniform colour apply to non-site buildings only; site buildings stay yellow unless manual-height tint is on for that building (manual wins in 3D). |
 | `--imported-massing` | `#FFFFFF` | Fallback fill for imported .3dm massing in 3D, Drawing (site plan, figure-ground, exploded axo, isometric), .ai and .3dm, used only when a building has no colour set. Imported buildings normally take their use colour (`--use-unclassified` with no use), or the file colour from the Colour picker in Import (stored with the model). |
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |

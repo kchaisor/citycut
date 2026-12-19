@@ -6,6 +6,7 @@ import { snapWhenTogglingIsoFreeRotate } from "../../lib/isoFreeRotate";
 import { monoSwatchColour } from "../../lib/solarGreyscale";
 import { activeViewStyle, selectViewStyle3d } from "../../lib/view3dDisplay";
 import { VIEW_STYLE_SEG_OPTIONS } from "../../lib/viewStyleSegLayout";
+import { HEIGHT_BANDS } from "../../lib/buildingHeightBands";
 import { contourDrawerLabel } from "../../lib/vicmapContours";
 import { drawingMassingCount } from "../../lib/massingFootprint";
 import { CORNER_LABEL } from "./modelPageConstants";
@@ -86,12 +87,23 @@ export function ModelPageSidebarLeftA({ vm }: { vm: import("./useModelPage").Mod
                       ))}
                     </div>
                     {monoOn && <p className="style-seg-caption">Colours off in B&amp;W</p>}
+                    {viewStyle === "height" && (
+                      <ul className="height-key" aria-label="Building height key, storeys">
+                        {HEIGHT_BANDS.map((band) => (
+                          <li key={band.token} className="height-key-band">
+                            <span className="height-key-swatch" style={{ background: `var(${band.token})` }} />
+                            <span className="height-key-label">{band.keyLabel}</span>
+                          </li>
+                        ))}
+                        <li className="height-key-unit">Storeys (height ÷ 3 m if not recorded)</li>
+                      </ul>
+                    )}
                     <label className="check-field sr-only">
                       <input
                         type="checkbox"
                         checked={view3dDisplay.primaryView}
                         onChange={(event) =>
-                          commitView3dDisplay({ ...view3dDisplay, primaryView: event.target.checked, monoView: false })
+                          commitView3dDisplay({ ...view3dDisplay, primaryView: event.target.checked, monoView: false, heightView: false })
                         }
                       />
                       Primary view
