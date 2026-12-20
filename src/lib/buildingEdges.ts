@@ -4,7 +4,9 @@ import { getColour } from "./colours";
 import { drawingSheetColor } from "./drawingSheet";
 import { SURFACE } from "./surfaceLayers";
 
-export const BUILDING_EDGE_THRESHOLD_DEG = 25;
+import { BUILDING_EDGE_THRESHOLD_DEG } from "./buildingEdgeThreshold";
+
+export { BUILDING_EDGE_THRESHOLD_DEG };
 
 export const BUILDING_EDGE_COLOR = drawingSheetColor("--building-edge");
 

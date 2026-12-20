@@ -101,9 +101,9 @@ export function visibleBuildings(buildings: ParsedMassingBuilding[]): ImportedMa
 
 export function massingBuildingColour(
   massing: Pick<ImportedMassing, "colour">,
-  building: Pick<ImportedMassingBuilding, "colour">,
+  building: Pick<ImportedMassingBuilding, "colour" | "fileColour">,
 ): string {
-  return building.colour ?? massing.colour ?? getColour("--imported-massing");
+  return building.colour ?? massing.colour ?? building.fileColour ?? getColour("--imported-massing");
 }
 
 export function formatMassingHeight(height: number): string {
@@ -170,17 +170,27 @@ export function massingBuildingPart(
   for (let i = 0; i < indices.length; i++) {
     indices[i] = massing.indices[building.triStart * 3 + i]! - building.vertexStart;
   }
-  const starts = massing.partTriangleStarts
-    .filter((start) => start >= building.triStart && start < building.triEnd)
-    .map((start) => start - building.triStart);
-  if (starts[0] !== 0) starts.unshift(0);
-  starts.push(building.triEnd - building.triStart);
+  const slice = (all: number[]) => {
+    const starts = all
+      .filter((start) => start >= building.triStart && start < building.triEnd)
+      .map((start) => start - building.triStart);
+    if (starts[0] !== 0) starts.unshift(0);
+    starts.push(building.triEnd - building.triStart);
+    return starts;
+  };
+  const starts = slice(massing.partTriangleStarts);
+  const edges =
+    massing.edgePositions && building.edgeStart != null && building.edgeEnd != null
+      ? massing.edgePositions.subarray(building.edgeStart, building.edgeEnd)
+      : undefined;
   return {
     ...massing,
+    edgePositions: edges,
     positions: massing.positions.subarray(building.vertexStart * 3, building.vertexEnd * 3),
     indices,
     triangles: building.triEnd - building.triStart,
     partTriangleStarts: starts,
+    ...(massing.objectTriangleStarts ? { objectTriangleStarts: slice(massing.objectTriangleStarts) } : {}),
     buildings: [building],
   };
 }

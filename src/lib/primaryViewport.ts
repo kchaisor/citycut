@@ -211,7 +211,5 @@ export function primaryViewportLighting(primaryView: boolean): {
 }
 
 export {
-  snapshotPrimaryViewportColors as snapshotWhiteCardColors,
-  applyPrimaryViewportTint as applyWhiteCardTint,
   primaryViewportLighting as whiteCardViewportLighting,
 };

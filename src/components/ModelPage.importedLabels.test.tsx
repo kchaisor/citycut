@@ -4,9 +4,9 @@ import type * as THREE from "three";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qaSchemeMassing } from "../lib/qaSchemeFixture";
-import { ModelPage } from "./ModelPage";
 import type { LandmarkScreenState } from "./LandmarkLabelProjector";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 const LANDMARK_NAME = "Eureka Tower";
 const IMPORTED_NAMES = qaSchemeMassing(0).buildings.map((building) => building.name);

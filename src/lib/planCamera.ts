@@ -4,8 +4,6 @@ export const PLAN_VIEW_OFFSET: Vec3 = [0, 1, 0];
 
 export const PLAN_CAMERA_UP: Vec3 = [0, 0, -1];
 
-export const PLAN_FIT_MARGIN = 1.06;
-
 export function planEye(centre: Vec3, distance: number): Vec3 {
   return [centre[0], centre[1] + distance, centre[2] + 0.01];
 }

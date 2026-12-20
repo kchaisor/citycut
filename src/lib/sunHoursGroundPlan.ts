@@ -1,4 +1,5 @@
 import { planShadowOffset, planShadowRings } from "./buildingShadows";
+import { onModelSite } from "./massingContext";
 import { sunAtMelbourneLocal } from "./solar";
 import { castsSunHoursShadow } from "./sunHoursBuildings";
 import { pointInPolygon } from "./useCascade";
@@ -27,16 +28,6 @@ export type SunHoursGroundGrid = {
   stepMinutes: number;
 };
 
-export function planPointInsideAnyBuilding(
-  model: CityModel,
-  east: number,
-  north: number,
-  footprintMask?: readonly ExtrudedFootprintMaskPart[],
-): boolean {
-  const mask = footprintMask ?? buildExtrudedFootprintMask(model.buildings);
-  return planPointUnderExtrudedFootprintMask(mask, east, north);
-}
-
 function groundCellMask(
   model: CityModel,
   footprintMask: readonly ExtrudedFootprintMaskPart[],
@@ -52,7 +43,11 @@ function groundCellMask(
     for (let col = 0; col < cols; col++) {
       const east = originEast + (col + 0.5) * cellM;
       const north = originNorth + (row + 0.5) * cellM;
-      if (!containsPoint(frame, [east, north]) || planPointUnderExtrudedFootprintMask(footprintMask, east, north)) {
+      if (
+        !containsPoint(frame, [east, north]) ||
+        !onModelSite(model.terrain, east, north, model.sideM) ||
+        planPointUnderExtrudedFootprintMask(footprintMask, east, north)
+      ) {
         masked[row * cols + col] = 1;
       }
     }

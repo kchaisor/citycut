@@ -36,8 +36,6 @@ export const LINE_MM = {
   annotation: 0.13,
 } as const;
 
-export type LineRole = keyof typeof LINE_MM;
-
 export const PATH_WIDTH_M = 1.2;
 export const PATH_FILL = COLOUR_FALLBACK["--path-fill"];
 

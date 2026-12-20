@@ -17,10 +17,13 @@ import {
   type GroundWindFlowGrid,
   type GroundWindGridBuilder,
   type GroundWindObstacles,
+  type GroundWindRasterGrid,
 } from "./groundWindField";
 import type { ColourKey } from "./colours";
 import { sectorReferenceSpeedMs, type WindSeasonWeights } from "./windSeasonWeights";
 import { downwindFromSector } from "./windRose";
+import { modelSiteTest } from "./massingContext";
+import { landformFactors, landformGround, landformIsFlat, landformRise } from "./windPlanLandform";
 
 export const WIND_PLAN_SPEED_MAX_MS = 4;
 export const WIND_PLAN_SCALE_PERCENTILE = 0.995;
@@ -72,7 +75,6 @@ export function windPlanSpeedRamp(scaleMaxMs: number): Array<{ token: ColourKey;
 
 export const WIND_PLAN_BLUR_PASSES = 2;
 export const WIND_PLAN_DISPLAY_SIGMA_M = 6;
-export const WIND_PLAN_ROWS_PER_SLICE = 32;
 
 export const STATION_HEIGHT_M = 10;
 export const PEDESTRIAN_HEIGHT_M = 1.5;
@@ -152,13 +154,27 @@ export function windPlanReferenceMs(weights: WindSeasonWeights, sector: number):
 
 export type WindPlanGeometry = Pick<GroundWindObstacles, "cols" | "rows" | "cellM" | "originE" | "originN" | "solid"> & {
   water: Uint8Array;
+  outside?: Uint8Array | null;
 };
 
-export function windPlanPaintsCell(geometry: Pick<WindPlanGeometry, "solid" | "water">, idx: number): boolean {
-  return !geometry.solid[idx] && !geometry.water[idx];
+type PaintMask = Pick<WindPlanGeometry, "solid" | "water" | "outside">;
+
+export function windPlanPaintsCell(geometry: PaintMask, idx: number): boolean {
+  return !geometry.solid[idx] && !geometry.water[idx] && !geometry.outside?.[idx];
 }
 
-export function windPlanUnpaintedMask(geometry: Pick<WindPlanGeometry, "solid" | "water">): Uint8Array {
+export function windPlanOutsideMask(model: CityModel, grid: GroundWindRasterGrid): Uint8Array | null {
+  const onSite = modelSiteTest(model);
+  if (!onSite) return null;
+  const { cols, rows, cellM, originE, originN } = grid;
+  const outside = new Uint8Array(cols * rows);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) outside[j * cols + i] = onSite(originE + (i + 0.5) * cellM, originN + (j + 0.5) * cellM) ? 0 : 1;
+  }
+  return outside;
+}
+
+export function windPlanUnpaintedMask(geometry: PaintMask): Uint8Array {
   const mask = new Uint8Array(geometry.solid.length);
   for (let idx = 0; idx < mask.length; idx++) mask[idx] = windPlanPaintsCell(geometry, idx) ? 0 : 1;
   return mask;
@@ -194,6 +210,8 @@ type PlanFlow = {
   water: Uint8Array;
   hasWater: boolean;
   heightFactors: Map<number, Float32Array>;
+  landform: Float32Array | null;
+  outside: Uint8Array | null;
 };
 
 type PlanCache = {
@@ -378,16 +396,36 @@ function hashWords(hash: number, words: Uint32Array): number {
   return h;
 }
 
-export function windPlanSiteFingerprint(obs: GroundWindObstacles, water: Uint8Array): string {
+export function windPlanSiteFingerprint(
+  obs: GroundWindObstacles,
+  water: Uint8Array,
+  landform: Float32Array | null = null,
+  outside: Uint8Array | null = null,
+): string {
   const waterWords = new Uint32Array(water.length);
   waterWords.set(water);
   let h = 0x811c9dc5;
   h = hashWords(h, new Uint32Array(obs.heights.buffer, obs.heights.byteOffset, obs.heights.length));
   h = hashWords(h, new Uint32Array(obs.canopy.buffer, obs.canopy.byteOffset, obs.canopy.length));
   h = hashWords(h, waterWords);
+  if (landform) h = hashWords(h, new Uint32Array(landform.buffer, landform.byteOffset, landform.length));
+  if (outside) h = hashWords(h, Uint32Array.from(outside));
   let cells = 0;
   for (let idx = 0; idx < water.length; idx++) cells += water[idx]! + obs.solid[idx]! * 2;
   return `${obs.cols}x${obs.rows}@${obs.cellM}:${obs.originE},${obs.originN}:${cells}:${h.toString(16)}`;
+}
+
+export function windPlanLandformRise(model: CityModel, grid: GroundWindObstacles): Float32Array | null {
+  const ground = landformGround(model, grid);
+  if (!ground) return null;
+  const rise = landformRise(ground, grid.cols, grid.rows, grid.cellM);
+  return landformIsFlat(rise) ? null : rise;
+}
+
+export function withLandform(ratio: Float32Array, factors: Float32Array): Float32Array {
+  const out = new Float32Array(ratio.length);
+  for (let idx = 0; idx < out.length; idx++) out[idx] = ratio[idx]! * factors[idx]!;
+  return out;
 }
 
 function planFlow(model: CityModel): PlanFlow {
@@ -400,8 +438,10 @@ function planFlow(model: CityModel): PlanFlow {
     const padded: GroundWindFieldCache = { model, obstacles: periodicPadObstacles(inner, pad), grids: new Map(), builds: 0 };
     const water = rasterGroundWindWater(model, inner, inner.solid);
     const hasWater = water.some((cell) => cell === 1);
-    const fingerprint = windPlanSiteFingerprint(inner, water);
-    cache.flow = { inner, fingerprint, pad, padded, ratios: new Map(), directions: new Map(), water, hasWater, heightFactors: new Map() };
+    const landform = windPlanLandformRise(model, inner);
+    const outside = windPlanOutsideMask(model, inner);
+    const fingerprint = windPlanSiteFingerprint(inner, water, landform, outside);
+    cache.flow = { inner, fingerprint, pad, padded, ratios: new Map(), directions: new Map(), water, hasWater, heightFactors: new Map(), landform, outside };
   }
   return cache.flow;
 }
@@ -432,6 +472,7 @@ function createPlanRatioJob(model: CityModel, sector: number): PlanRatioJob {
       const grid = builder.finish();
       flow.padded.grids.delete(sector);
       ratio = windPlanRatioField(grid, flow.pad, flow.inner.cols, flow.inner.rows);
+      if (flow.landform) ratio = withLandform(ratio, landformFactors(flow.landform, flow.inner, sector));
       directions = windPlanFlowDirections(grid, flow.pad, flow.inner.cols, flow.inner.rows);
       flow.ratios.set(sector, ratio);
       flow.directions.set(sector, directions);
@@ -443,8 +484,12 @@ function createPlanRatioJob(model: CityModel, sector: number): PlanRatioJob {
   };
 }
 
-export function windPlanGeometry(obs: GroundWindObstacles, water: Uint8Array = new Uint8Array(obs.solid.length)): WindPlanGeometry {
-  return { cols: obs.cols, rows: obs.rows, cellM: obs.cellM, originE: obs.originE, originN: obs.originN, solid: obs.solid, water };
+export function windPlanGeometry(
+  obs: GroundWindObstacles,
+  water: Uint8Array = new Uint8Array(obs.solid.length),
+  outside: Uint8Array | null = null,
+): WindPlanGeometry {
+  return { cols: obs.cols, rows: obs.rows, cellM: obs.cellM, originE: obs.originE, originN: obs.originN, solid: obs.solid, water, outside };
 }
 
 export function windPlanSpeedField(ratio: ArrayLike<number>, referenceMs: number): Float32Array {
@@ -525,7 +570,7 @@ export function createWindPlanScaleJob(model: CityModel, views: readonly WindPla
     if (!siteScaleRatios.has(ratioKey(sector))) {
       ratioJob ??= createPlanRatioJob(model, sector);
       if (!ratioJob.step(budgetMs)) return false;
-      rememberSite(siteScaleRatios, ratioKey(sector), windPlanScaleRatio(ratioJob.ratio()!, windPlanGeometry(flow.inner, flow.water), sectorHeightFactors(flow, sector)));
+      rememberSite(siteScaleRatios, ratioKey(sector), windPlanScaleRatio(ratioJob.ratio()!, windPlanGeometry(flow.inner, flow.water, flow.outside), sectorHeightFactors(flow, sector)));
       ratioJob = null;
     }
     sectorAt += 1;
@@ -552,7 +597,7 @@ export function buildWindPlanRatio(
   const job = createPlanRatioJob(model, groundWindSector(sector));
   while (!job.step(Infinity));
   const flow = job.flow()!;
-  return { geometry: windPlanGeometry(flow.inner, flow.water), ratio: job.ratio()!, directions: job.directions()! };
+  return { geometry: windPlanGeometry(flow.inner, flow.water, flow.outside), ratio: job.ratio()!, directions: job.directions()! };
 }
 
 export function createWindPlanSpeedJob(
@@ -576,7 +621,7 @@ export function createWindPlanSpeedJob(
         if (now() - start >= budgetMs) return false;
       }
       const flow = ratioJob!.flow()!;
-      const geometry = windPlanGeometry(flow.inner, flow.water);
+      const geometry = windPlanGeometry(flow.inner, flow.water, flow.outside);
       const speedMs = windPlanDisplayField(ratioJob!.ratio()!, geometry, referenceMs, sectorHeightFactors(flow, sector));
       const directions = ratioJob!.directions()!;
       result = { key, sector, referenceMs, geometry, speedMs, flow: { east: directions.east, north: directions.north, speedMs } };

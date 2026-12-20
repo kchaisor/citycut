@@ -173,15 +173,3 @@ export function WindStreaks({
   );
   return <WindArrowsInner buffer={buffer} stats={stats} animate={animate} />;
 }
-
-export function WindStaticArrows({
-  sideM,
-  stats,
-  terrain,
-}: {
-  sideM: number;
-  stats: WindPeriodStats;
-  terrain?: TerrainField | null;
-}) {
-  return <WindStreaks sideM={sideM} stats={stats} animate={false} terrain={terrain} />;
-}

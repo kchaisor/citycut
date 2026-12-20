@@ -28,6 +28,7 @@ import { treeSize } from "./trees";
 import type { CanopyPatch, TreeContext } from "./parseOsm";
 import { stableNumericId, tileRange } from "./overtureTiles";
 import type { AreaFeat, CarParkArea, LonLat, Pt, Ring, TreeFeat } from "../types";
+import { throwIfAborted } from "./http";
 
 export const OVERTURE_BASE_ZOOM = 13;
 const MIN_AREA = 4;
@@ -276,7 +277,7 @@ export async function fetchOvertureBaseForCut(
   let hasEsaLandCover = false;
 
   for (const { z, x, y } of tiles) {
-    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    throwIfAborted(signal);
     const tile = await pmtiles.getZxy(z, x, y, signal);
     if (!tile?.data) continue;
     if (options.trees) overtureTrees.push(...treesFromLandTile(tile.data, z, x, y, origin, sideM, frameShape, frameSize));

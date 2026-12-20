@@ -6,18 +6,6 @@ export const SOLAR_SUMMER = { month: 12, day: 22, label: "Summer solstice" };
 export const SOLAR_WINTER = { month: 6, day: 21, label: "Winter solstice" };
 export const SOLAR_EQUINOX = { month: 9, day: 22, label: "Equinox" };
 
-export type SolarPresetId = "equinox-9" | "equinox-12" | "equinox-15" | "winter-12";
-
-export const SOLAR_PRESETS: Record<
-  SolarPresetId,
-  { label: string; month: number; day: number; hour: number; minute: number }
-> = {
-  "equinox-9": { label: "Equinox 9am", month: SOLAR_EQUINOX.month, day: SOLAR_EQUINOX.day, hour: 9, minute: 0 },
-  "equinox-12": { label: "Equinox 12pm", month: SOLAR_EQUINOX.month, day: SOLAR_EQUINOX.day, hour: 12, minute: 0 },
-  "equinox-15": { label: "Equinox 3pm", month: SOLAR_EQUINOX.month, day: SOLAR_EQUINOX.day, hour: 15, minute: 0 },
-  "winter-12": { label: "Winter solstice 12pm", month: SOLAR_WINTER.month, day: SOLAR_WINTER.day, hour: 12, minute: 0 },
-};
-
 export type ShadowStandardId = "rescode-sep" | "winter-jun-public";
 
 export const SHADOW_STANDARDS: Record<
@@ -190,17 +178,6 @@ export function daylightHourMarks(lat: number, lon: number, year: number, month:
     if (sample.aboveHorizon) marks.push({ hour, sample });
   }
   return marks;
-}
-
-export function dayOfYear(year: number, month: number, day: number): number {
-  const utc = Date.UTC(year, month - 1, day);
-  const start = Date.UTC(year, 0, 0);
-  return Math.floor((utc - start) / 86_400_000);
-}
-
-export function dateFromDayOfYear(year: number, doy: number): { month: number; day: number } {
-  const date = new Date(Date.UTC(year, 0, doy));
-  return { month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 }
 
 export const KEY_DATE_HOURS: readonly number[] = [9, 10, 11, 12, 13, 14, 15];

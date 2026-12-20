@@ -32,6 +32,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     colourByUse,
     displayModel,
     windModel,
+    analysisModel,
     windPlanOutlineModel,
     drawing,
     drawingLandmarkSources,
@@ -150,6 +151,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
               <Scene3D
                 model={displayModel}
                 windModel={windModel}
+                analysisModel={analysisModel}
                 windPlanOutlineModel={windPlanOutlineModel}
                 uniformBuildings={!colourByUse && !showSource}
                 colourBySource={showSource}
@@ -203,6 +205,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 active={tab === "3d"}
                 display={view3dDisplay}
                 importedMassing={massing.group}
+                importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
                 onScenePoint={walkDrawing ? walk.addPoint : massing.onScenePoint}
                 quality={renderQuality}

@@ -12,9 +12,11 @@ import {
   parseMassing3dm,
   placedLocal,
   placedMga,
+  rhinoColourHex,
   toImportedMassing,
   type ImportedMassing,
 } from "./massingImport";
+import { massingBuildingColour } from "./massingBuildings";
 import type { CityModel, Pt } from "../types";
 
 const origin = { lon: 144.98038, lat: -37.81356 };
@@ -47,7 +49,13 @@ const model: CityModel = {
 
 type Rhino = Awaited<ReturnType<typeof loadRhino>>;
 
-function addBox(rhino: Rhino, doc: InstanceType<Rhino["File3dm"]>, min: number[], max: number[]) {
+function addBox(
+  rhino: Rhino,
+  doc: InstanceType<Rhino["File3dm"]>,
+  min: number[],
+  max: number[],
+  attributes = new rhino.ObjectAttributes(),
+) {
   const mesh = new rhino.Mesh();
   const v = mesh.vertices();
   v.useDoublePrecisionVertices = true;
@@ -64,7 +72,7 @@ function addBox(rhino: Rhino, doc: InstanceType<Rhino["File3dm"]>, min: number[]
   f.addQuadFace(1, 2, 6, 5);
   f.addQuadFace(2, 3, 7, 6);
   f.addQuadFace(3, 0, 4, 7);
-  doc.objects().addMesh(mesh, new rhino.ObjectAttributes());
+  doc.objects().addMesh(mesh, attributes);
 }
 
 function asImported(parsed: ReturnType<typeof parseMassing3dm>, bytes: number): ImportedMassing {
@@ -174,9 +182,81 @@ describe(".3dm massing import", () => {
     const bytes = doc.toByteArray();
     doc.destroy();
     expect(() => parseMassing3dm(rhino, bytes)).toThrow(/_Mesh/);
-    expect(() => parseMassing3dm(rhino, new Uint8Array(50 * 1024 * 1024 + 1))).toThrow(MassingImportError);
+    expect(() => parseMassing3dm(rhino, new Uint8Array(500 * 1024 * 1024 + 1))).toThrow(MassingImportError);
     expect(canAddMassing(Array.from({ length: 20 }, () => ({ triangles: 1 })), 1)).toMatch(/20/);
-    expect(canAddMassing([{ triangles: 499_999 }], 2)).toMatch(/500,000/);
+    expect(canAddMassing([{ triangles: 1_999_999 }], 2)).toMatch(/2,000,000/);
     expect(canAddMassing([], 12)).toBeNull();
+  });
+});
+
+describe("imported layer colours", () => {
+  it("takes each layer's Rhino colour, or the object's own colour when it has one", async () => {
+    const rhino = await loadRhino();
+    const doc = new rhino.File3dm();
+    doc.settings().modelUnitSystem = rhino.UnitSystem.Meters;
+    const layer = (name: string, color: { r: number; g: number; b: number; a: number }) => {
+      const l = new rhino.Layer();
+      l.name = name;
+      l.color = color;
+      return doc.layers().add(l);
+    };
+    const red = layer("Towers", { r: 200, g: 30, b: 40, a: 255 });
+    const blue = layer("Podium", { r: 20, g: 60, b: 220, a: 255 });
+    const onLayer = (index: number) => {
+      const attributes = new rhino.ObjectAttributes();
+      attributes.layerIndex = index;
+      return attributes;
+    };
+    addBox(rhino, doc, [331000, 6250000, 0], [331010, 6250010, 30], onLayer(red));
+    const own = onLayer(blue);
+    own.colorSource = rhino.ObjectColorSource.ColorFromObject;
+    own.objectColor = { r: 10, g: 160, b: 90, a: 255 };
+    addBox(rhino, doc, [331020, 6250000, 0], [331030, 6250010, 10], own);
+    addBox(rhino, doc, [331040, 6250000, 0], [331050, 6250010, 10], onLayer(layer("Black", { r: 0, g: 0, b: 0, a: 255 })));
+    const parsed = parseMassing3dm(rhino, doc.toByteArray());
+    doc.destroy();
+    const byName = new Map(parsed.buildings.map((building) => [building.name, building]));
+    expect(byName.get("Towers")!.fileColour).toBe("#c81e28");
+    expect(byName.get("Podium")!.fileColour).toBe("#0aa05a");
+    expect(byName.get("Black")!.fileColour).toBeUndefined();
+
+    const item = asImported(parsed, 1);
+    const towers = item.buildings.find((building) => building.name === "Towers")!;
+    expect(massingBuildingColour(item, towers)).toBe("#c81e28");
+    expect(massingBuildingColour({ ...item, colour: "#123456" }, towers)).toBe("#123456");
+    expect(massingBuildingColour(item, { ...towers, colour: "#abcdef" })).toBe("#abcdef");
+  });
+
+  it("formats Rhino colours as hex", () => {
+    expect(rhinoColourHex({ r: 0, g: 0, b: 0 })).toBe("#000000");
+    expect(rhinoColourHex({ r: 255, g: 128, b: 1 })).toBe("#ff8001");
+    expect(rhinoColourHex(null)).toBeUndefined();
+  });
+});
+
+describe("placedLocal accuracy and reuse", () => {
+  it("matches the exact projection within 1 mm across a 4 km model, rotated", () => {
+    const origin = { lon: 145.21555, lat: -37.98382 };
+    const zone = 55;
+    const [e0, n0] = projectLocal([0, 0], origin, zone);
+    const positions = new Float32Array([-2000, -2000, 0, 2000, -2000, 10, 2000, 2000, 20, -2000, 2000, 30, 137, -911, 5]);
+    const placement = { e: e0 + 250, n: n0 - 400, base: 3, rotDeg: 17 };
+    const local = placedLocal({ positions }, placement, origin, zone);
+    for (let i = 0; i < positions.length / 3; i++) {
+      const [e, n, z] = placedMga({ positions }, placement, i);
+      const [x, y] = mgaToLocal(e, n, origin, zone);
+      expect(Math.abs(local[i * 3]! - x)).toBeLessThan(0.001);
+      expect(Math.abs(local[i * 3 + 1]! - y)).toBeLessThan(0.001);
+      expect(local[i * 3 + 2]).toBeCloseTo(z, 6);
+    }
+  });
+
+  it("reuses the result until the placement changes", () => {
+    const origin = { lon: 145.21555, lat: -37.98382 };
+    const positions = new Float32Array([0, 0, 0, 10, 0, 0, 10, 10, 5]);
+    const placement = { e: 350_000, n: 5_794_000, base: 0, rotDeg: 0 };
+    const first = placedLocal({ positions }, placement, origin, 55);
+    expect(placedLocal({ positions }, { ...placement }, origin, 55)).toBe(first);
+    expect(placedLocal({ positions }, { ...placement, rotDeg: 90 }, origin, 55)).not.toBe(first);
   });
 });

@@ -26,10 +26,6 @@ export function studioCompassAriaLabel(cameraHeadingDeg: number): string {
   return `North, heading ${deg}°`;
 }
 
-export const STUDIO_COMPASS_INSET_PX = 16;
-export const STUDIO_COMPASS_HIT_PX = 44;
-export const STUDIO_COMPASS_GAP_PX = 16;
-
 export function studioCompassVisible(projection: "perspective" | "iso" | "plan", freeRotate: boolean): boolean {
   if (projection === "perspective") return true;
   if (projection === "iso" && freeRotate) return true;

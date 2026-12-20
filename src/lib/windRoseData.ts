@@ -1,17 +1,10 @@
 import type { WindPeriodId } from "./windRose";
-import { CALM_SPEED_MS, WIND_SPEED_BIN_EDGES_MS } from "./windBins";
 
 export const WIND_ROSE_ASSET_VERSION = 3;
 export const WIND_ROSE_SUPPORTED_ASSET_VERSIONS: readonly number[] = [1, 2, WIND_ROSE_ASSET_VERSION];
-export { CALM_SPEED_MS, WIND_SPEED_BIN_EDGES_MS };
 export const WIND_ROSE_SOURCE = "climate.onebuilding.org TMYx EPW";
 
 export type WindRoseSeasonId = Exclude<WindPeriodId, `month-${number}`>;
-
-export type WindRoseSector = {
-  dirDeg: number;
-  speedBins: number[];
-};
 
 export type WindRoseStationMeta = {
   name: string;
@@ -23,16 +16,6 @@ export type WindRoseStationMeta = {
   periodStart: string;
   periodEnd: string;
   source: string;
-};
-
-export type WindRose = {
-  station: WindRoseStationMeta;
-  season: WindRoseSeasonId;
-  sectors: WindRoseSector[];
-  calmPct: number;
-  speedBinEdgesMs: number[];
-  prevailingDirDeg: number;
-  meanSpeedMs: number;
 };
 
 export type WindRoseDaypartRecord = {
