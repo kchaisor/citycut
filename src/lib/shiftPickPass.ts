@@ -7,10 +7,16 @@ export function setShiftPickClass(on: boolean): void {
 
 export const CARD_CONTROL_SELECTOR = "button, input, select, textarea, a, label";
 
-const passedThroughCard = new WeakSet<Event>();
+export const CARD_PICK_ANY_ATTR = "data-pick-any";
+
+const passedThroughCard = new WeakMap<Event, Element>();
 
 export function isCardPassThrough(event: Event): boolean {
   return passedThroughCard.has(event);
+}
+
+export function cardPassesAnyPick(event: Event): boolean {
+  return passedThroughCard.get(event)?.hasAttribute(CARD_PICK_ANY_ATTR) ?? false;
 }
 
 const OVERLAY_SCROLLBAR_PX = 14;
@@ -69,7 +75,7 @@ function retargetToCanvas(event: MouseEvent): void {
   };
   const Ctor = event.constructor as typeof PointerEvent;
   const passed = new Ctor(event.type, init);
-  passedThroughCard.add(passed);
+  passedThroughCard.set(passed, card);
   canvas.dispatchEvent(passed);
 }
 
