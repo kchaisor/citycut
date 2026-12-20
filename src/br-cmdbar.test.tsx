@@ -32,7 +32,7 @@ vi.mock("./components/CommandBar", () => ({
   },
 }));
 
-vi.mock("./components/ModelPage", () => ({ ModelPage: () => <div className="model" /> }));
+vi.mock("./components/model/ModelPage", () => ({ ModelPage: () => <div className="model" /> }));
 
 beforeEach(() => {
   window.history.replaceState({}, "", "/citycut/");

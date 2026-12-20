@@ -80,6 +80,7 @@ export type BuildingFeat = {
   importedMassingShadowCaster?: true;
   importedMassingSkipShadow?: true;
   importedTopZ?: number;
+  importedRise?: number;
   importedColour?: string;
   importedBuilding?: ImportedBuildingRef;
   heightManual?: true;
@@ -188,6 +189,7 @@ export type TerrainField = {
   zoom: number;
   metresPerPixel: number;
   source: string;
+  siteMask?: Uint8Array;
 };
 
 export type SiteFrameShape = "square" | "circle" | "a3";
@@ -219,6 +221,7 @@ export type CityModel = {
   treeSource?: TreeSourceInfo;
   sourceNote: string;
   terrain?: TerrainField | null;
+  groundless?: boolean;
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];

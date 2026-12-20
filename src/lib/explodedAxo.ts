@@ -816,6 +816,7 @@ export function buildExplodedAxoLayers(
 
   for (const id of settings.layerOrder) {
     if (!settings.layerVisible[id]) continue;
+    if (model.groundless && id !== "buildings") continue;
     const liftM = lifts.get(id)!;
     let plateOutlineD = axoPlateOutlineBaseD(model.sideM, shape);
     let clipD = plateOutlineD;

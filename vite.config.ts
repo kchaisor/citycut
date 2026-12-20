@@ -4,6 +4,9 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "/citycut/",
   plugins: [react()],
+  worker: {
+    format: "es",
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,
@@ -23,6 +26,7 @@ export default defineConfig({
   test: {
     environment: "node",
     css: true,
+    setupFiles: ["src/lib/test/offlineSetup.ts"],
     exclude: ["node_modules/**", "dist/**", "src/e2e/**", "tests/visual/**"],
   },
 });

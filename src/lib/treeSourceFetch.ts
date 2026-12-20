@@ -5,6 +5,7 @@
  * ArcGIS or Opendatasoft page fails on its own and the pages that did arrive are kept. A source
  * that loads nothing, or only part of the frame, reports why, so the Tree sizes panel can say so.
  */
+import { sleep, throwIfAborted } from "./http";
 
 export const TREE_PAGE_TIMEOUT_MS = 20_000;
 
@@ -22,7 +23,7 @@ export async function fetchTreePage(
   signal?: AbortSignal,
   timeoutMs = TREE_PAGE_TIMEOUT_MS,
 ): Promise<Response> {
-  if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+  throwIfAborted(signal);
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -85,17 +86,7 @@ export async function readTreePageWithRetry<T>(
     return await read();
   } catch (err) {
     if (signal?.aborted || !transientTreePageError(err)) throw err;
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(resolve, retryMs);
-      signal?.addEventListener(
-        "abort",
-        () => {
-          clearTimeout(timer);
-          reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-        },
-        { once: true },
-      );
-    });
+    await sleep(retryMs, signal);
     return read();
   }
 }

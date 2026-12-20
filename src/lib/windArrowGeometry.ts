@@ -510,25 +510,6 @@ export function arrowHeadTriangle(curve: WindArrowCurve): ArrowHeadTriangle {
   };
 }
 
-export function arrowHeadSegmentPositions(curve: WindArrowCurve, _sideM: number): Float32Array {
-  const tri = arrowHeadTriangle(curve);
-  const p = tri.positions;
-  return new Float32Array([
-    p[3]!,
-    p[4]!,
-    p[5]!,
-    p[0]!,
-    p[1]!,
-    p[2]!,
-    p[6]!,
-    p[7]!,
-    p[8]!,
-    p[0]!,
-    p[1]!,
-    p[2]!,
-  ]);
-}
-
 export function writeLinePositions(geometry: LineGeometry | LineSegmentsGeometry, positions: Float32Array): void {
   const start = geometry.attributes.instanceStart as InterleavedBufferAttribute | undefined;
   if (!start) {

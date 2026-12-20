@@ -31,12 +31,6 @@ export function speedBinIndexMs(speedMs: number, edges: readonly number[] = WIND
   return edges.length - 2;
 }
 
-export function speedBinMidMs(band: number, edges: readonly number[] = WIND_SPEED_BIN_EDGES_MS): number {
-  const lo = edges[band]!;
-  const hi = edges[band + 1] ?? lo + 20;
-  return (lo + hi) / 2;
-}
-
 export function parseEpwLocation(line: string): { name: string; lat: number; lon: number; heightM: number } | null {
   if (!line.startsWith("LOCATION,")) return null;
   const parts = line.split(",");

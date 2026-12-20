@@ -406,10 +406,6 @@ function planStreamFans(streams: readonly PrevailingStream[], site: StreamSite):
   return open;
 }
 
-export function streamFanPlacements(streams: readonly PrevailingStream[], site: StreamSite): StreamFanPlacement[] {
-  return planStreamFans(streams, site).placements;
-}
-
 function pointsWithin(courses: readonly ClippedCourse[], reaches: readonly CourseReach[]): StreamPoint[] {
   return courses.flatMap((course, i) => course.points.filter((_, j) => course.cum[j]! >= reaches[i]!.from && course.cum[j]! <= reaches[i]!.to));
 }

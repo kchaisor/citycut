@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { intersectionAreaM2 } from "./comBuildingHeightsMatch";
 import { buildCityGroup, disposeObject } from "./buildCity";
-import { dedupeAreas, dedupeBuildings, dedupeRoads } from "./footprints";
+import { dedupeAreas, dedupeRoads } from "./footprints";
 import { footpathStrips, unionFootpathStrips } from "./roadFill";
 import { openRing, signedArea } from "./geo";
 import { planPaths } from "./svgPlan";
@@ -23,16 +23,6 @@ function iou(a: Pick<BuildingFeat, "ring" | "holes">, b: Pick<BuildingFeat, "rin
   return union > 0 ? inter / union : 0;
 }
 
-export type DuplicateAuditCounts = {
-  buildingsBefore: number;
-  buildingsAfter: number;
-  buildingPairsRemoved: number;
-  blockPolygons: number;
-  greenPolygons: number;
-  waterPolygons: number;
-  duplicateBuildingPairs: { a: number; b: number; iou: number }[];
-};
-
 export function findDuplicateBuildingPairs(
   buildings: BuildingFeat[],
   threshold = 0.5,
@@ -45,21 +35,6 @@ export function findDuplicateBuildingPairs(
     }
   }
   return pairs;
-}
-
-export function layerCountsForModel(model: CityModel): DuplicateAuditCounts {
-  const blocks = model.blocks ?? [];
-  const greens = model.areas.filter((a) => a.kind === "green");
-  const waters = model.areas.filter((a) => a.kind === "water");
-  return {
-    buildingsBefore: model.buildings.length,
-    buildingsAfter: model.buildings.length,
-    buildingPairsRemoved: 0,
-    blockPolygons: blocks.length,
-    greenPolygons: greens.length,
-    waterPolygons: waters.length,
-    duplicateBuildingPairs: findDuplicateBuildingPairs(model.buildings),
-  };
 }
 
 export function findDuplicateSurfaceEmits(areas: AreaFeat[]): string[] {
@@ -252,13 +227,6 @@ export function roadDedupeCounts(roads: RoadFeat[]): { beforeDedupe: number; aft
 
 export function areaDedupeCounts(areas: AreaFeat[]): { beforeDedupe: number; afterDedupe: number } {
   return { beforeDedupe: areas.length, afterDedupe: dedupeAreas(areas).length };
-}
-
-export function buildingDedupeCounts(buildings: BuildingFeat[]): {
-  beforeDedupe: number;
-  afterDedupe: number;
-} {
-  return { beforeDedupe: buildings.length, afterDedupe: dedupeBuildings(buildings).length };
 }
 
 export function footpathEmitCounts(model: CityModel): { centrelineCount: number; unionPolygonCount: number } {
