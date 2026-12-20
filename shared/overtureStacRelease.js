@@ -1,5 +1,5 @@
 /** Pinned when the STAC catalog cannot be read. Only a few releases stay hosted. */
-export const OVERTURE_RELEASE_FALLBACK = "2026-11-18.0";
+export const OVERTURE_RELEASE_FALLBACK = "2026-12-16.0";
 
 const RELEASE_ID = /^\d{4}-\d{2}-\d{2}\.\d+$/;
 
