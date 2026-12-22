@@ -599,7 +599,7 @@ export function MapStage({
                     cy="50%"
                     r="calc(50% - 1px)"
                     fill="none"
-                    stroke="var(--ink)"
+                    stroke="var(--map-ink)"
                     strokeWidth="2"
                     strokeDasharray="6 4"
                   />

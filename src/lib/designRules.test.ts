@@ -33,7 +33,7 @@ const SMALL_TEXT_BASELINE: Record<string, number> = {
   "src/floating.css": 14,
 };
 const RAW_COLOUR_BASELINE: Record<string, number> = {
-  "src/floating.css": 84,
+  "src/floating.css": 64,
   "src/index.css": 51,
 };
 const FONT_FAMILY_BASELINE: Record<string, number> = {

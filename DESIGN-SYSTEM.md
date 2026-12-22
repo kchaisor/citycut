@@ -38,20 +38,20 @@ Weights: **400 / 500 / 600 / 700** only (560 → 500, 650 → 600, 800 → 700).
 
 ## 4. Colours
 
-Fills, map/plan/3D colours and line weights are defined **only** in `src/colours.css` and `src/drawing-style.css` (see THEME.md). Don't copy them here or into components. UI chrome is below. The contrast numbers are computed (WCAG 2.x) on the composited HUD card `#FCFBF9`, which is `--bg-card` over white. Over the darkest 3D road it composites to `#F2F1EF`, and every pass below still holds there.
+Fills, map/plan/3D colours and line weights are defined **only** in `src/colours.css` and `src/drawing-style.css` (see THEME.md). Don't copy them here or into components. UI chrome is below. The contrast numbers are computed (WCAG 2.x) on the charcoal HUD card `#242423` (`--bg-card`) and on `--bg-sub` `#2E2E2C`. The chrome follows a Minemal-inspired dark look: charcoal islands, warm off-white ink, one muted gold accent. Ink drawn on the light basemap uses `--map-ink` `#1A1916`.
 
 | Token | Hex | Role | vs card | vs `--bg-sub` | Verdict |
 |---|---|---|---|---|---|
 | `--bg-card` | `rgb(252 251 249 / 94%)` + blur 18 | Every HUD island and panel. Uniform: no second background, no inner borders | – | – | – |
 | `--bg-elev` | `#FFFFFF` | Selected sub-option, popovers, search results | – | – | – |
 | `--bg-sub` | `#F2F1EC` | Tracks, KPI cells, tonal buttons, chips, row hover | 1.09 | – | Fill only |
-| `--ink` | `#141413` | Primary text, icons, accent edges, inverse fills | 17.82 | 16.30 | ✅ |
-| `--ink-2` | `#4A4945` | Secondary text, inactive mode buttons | 8.71 | 7.97 | ✅ |
-| `--ink-3` | **`#6B6963`** (was `#787670`) | Muted text: section headers, meta, counts, inactive segments | 5.31 (was 4.39 ❌) | 4.85 (was 4.02 ❌) | ✅ after fix |
-| `--on-ink` | `#FFFFFF` | Text on an `--ink` fill (2× PNG, Solar Study, tooltip) | 18.43 on ink | | ✅ |
-| `--accent` | `#FFF500` | **Fill only**: current mode or tool, primary CTA, active tick, Ready dot | 1.11 | 1.01 | Always add a 1px `--ink` edge (17.0) |
-| `--accent-ink` | = `--ink` | Text on accent | 16.08 on accent | | ✅ |
-| `--accent-hover` | `#FFF9A6` | Accent under the pointer | | | Keep the edge |
+| `--ink` | `#ECEAE4` | Primary text, icons, inverse fills | 12.91 | 11.31 | ✅ |
+| `--ink-2` | `#C4C0B7` | Secondary text, inactive mode buttons | 8.56 | 7.50 | ✅ |
+| `--ink-3` | `#A39F96` | Muted text: section headers, meta, counts, inactive segments | 5.89 | 5.16 | ✅ |
+| `--on-ink` | `#1A1916` | Text on an `--ink` fill (Export sheets, selected date pills, tooltip) | 14.61 on ink | | ✅ |
+| `--accent` | `#C9A13B` (muted gold) | **Fill only**: current mode or tool, active tick, Ready dot, hover of pill buttons | 6.40 | 5.60 | Edge is the accent itself |
+| `--accent-ink` | `#1A1916` | Text on accent | 7.24 on accent | | ✅ |
+| `--accent-hover` | `#D9B65A` | Accent under the pointer | | | |
 | yellow text | `--accent` on `--ink` only | Time readout, loading % | 16.08 | | ✅ Never on white (1.11) |
 | `--border-outer` | ink at 13% | Island outline (decorative, backed by shadow) | 1.31 | | Never the only boundary of a control |
 | `--border-subtle` | ink at 8% | Dividers inside panels, tonal button edge | 1.18 | | Decorative |
@@ -87,7 +87,8 @@ Colour is never the only signal: a state change also changes the weight, the edg
 | `--radius-xs` | 4px | Checkboxes, swatches, tags (2, 3, 3.5) |
 | `--radius-sm` | 6px | Controls ≤ 28px: segments, rows, chips (square), tonal buttons, tooltips (5, 5.5) |
 | `--radius-md` | 8px | 30–32px buttons, segment tracks, KPI cells, inputs inside panels (7, 9, 10) |
-| `--radius-lg` | 12px | Every HUD island, popover and console (11, 13) |
+| `--radius-lg` | 4px | Every HUD island, popover and console (flat, Minemal-style corners) |
+| `--radius-pill` | 999px | Outline pill buttons: Create model and exports |
 | `--radius-pill` | 999px | Recent-chip row, round chips (99px) |
 | circle | 50% | Dots, compass, avatar marks |
 
