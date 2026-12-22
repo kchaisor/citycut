@@ -90,9 +90,9 @@
   --float-line: var(--text);
   --float-tile-line: #9A9CA1;
   --float-label-on-map: var(--sidebar-text);
-  --map-ink: #1A1916;
+  --map-ink: #ECEAE4;
   --grid-cross: var(--map-ink);
-  --grid-cross-opacity: 0.7;
+  --grid-cross-opacity: 0.35;
   --grid-cross-arm: 4.2px;
   --model-grid-line: #FFFFFF;
   --panel-3d-bg: #1F1F1E;

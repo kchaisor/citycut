@@ -34,7 +34,7 @@ const SMALL_TEXT_BASELINE: Record<string, number> = {
 };
 const RAW_COLOUR_BASELINE: Record<string, number> = {
   "src/floating.css": 64,
-  "src/index.css": 51,
+  "src/index.css": 50,
 };
 const FONT_FAMILY_BASELINE: Record<string, number> = {
   "src/components/DrawingExplodedAxo.tsx": 4,

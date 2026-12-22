@@ -38,7 +38,7 @@ Weights: **400 / 500 / 600 / 700** only (560 → 500, 650 → 600, 800 → 700).
 
 ## 4. Colours
 
-Fills, map/plan/3D colours and line weights are defined **only** in `src/colours.css` and `src/drawing-style.css` (see THEME.md). Don't copy them here or into components. UI chrome is below. The contrast numbers are computed (WCAG 2.x) on the charcoal HUD card `#242423` (`--bg-card`) and on `--bg-sub` `#2E2E2C`. The chrome follows a Minemal-inspired dark look: charcoal islands, warm off-white ink, one muted gold accent. Ink drawn on the light basemap uses `--map-ink` `#1A1916`.
+Fills, map/plan/3D colours and line weights are defined **only** in `src/colours.css` and `src/drawing-style.css` (see THEME.md). Don't copy them here or into components. UI chrome is below. The contrast numbers are computed (WCAG 2.x) on the charcoal HUD card `#242423` (`--bg-card`) and on `--bg-sub` `#2E2E2C`. The chrome follows a Minemal-inspired dark look: charcoal islands, warm off-white ink, one muted gold accent. Ink drawn on the dark basemap uses `--map-ink` `#ECEAE4`.
 
 | Token | Hex | Role | vs card | vs `--bg-sub` | Verdict |
 |---|---|---|---|---|---|

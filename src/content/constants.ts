@@ -18,7 +18,7 @@ export const DEFAULT_LAYERS: UiLayers = {
   satellite: false,
 };
 
-export const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
+export const MAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 export const SATELLITE_STYLE = {
   version: 8 as const,

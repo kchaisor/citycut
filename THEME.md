@@ -118,9 +118,9 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--float-line` | The 1 px track of sidebar range sliders. Points to `--text`. | `var(--text)` |
 | `--float-tile-line` | 1 px outline of sidebar toolbar buttons, sidebar selects and the hidden-buildings list. | `#9A9CA1` |
 | `--float-label-on-map` | The status line and the search placeholder on the landing map. | `var(--sidebar-text)` |
-| `--map-ink` | Ink drawn on the light basemap: the cut frame, MGA grid crosses and the map credits. Stays dark when the panels are dark. | `#1A1916` |
+| `--map-ink` | Ink drawn on the basemap: the cut frame, MGA grid crosses and the map credits. Light, to read on the dark map. | `#ECEAE4` |
 | `--grid-cross` | MGA grid crosses on the map. Points to `--map-ink`. | `var(--map-ink)` |
-| `--grid-cross-opacity` | Opacity of the MGA grid crosses. | `0.7` |
+| `--grid-cross-opacity` | Opacity of the MGA grid crosses. | `0.35` |
 | `--grid-cross-arm` | Arm length of each MGA grid cross. | `4.2px` |
 | `--model-grid-line` | Grid lines on the 3D model backdrop. | `#FFFFFF` |
 | `--panel-3d-bg` | Background of the landing sidebar panel and the building detail panel. Charcoal page colour. | `#1F1F1E` |
