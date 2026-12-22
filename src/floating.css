@@ -5717,7 +5717,16 @@ body,
   box-shadow: none !important;
   font-family: var(--sans) !important;
   text-transform: uppercase;
+}
+
+.select-chrome .bottom-workbench .wb-cta.create-fab {
   letter-spacing: 0.04em;
+}
+
+.model .top-bar-right .btn-export,
+.model .top-bar-right .btn-export-3dm,
+.model .top-bar-right .btn-export-png {
+  padding: 0 var(--space-2) !important;
 }
 
 .model .top-bar-right .btn-export:hover:not(:disabled),
