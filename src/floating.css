@@ -500,7 +500,7 @@ body,
   height: 28px;
   border-radius: var(--radius-xs);
   background: transparent;
-  border: 1px solid var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
   color: var(--ink);
   display: grid;
   place-items: center;
@@ -2574,7 +2574,7 @@ body,
   height: 27px !important;
   border-radius: var(--radius-xs) !important;
   background: transparent !important;
-  border: 1px solid var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink) !important;
   color: var(--ink) !important;
   display: grid !important;
   place-items: center !important;
