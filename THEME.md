@@ -32,6 +32,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--map-bg` | The colour behind the map while the streets are still loading. | `var(--background)` |
 | `--model-bg` | The sky colour of the 3D model. | `#DCDDE0` |
 | `--drawing-bg` | The on-screen site plan and figure-ground. | `#E6E7E9` |
+| `--viewport-screen` | The dark surround of the model page on screen: behind the 3D model and around the drawing sheet. Exports still use `--viewport-bg`. | `#1F1F1E` |
 | `--panel-bg` | Drawers, panels, and cards. | `#242423` |
 | `--panel-border` | The line around panels, cards, and inputs. | `#3E3D3A` |
 | `--text` | Main text and icons. `--shape-toggle-on-bg`, `--float-ink` and `--float-line` point to it. | `#ECEAE4` |

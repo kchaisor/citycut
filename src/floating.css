@@ -1,7 +1,7 @@
 .app { background: var(--sidebar-grey); }
-.model .viewport { background: var(--viewport-bg); }
+.model .viewport { background: var(--viewport-screen); }
 .model .viewport:not(.is-drawing):not(.is-satellite) {
-  background: var(--viewport-bg);
+  background: var(--viewport-screen);
 }
 .sidebar { --muted-text: var(--sidebar-text); color: var(--sidebar-text); }
 @media (min-width: 641px) {
@@ -3391,7 +3391,7 @@ body,
   padding-top: 64px !important;
   padding-bottom: 72px !important;
   box-sizing: border-box !important;
-  background: var(--drawing-bg) !important;
+  background: var(--viewport-screen) !important;
 }
 
 .model .top-bar-center .proj-group,
@@ -3703,7 +3703,7 @@ body,
 }
 
 .app {
-  background: var(--viewport-bg) !important;
+  background: var(--viewport-screen) !important;
 }
 
 .select.is-handoff-underlay {

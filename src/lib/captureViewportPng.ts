@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { POST_OVERLAY_LAYER, createDepthRestore, postOverlayUsers, renderPostOverlay } from "./postOverlay";
 import { staticPlanArrowsSnapshot } from "./diagramArrowsPlanDraw";
+import { themeColor } from "./themeColor";
 
 export type ViewportOverlayLabel = {
   text: string;
@@ -168,7 +169,7 @@ function readExplodeLines(rect: DOMRect): ViewportOverlayLine[] {
 export function readViewportCapture(canvas: HTMLCanvasElement): ViewportCapture {
   const rect = canvas.getBoundingClientRect();
   const viewport = canvas.closest(".viewport") ?? canvas.parentElement;
-  const background = viewport ? getComputedStyle(viewport).backgroundColor : "";
+  const background = viewport ? themeColor("--viewport-bg") : "";
   const labels: ViewportOverlayLabel[] = [];
   for (const node of document.querySelectorAll<HTMLElement>(".landmark-label.is-visible")) labels.push(readLabel(node, rect));
   for (const node of document.querySelectorAll<HTMLElement>(".explode-layer-label")) {

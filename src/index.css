@@ -428,7 +428,7 @@ input[type="range"]::-moz-range-thumb {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: var(--model-bg);
+  background: var(--viewport-screen);
 }
 .opening { margin: 28px; color: var(--muted-text); }
 .ready-title {
