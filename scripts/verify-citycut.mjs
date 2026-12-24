@@ -1269,6 +1269,14 @@ async function main() {
         fontFamily: input ? getComputedStyle(input).fontFamily : "",
         backdrop: Boolean(document.querySelector(".command-bar-backdrop")),
         bg: cs?.backgroundColor ?? "",
+        cardBg: (() => {
+          const probe = document.createElement("div");
+          probe.style.backgroundColor = "var(--bg-card)";
+          document.body.appendChild(probe);
+          const value = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return value;
+        })(),
       };
     });
     if (fs.existsSync(ARTIFACTS_DIR)) {
@@ -1281,7 +1289,7 @@ async function main() {
       commandBarInfo.open &&
         commandBarInfo.backdrop &&
         commandBarInfo.fontFamily.startsWith("Geist") &&
-        commandBarInfo.bg.includes("252"),
+        commandBarInfo.bg === commandBarInfo.cardBg,
       `open=${commandBarInfo.open}, font=${commandBarInfo.fontFamily}, bg=${commandBarInfo.bg}`,
     );
 

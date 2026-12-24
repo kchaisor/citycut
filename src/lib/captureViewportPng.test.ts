@@ -13,6 +13,7 @@ import {
 import { POST_OVERLAY_LAYER, moveToPostOverlay, retainPostOverlay, setPostOverlayDeferred } from "./postOverlay";
 import { registerStaticPlanArrows } from "./diagramArrowsPlanDraw";
 import { markScreenOnly } from "./screenOnly";
+import { themeColor } from "./themeColor";
 
 const guards = vi.hoisted(() => ({
   withScreenOnlyHidden: vi.fn(),
@@ -222,15 +223,16 @@ describe("captureViewportPng", () => {
 });
 
 describe("readViewportCapture", () => {
-  it("reads the viewport background and only the visible live labels", () => {
+  it("uses the export paper colour, not the on-screen surround, and only the visible live labels", () => {
     document.body.innerHTML = `
-      <div class="viewport" style="background-color: rgb(250, 250, 250)"><canvas id="c"></canvas></div>
+      <div class="viewport" style="background-color: rgb(31, 31, 30)"><canvas id="c"></canvas></div>
       <div class="landmark-label-layer">
         <button class="landmark-label is-visible">Flinders</button>
         <button class="landmark-label">Hidden</button>
       </div>`;
     const capture = readViewportCapture(document.getElementById("c") as HTMLCanvasElement);
-    expect(capture.background).toBe("rgb(250, 250, 250)");
+    expect(capture.background).toBe(themeColor("--viewport-bg"));
+    expect(capture.background).not.toBe("rgb(31, 31, 30)");
     expect(capture.labels.map((label) => label.text)).toEqual(["Flinders"]);
   });
 
