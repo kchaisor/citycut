@@ -74,6 +74,14 @@
   --walk-circle: #24221C;
   --walk-dial-track: #3A3A3A;
 
+  --gap-band-0: #D7263D;
+  --gap-band-1: #F46036;
+  --gap-band-2: #F2C14E;
+  --gap-band-3: #5FAD8E;
+  --gap-band-4: #3A7CA5;
+  --gap-open: #B8B4AA;
+  --gap-pick: #24221C;
+
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;
   --section-knife-poche: #000000;

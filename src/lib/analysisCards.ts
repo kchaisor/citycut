@@ -4,7 +4,7 @@ export type AnalysisCardFocus = { seen: ActiveAnalyses; open: SiteAnalysisKind |
 
 export function analysisCardsOn(tab: string, analyses: ActiveAnalyses): ActiveAnalyses {
   const shown = tab !== "satellite";
-  return { solar: shown && analyses.solar, wind: shown && analyses.wind, view: shown && analyses.view, walk: shown && analyses.walk };
+  return { solar: shown && analyses.solar, wind: shown && analyses.wind, view: shown && analyses.view, walk: shown && analyses.walk, gaps: shown && analyses.gaps };
 }
 
 export function anyAnalysisCardOn(tab: string, analyses: ActiveAnalyses): boolean {

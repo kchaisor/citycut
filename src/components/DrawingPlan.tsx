@@ -28,6 +28,8 @@ import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
 import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
+import { WindowGapsPlanOverlay } from "./WindowGapsPlanOverlay";
+import type { WindowGapsResult } from "../lib/windowGaps";
 import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -112,6 +114,9 @@ export function DrawingPlan({
   walk = null,
   onWalkPick,
   onWalkMove,
+  windowGaps = null,
+  windowGapsPicked = null,
+  onGapPick,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -142,6 +147,9 @@ export function DrawingPlan({
   walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
   onWalkPick?: ((building: BuildingFeat) => void) | null;
   onWalkMove?: ((at: Pt) => void) | null;
+  windowGaps?: WindowGapsResult | null;
+  windowGapsPicked?: number | null;
+  onGapPick?: ((at: Pt) => void) | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -454,7 +462,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onWalkPick) return;
+        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onGapPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -473,6 +481,10 @@ export function DrawingPlan({
         if (onWalkPick) {
           const walkHit = pickBuilding(model.buildings, [x, -y]);
           if (walkHit) onWalkPick(walkHit);
+          return;
+        }
+        if (onGapPick) {
+          onGapPick([x, -y]);
           return;
         }
         if (!pickSunStudy) {
@@ -691,6 +703,7 @@ export function DrawingPlan({
               />
             ) : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
+            {windowGaps ? <WindowGapsPlanOverlay result={windowGaps} picked={windowGapsPicked} planScale={planScale} /> : null}
             {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
             {heliodon && (
               <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
