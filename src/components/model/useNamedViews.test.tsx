@@ -26,7 +26,7 @@ function snapshot(tab: NamedViewSnapshot["tab"], corner: NamedViewSnapshot["view
     pose: null,
     tab,
     drawing: "site",
-    analyses: { solar: false, wind: false, view: false },
+    analyses: { solar: false, wind: false, view: false, walk: false },
     solar: { showPath: false, castShadows: false, radiusFactor: 1, year: 2026, month: 6, day: 21, hour: 12, minute: 0 },
     wind: { enabled: false, period: "annual", designWind: null, daypart: "all" },
     windStreaksOn: false,
@@ -51,7 +51,7 @@ function windPlanSnapshot(period: NamedViewSnapshot["wind"]["period"], daypart: 
   return {
     ...snapshot("3d"),
     view: { projection: "plan", corner: "ne", freeRotate: false },
-    analyses: { solar: false, wind: true, view: false },
+    analyses: { solar: false, wind: true, view: false, walk: false },
     wind: { enabled: false, period, designWind: null, daypart },
   };
 }

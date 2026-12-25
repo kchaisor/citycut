@@ -73,6 +73,7 @@ import {
 import { resolveBuildingHeightsAfterCom } from "../../lib/buildingHeightPipeline";import { formatLengthKm } from "../../lib/geo";
 
 import { useSidebarCollapsed } from "../../lib/sidebarCollapse";
+import { useWalkability } from "./useWalkability";
 import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
@@ -1202,6 +1203,8 @@ export function useModelPage({
       delete window.__citycutQaSite;
     };
   }, [model]);
+
+  const walkability = useWalkability(displayModel, analyses.walk);
 
   const pickedBuilding =
     sceneSelection?.kind === "building"
@@ -2482,6 +2485,7 @@ export function useModelPage({
     setLandmarkLabelsOn,
     setLandmarkScreens,
     wikidataStatus: wikidata.status,
+    walkability,
     analyses,
     annotatedAppliedBuildings,
     applyShortcut,

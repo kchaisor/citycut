@@ -267,3 +267,10 @@ function closeOpen(line: Pt[]): Pt[] {
   if (first[0] === last[0] && first[1] === last[1]) return line;
   return [...line, first];
 }
+
+export function clientToGround(svg: SVGSVGElement, clientX: number, clientY: number): Pt | null {
+  const ctm = svg.getScreenCTM?.();
+  if (!ctm) return null;
+  const local = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+  return [local.x, -local.y];
+}

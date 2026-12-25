@@ -985,6 +985,74 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-subtle);
 }
+.walk-big {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.walk-dial {
+  width: 100%;
+  max-width: calc(var(--space-4) * 12);
+  align-self: center;
+}
+.walk-dial-value {
+  font-family: var(--mono);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  fill: var(--ink);
+}
+.walk-dial-tick {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.walk-dial-mark {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  fill: var(--ink-3);
+}
+.walk-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-micro);
+  color: var(--ink-2);
+}
+.walk-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.walk-swatch {
+  width: var(--space-3);
+  height: var(--space-2);
+  border-radius: var(--radius-xs);
+}
+.walk-meter {
+  position: relative;
+  height: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+.walk-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--walk-meter-fill);
+  border-radius: var(--radius-pill);
+  background: var(--walk-street);
+}
+.walk-meter-mark {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  left: var(--walk-meter-mark);
+  width: 2px;
+  background: var(--ink);
+}
 .ac-section.is-muted {
   opacity: 0.48;
 }

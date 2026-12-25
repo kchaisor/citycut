@@ -23,10 +23,12 @@ import { planPaths, svgPolyline, svgRings } from "../lib/svgPlan";
 import { getColour } from "../lib/colours";
 import { themeColor } from "../lib/themeColor";
 import { useColourRevision } from "../lib/useColourRevision";
-import type { CityModel, ImportedBuildingRef } from "../types";
+import type { BuildingFeat, CityModel, ImportedBuildingRef } from "../types";
 import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
+import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
+import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
 import { modelFrameSize } from "../lib/modelFrame";
@@ -107,6 +109,9 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster = null,
   landmarkLabels = NO_LANDMARKS,
   diagramArrows = null,
+  walk = null,
+  onWalkPick,
+  onWalkMove,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -134,6 +139,9 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster?: SunHoursGroundRaster | null;
   landmarkLabels?: readonly LandmarkLabelSource[];
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
+  walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
+  onWalkPick?: ((building: BuildingFeat) => void) | null;
+  onWalkMove?: ((at: Pt) => void) | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -446,7 +454,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick) return;
+        if (!pickSunStudy && !onImportedPick && !onWalkPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -462,6 +470,11 @@ export function DrawingPlan({
         }
         if (onViewportChange) onViewportChange(start.view);
         else setInternalView(start.view);
+        if (onWalkPick) {
+          const walkHit = pickBuilding(model.buildings, [x, -y]);
+          if (walkHit) onWalkPick(walkHit);
+          return;
+        }
         if (!pickSunStudy) {
           const importedHit = pickBuilding(
             model.buildings.filter((building) => building.importedBuilding && !building.importedMassingShadowCaster),
@@ -596,6 +609,7 @@ export function DrawingPlan({
                 scaleMaxHours={sunHoursGroundScaleMax || sunHoursGroundGrid.maxSunHours}
               />
             )}
+            {walk ? <WalkPlanReach result={walk} /> : null}
             {plan.buildings.map((building, index) => (
               <path
                 key={`b${index}`}
@@ -677,6 +691,7 @@ export function DrawingPlan({
               />
             ) : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
+            {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
             {heliodon && (
               <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
             )}

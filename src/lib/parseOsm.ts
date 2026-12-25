@@ -2,7 +2,7 @@ import { clipPolygon, clipPolyline } from "./clip";
 import { dedupeAreas, dedupeRoads } from "./footprints";
 import { dedupeConsecutive, openRing, polylineLength, signedArea, toLocal } from "./geo";
 import { isOpenWaterArea } from "./waterAreas";
-import { roadSpecFromHighway, roadSpecFromRailway } from "./roadCatalog";
+import { isMotorwayHighway, roadSpecFromHighway, roadSpecFromRailway } from "./roadCatalog";
 import { describeTrees, treeSize, trunkTaggedAsCentimetres } from "./trees";
 import type {
   AreaFeat,
@@ -397,6 +397,7 @@ export function parseCity(
           ...(spec.kind === "road" && tags.highway?.split(";")[0] === "service"
             ? { service: tags.service || "service" }
             : {}),
+          ...(spec.kind === "road" && isMotorwayHighway(tags.highway?.split(";")[0]) ? { motorway: true as const } : {}),
         });
       }
     }
