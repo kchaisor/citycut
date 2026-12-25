@@ -74,6 +74,17 @@
   --walk-circle: #24221C;
   --walk-dial-track: #3A3A3A;
 
+  --needs-food: #E07A1F;
+  --needs-health: #D7263D;
+  --needs-school: #2E6FD8;
+  --needs-childcare: #9B5DE5;
+  --needs-park: #3A9A4A;
+  --needs-transport: #0F7C9E;
+  --needs-shops: #B8860B;
+  --needs-band-0: #FFD166;
+  --needs-band-1: #F4A261;
+  --needs-band-2: #E76F51;
+
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;
   --section-knife-poche: #000000;
