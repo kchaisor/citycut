@@ -985,6 +985,34 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-subtle);
 }
+.walk-big {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.walk-meter {
+  position: relative;
+  height: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+.walk-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--walk-meter-fill);
+  border-radius: var(--radius-pill);
+  background: var(--walk-street);
+}
+.walk-meter-mark {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  left: var(--walk-meter-mark);
+  width: 2px;
+  background: var(--ink);
+}
 .ac-section.is-muted {
   opacity: 0.48;
 }

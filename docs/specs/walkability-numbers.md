@@ -8,7 +8,7 @@ A Walk panel measures how walkable the streets around the site are, from the str
 
 Screens this touches:
 
-- **Icon rail and sidebar:** a new **Walk** entry after Wind, opening a Walk panel in the same style as the Sun and Wind panels.
+- **Analysis bar and right-hand column:** a **Walkability** button after Viewshed Walk in the Analysis bar opens a Walkability card in the right-hand column, in the same style as the Solar Study, Wind Rose and Viewshed Walk cards. (Built here rather than on the icon rail, because the rail no longer holds the analyses.)
 - **Drawing site plan:** a Walk overlay, shown only while the Walk panel is open.
 - **3D model:** not touched.
 
@@ -27,16 +27,16 @@ Drawing overlay:
 - Junctions as dots: 3-way and 4+ way in two tones, from the design tokens.
 - The site marked.
 
-Walkable streets: everything in the cut's roads and paths except motorways, trunk roads and their links, and rail. Footways, paths, steps, cycleways and pedestrian streets count. Service roads count for the walk but are not counted as junctions.
+Walkable streets: everything in the cut's roads and paths except motorways, motorway links and rail. Trunk roads are kept, because in Melbourne they are usually streets with footpaths. Footways, paths, steps, cycleways and pedestrian streets count. Service roads count for the walk but are not counted as junctions.
 
 When the cut is too small: if the cut side is under 0.8 km the 400 m circle would leave the cut, so the panel shows "Make the cut at least 0.8 km a side to measure a 400 m walk" and no numbers. If the site is moved within 400 m of the cut edge, the same note shows. No numbers are guessed.
 
 If the cut has no walkable streets, the panel says so and shows no numbers.
 
-Benchmarks (to be checked against the source before code, and quoted with their source on the panel):
+Benchmarks, quoted with their source on the card:
 
-- Pedshed ratio: 0.6, the figure commonly used in walkability practice (e.g. Western Australia's Liveable Neighbourhoods). The source will be named exactly once confirmed.
-- Junction density: LEED v4 Neighborhood Development, 140 intersections per square mile, which is about 54 per km².
+- Pedshed ratio: 0.6, the Western Australian Liveable Neighbourhoods target within a 400 m walk.
+- Junction density: LEED v4 Neighborhood Development, 140 intersections per square mile (54 per km²). LEED measures it over 800 m around the project, so the card says so.
 
 Sketch or screenshot:
 
@@ -51,6 +51,7 @@ Observable checks (tick these on the real desktop view, not implementation detai
 - [ ] Hand-check on one small cut: the junction count on the panel matches the dots on the plan.
 - [ ] A 0.5 km cut shows the "at least 0.8 km" note and no numbers.
 - [ ] A motorway in the cut is not walked along or counted.
+- [ ] Pick a building only works in Drawing; in 3D the card says to open Drawing.
 - [ ] Closing the Walk panel removes the overlay from the plan.
 
 ## Out of scope

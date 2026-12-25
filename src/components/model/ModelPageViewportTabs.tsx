@@ -53,6 +53,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     landmarkScreens,
     landmarkSources,
     diagramArrows,
+    walkability,
     lineStyles,
     massing,
     model,
@@ -346,6 +347,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 sunHoursGroundScaleMax={sunHoursOnPlan ? sunHoursPlan.scaleMaxHours : 0}
                 sunHoursRoofPlanRaster={sunHoursOnPlan ? sunHoursPlan.roofPlanRaster : null}
                 diagramArrows={drawing === "site" ? diagramArrows : null}
+                walk={analyses.walk && walkability.result?.status === "ready" ? walkability.result : null}
+                onWalkPick={analyses.walk && walkability.picking ? walkability.pickBuilding : null}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

@@ -114,6 +114,7 @@ export type RoadFeat = {
    * and only bridges road gaps that are rimmed by streets, not by service ways.
    */
   service?: string;
+  motorway?: true;
 };
 
 export type CarParkArea = { ring: Ring; holes: Ring[] };

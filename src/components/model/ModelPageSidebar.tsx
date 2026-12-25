@@ -21,6 +21,7 @@ import { ModelPageSidebarRight } from "./ModelPageSidebarRight";
 import { ExplodedAxoHudCard } from "./ExplodedAxoHudCard";
 import { SolarStudyHudCard } from "./SolarStudyHudCard";
 import { ViewshedHudCard } from "./ViewshedHudCard";
+import { WalkHudCard } from "./WalkHudCard";
 import { ArrowsHudCard } from "./ArrowsHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import { SunHoursLegendDock } from "./SunHoursLegendDock";
@@ -130,6 +131,7 @@ export function ModelPageSidebar({ vm }: { vm: import("./useModelPage").ModelPag
                   {analysisCards.solar ? <SolarStudyHudCard vm={vm} /> : null}
                   {analysisCards.wind ? <WindRoseHudCard vm={vm} /> : null}
                   {analysisCards.view ? <ViewshedHudCard vm={vm} /> : null}
+                  {analysisCards.walk ? <WalkHudCard vm={vm} /> : null}
                   {sunHoursLegendAlone ? <SunHoursLegendDock sunHoursGround={vm.sunHoursGround} /> : null}
                 </>
               ) : undefined
