@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BuildingFeat, CityModel } from "../../types";
 import { computeNeeds, type NeedsResult } from "../../lib/needs";
 import { loadNeedsData, type NeedsData } from "../../lib/needsSources";
+import { detectRegion } from "../../lib/region";
 import { ringCentroid, type WalkSite } from "../../lib/walkability";
 
 const CENTRE: WalkSite = { kind: "centre", at: [0, 0] };
@@ -15,6 +16,7 @@ export type NeedsLoad =
 export type Needs = {
   site: WalkSite;
   siteLabel: string;
+  inState: boolean;
   picking: boolean;
   load: NeedsLoad;
   result: NeedsResult | null;
@@ -30,7 +32,7 @@ export function useNeeds(model: CityModel, on: boolean): Needs {
   const [load, setLoad] = useState<NeedsLoad>({ state: "idle" });
   const [attempt, setAttempt] = useState(0);
   const { lat, lon } = model.center;
-  const region = model.region ?? null;
+  const region = useMemo(() => model.region ?? detectRegion({ lat, lon }).region, [model.region, lat, lon]);
 
   useEffect(() => {
     setSite(CENTRE);
@@ -78,6 +80,7 @@ export function useNeeds(model: CityModel, on: boolean): Needs {
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const siteLabel = site.kind === "building" ? "Picked building" : "Cut centre";
+  const inState = region !== null;
 
-  return { site, siteLabel, picking, load, result, setPicking, pickBuilding, resetSite, retry };
+  return { site, siteLabel, inState, picking, load, result, setPicking, pickBuilding, resetSite, retry };
 }

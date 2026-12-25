@@ -11,6 +11,7 @@ type Ready = Extract<NeedsResult, { status: "ready" }>;
 const BAND_OPACITY = 0.45;
 const BAND_HALF_WIDTH_M = 30;
 const PLACE_R_M = 9;
+export const NEEDS_PLACES_DRAWN_PER_NEED = 8;
 const SITE_R_M = 11;
 
 export const NEEDS_BAND_KEYS: readonly ColourKey[] = ["--needs-band-0", "--needs-band-1", "--needs-band-2"];
@@ -72,7 +73,14 @@ export function NeedsPlanMarks({
   const clipId = useId();
   const [open, setOpen] = useState<number | null>(null);
   const ink = getColour("--walk-circle");
-  const shown = result.places.filter((place) => place.minutes <= NEEDS_BAND_MINUTES[NEEDS_BAND_MINUTES.length - 1]! && inCut(place));
+  const drawn = new Map<NeedId, number>();
+  const shown = result.places.filter((place) => {
+    if (place.minutes > NEEDS_BAND_MINUTES[NEEDS_BAND_MINUTES.length - 1]! || !inCut(place)) return false;
+    const count = drawn.get(place.need) ?? 0;
+    if (count >= NEEDS_PLACES_DRAWN_PER_NEED) return false;
+    drawn.set(place.need, count + 1);
+    return true;
+  });
   const picked = open != null ? shown[open] : null;
   return (
     <g data-needs-marks="true">

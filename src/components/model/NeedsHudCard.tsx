@@ -12,7 +12,7 @@ import {
   type NeedRow,
   type NeedsResult,
 } from "../../lib/needs";
-import { NEED_COLOUR_KEYS, NEEDS_BAND_KEYS } from "../NeedsPlanOverlay";
+import { NEED_COLOUR_KEYS, NEEDS_BAND_KEYS, NEEDS_PLACES_DRAWN_PER_NEED } from "../NeedsPlanOverlay";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -126,6 +126,10 @@ export function NeedsHudCard({ vm }: { vm: ModelPageViewModel }) {
                 </li>
               ))}
             </ul>
+            <p className="ac-note">
+              The plan shows the nearest {NEEDS_PLACES_DRAWN_PER_NEED} places of each need in the cut. Click one for its name.
+              Overture places can be misplaced or mislabelled.
+            </p>
           </div>
         </>
       ) : null}
@@ -136,7 +140,7 @@ export function NeedsHudCard({ vm }: { vm: ModelPageViewModel }) {
               {credit}
             </p>
           ))}
-          {displayModel.region ? null : <p className="ac-note">Outside Victoria and NSW only Overture data is used.</p>}
+          {needs.inState ? null : <p className="ac-note">Outside Victoria and NSW only Overture data is used.</p>}
         </div>
       ) : null}
     </AnalysisHudCard>
