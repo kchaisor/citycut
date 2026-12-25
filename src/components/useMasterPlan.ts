@@ -12,6 +12,8 @@ import {
   type ParcelStats,
 } from "../lib/masterPlan";
 import { MasterPlanLayer } from "../lib/masterPlanLayer";
+import { NSW_LOTS_ATTRIBUTION, lotAtPoint } from "../lib/masterPlanPick";
+import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
 import type { SiteContext } from "../lib/masterPlanAuto";
 import { pointInPolygon } from "../lib/useCascade";
 import {
@@ -34,6 +36,11 @@ export type MasterPlan = {
   total: ParcelStats;
   selectedId: string | null;
   drawing: boolean;
+  picking: boolean;
+  pickNote: string | null;
+  pickCredit: string | null;
+  setPicking: (on: boolean) => void;
+  pickAt: (east: number, north: number) => void;
   draft: Pt[];
   siteRing: Pt[] | null;
   layer: MasterPlanLayer;
@@ -69,6 +76,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawing, setDrawingState] = useState(false);
   const [draft, setDraft] = useState<Pt[]>([]);
+  const [picking, setPickingState] = useState(false);
+  const [pickNote, setPickNote] = useState<string | null>(null);
   const layer = useMemo(() => new MasterPlanLayer(model), [model]);
 
   const parcels = useMemo(() => parcelsInCut(store, model.center, model.sideM), [store, model.center, model.sideM]);
@@ -89,6 +98,11 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const plans = useMemo(() => planParcels(parcels, siteContext), [parcels, siteContext]);
   const total = useMemo(() => totalStats(plans), [plans]);
   const siteRing = useMemo(() => siteParcelRing(model), [model]);
+  const hasNswLots = (model.nsw?.lots?.length ?? 0) > 0;
+  const pickCredit = useMemo(
+    () => (parcels.some((p) => p.source === "lot") ? (hasNswLots ? NSW_LOTS_ATTRIBUTION : VICMAP_PROPERTY_ATTRIBUTION) : null),
+    [parcels, hasNswLots],
+  );
 
   const persist = useCallback((next: MasterPlanStore) => {
     setStore(next);
@@ -98,6 +112,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   useEffect(() => {
     setDrawingState(false);
     setDraft([]);
+    setPickingState(false);
+    setPickNote(null);
   }, [model]);
 
   useEffect(() => {
@@ -112,10 +128,15 @@ export function useMasterPlan(model: CityModel): MasterPlan {
         source,
         settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter },
       };
-      persist(upsertStoredParcel(store, storedParcelFromLocal(parcel, model.center)));
+      const stored = storedParcelFromLocal(parcel, model.center);
+      setStore((prev) => {
+        const next = upsertStoredParcel(prev, stored);
+        writeMasterPlanStore(window.localStorage, next);
+        return next;
+      });
       setSelectedId(parcel.id);
     },
-    [persist, store, model.center],
+    [model.center],
   );
 
   const finishDraft = useCallback(() => {
@@ -141,7 +162,34 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const setDrawing = useCallback((on: boolean) => {
     setDrawingState(on);
     setDraft([]);
+    if (on) setPickingState(false);
   }, []);
+
+  const setPicking = useCallback((on: boolean) => {
+    setPickingState(on);
+    setPickNote(null);
+    if (on) {
+      setDrawingState(false);
+      setDraft([]);
+    }
+  }, []);
+
+  const pickAt = useCallback(
+    (east: number, north: number) => {
+      const half = model.sideM / 2;
+      if (Math.abs(east) > half || Math.abs(north) > half) return;
+      setPickNote("Finding the lot…");
+      void lotAtPoint(model, [east, north]).then((lot) => {
+        if (lot.ring === null) {
+          setPickNote(lot.note);
+          return;
+        }
+        setPickNote(null);
+        savePolygon(openRing(lot.ring), "lot");
+      });
+    },
+    [model, savePolygon],
+  );
 
   const addSiteParcel = useCallback(() => {
     if (siteRing) savePolygon(openRing(siteRing), "site");
@@ -200,6 +248,11 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     total,
     selectedId,
     drawing,
+    picking,
+    pickNote,
+    pickCredit,
+    setPicking,
+    pickAt,
     draft,
     siteRing,
     layer,

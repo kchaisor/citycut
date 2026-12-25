@@ -80,7 +80,7 @@ export function parseMasterPlanStore(raw: string | null): MasterPlanStore {
       );
       const settings = validSettings(item.settings);
       if (ring.length < 3 || !settings) continue;
-      parcels.push({ id: item.id, lonLat: ring, source: item.source === "site" ? "site" : "drawn", settings });
+      parcels.push({ id: item.id, lonLat: ring, source: item.source === "site" || item.source === "lot" ? item.source : "drawn", settings });
     }
     return { v: MASTER_PLAN_VERSION, parcels };
   } catch {

@@ -77,19 +77,26 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
   return (
     <div className="import-massing-panel master-plan-panel">
       <p className="legend-note">
-        Master plan blocks. Draw a parcel in the 3D view, pick a block type, and CityCut fills it with massing. Map buildings inside a
+        Master plan blocks. Pick a lot or draw a parcel in the 3D view, choose a block type, and CityCut fills it with massing. Map buildings inside a
         planned parcel are hidden.
       </p>
       <div className="panel-toolbar">
-        <button type="button" aria-pressed={plan.drawing} onClick={() => plan.setDrawing(!plan.drawing)}>
-          {plan.drawing ? "Cancel" : "Draw parcel"}
-        </button>
+        {!plan.drawing && (
+          <button type="button" aria-pressed={plan.picking} onClick={() => plan.setPicking(!plan.picking)}>
+            {plan.picking ? "Done picking" : "Pick parcel"}
+          </button>
+        )}
+        {!plan.picking && (
+          <button type="button" aria-pressed={plan.drawing} onClick={() => plan.setDrawing(!plan.drawing)}>
+            {plan.drawing ? "Cancel" : "Draw parcel"}
+          </button>
+        )}
         {plan.drawing && (
           <button type="button" disabled={plan.draft.length < 3} onClick={plan.finishDraft}>
             Finish parcel
           </button>
         )}
-        {!plan.drawing && plan.siteRing && (
+        {!plan.drawing && !plan.picking && plan.siteRing && (
           <button type="button" onClick={plan.addSiteParcel}>
             Use site parcel
           </button>
@@ -100,6 +107,17 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
           {plan.draft.length === 0
             ? "Click the ground in 3D to place the first corner."
             : `${plan.draft.length} corner${plan.draft.length === 1 ? "" : "s"}. Click the first corner or Finish parcel to close it.`}
+        </p>
+      )}
+
+      {plan.picking && (
+        <p className="massing-helper" role="status">
+          {plan.pickNote ?? "Click a lot in 3D to add its boundary. Each click adds one lot."}
+        </p>
+      )}
+      {!plan.picking && plan.pickNote && plan.pickNote !== "Finding the lot…" && (
+        <p className="massing-warning" role="status">
+          {plan.pickNote}
         </p>
       )}
 
@@ -197,6 +215,8 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
           )}
         </div>
       )}
+
+      {plan.pickCredit && <p className="legend-note">{plan.pickCredit}</p>}
 
       {plan.parcels.length > 1 && (
         <div className="massing-item">

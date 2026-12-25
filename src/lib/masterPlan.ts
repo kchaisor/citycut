@@ -41,7 +41,7 @@ export type AutoLayout = {
 export type MasterPlanParcel = {
   id: string;
   ring: Ring;
-  source: "drawn" | "site";
+  source: "drawn" | "site" | "lot";
   settings: BlockSettings;
 };
 

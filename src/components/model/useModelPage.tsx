@@ -1377,11 +1377,13 @@ export function useModelPage({
   useEffect(() => {
     if (!viewAnalysisOpen && walkDrawingOn) setWalkDrawing(false);
   }, [viewAnalysisOpen, walkDrawingOn, setWalkDrawing]);
-  const masterPlanDrawing = leftOpen === "masterplan" && masterPlan.drawing;
-  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing } = masterPlan;
+  const masterPlanDrawing = leftOpen === "masterplan" && (masterPlan.drawing || masterPlan.picking);
+  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing, picking: masterPlanPickingOn, setPicking: setMasterPlanPicking } = masterPlan;
   useEffect(() => {
-    if (leftOpen !== "masterplan" && masterPlanDrawingOn) setMasterPlanDrawing(false);
-  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing]);
+    if (leftOpen === "masterplan") return;
+    if (masterPlanDrawingOn) setMasterPlanDrawing(false);
+    if (masterPlanPickingOn) setMasterPlanPicking(false);
+  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing, masterPlanPickingOn, setMasterPlanPicking]);
 
   const [consolePlaying, setConsolePlaying] = useState(false);
   const consoleDaylight = useMemo(

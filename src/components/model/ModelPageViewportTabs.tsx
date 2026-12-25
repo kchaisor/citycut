@@ -209,7 +209,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 importedMassing={massing.group}
                 importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
-                onScenePoint={masterPlanDrawing ? masterPlan.addPoint : walkDrawing ? walk.addPoint : massing.onScenePoint}
+                onScenePoint={masterPlanDrawing ? (masterPlan.picking ? masterPlan.pickAt : masterPlan.addPoint) : walkDrawing ? walk.addPoint : massing.onScenePoint}
                 masterPlanLayer={masterPlan.layer.root}
                 quality={renderQuality}
                 sunHoursGroundGrid={viewSolar.sunHours ? sunHoursGround.grid : null}
