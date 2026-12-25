@@ -8,6 +8,7 @@ import {
   sanitizeSettings,
   type AutoLayout,
   type BlockSettings,
+  type AutoTry,
   type BlockType,
   type MasterPlanParcel,
   type ParcelPlan,
@@ -39,6 +40,7 @@ export const AUTO_DEFAULTS = {
   facadeSpacingM: 6,
   facadeSampleHeightM: 4.5,
   weights: { fit: 0.35, sun: 0.2, facade: 0.3, neighbours: 0.15 },
+  playbackTries: 11,
 };
 
 export type SiteObstacle = { ring: Pt[]; heightM: number };
@@ -470,6 +472,43 @@ export function autoNote(scored: Pick<Scored, "layout" | "sunShare">, type: Bloc
   return `${parts.join("; ")}. ${pct}% of the open space gets ${AUTO_DEFAULTS.sunHoursTarget} h+ of sun on 21 June.`;
 }
 
+function tryLabel(layout: AutoLayout, type: BlockType): string {
+  const axis =
+    layout.axisDeg === 0 ? "east–west" : layout.axisDeg === null ? "along the long edge" : `turned ${Math.round(((layout.axisDeg % 180) + 180) % 180)}°`;
+  const parts = [axis];
+  if (type === "slabs" || type === "townhouses") parts.push(`${Math.round(layout.depthM)} m deep`, `${Math.round(layout.gapM)} m gap`);
+  if (layout.northStep) parts.push("stepped");
+  if (layout.streetFront) parts.push("street edges");
+  if (layout.towersSouth) parts.push("towers south");
+  if (layout.neighbourCap) parts.push("lower by neighbours");
+  return parts.join(", ");
+}
+
+export function sampleTries(
+  scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean }[],
+  winner: ParcelPlan,
+  type: BlockType,
+): AutoTry[] {
+  const total = scored.length;
+  const at = scored.findIndex((s) => s.plan === winner);
+  const others = scored.map((s, i) => ({ ...s, i })).filter((s) => s.i !== at);
+  const step = Math.max(1, others.length / (AUTO_DEFAULTS.playbackTries - 1));
+  const picked: typeof others = [];
+  for (let k = 0; k < others.length && picked.length < AUTO_DEFAULTS.playbackTries - 1; k += step) picked.push(others[Math.floor(k)]!);
+  picked.sort((a, b) => a.i - b.i);
+  const toTry = (s: (typeof others)[number], best: boolean): AutoTry => ({
+    buildings: s.plan.buildings,
+    index: s.i + 1,
+    total,
+    label: tryLabel(s.layout, type),
+    sun: s.sun,
+    best,
+  });
+  const out = picked.map((s) => toTry(s, false));
+  if (at >= 0) out.push(toTry({ ...scored[at]!, i: at }, true));
+  return out;
+}
+
 export function parcelRules(parcel: MasterPlanParcel, ctx: SiteContext): { zone: string | null; rules: StandardRules | null } {
   const s = sanitizeSettings(parcel.settings);
   const zone = parcelZone(parcel.ring, ctx.zoned ?? []);
@@ -495,16 +534,20 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
   const w = AUTO_DEFAULTS.weights;
   let best: Scored | null = null;
   let bestScore = -Infinity;
+  const scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean }[] = [];
   for (const r of usable) {
     const { sun, facade, neighbours } = sunScores(r.plan, ctx, local);
     const fit = maxGfa > 0 ? r.plan.stats.gfaM2 / maxGfa : 0;
     const score = w.fit * fit + w.sun * sun + w.facade * facade + w.neighbours * neighbours;
-    if (score > bestScore + 1e-9) {
+    const improved = score > bestScore + 1e-9;
+    if (improved) {
       bestScore = score;
       best = { plan: r.plan, layout: r.layout, fit, sun, facade, neighbours, sunShare: sun };
     }
+    scored.push({ plan: r.plan, layout: r.layout, sun, best: improved });
   }
   const chosen = best!;
+  const tries = sampleTries(scored, chosen.plan, s.type);
   const streetAxis = streetAxisDeg(parcel, ctx.roads) !== null;
   const why = autoNote(chosen, s.type, s.storeys, streetAxis);
   const standard = rules
@@ -512,7 +555,7 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
     : zone
       ? `The ${zone} zone has no housing standard defaults here, so typical sizes are used.`
       : "No Victorian zone found for this lot, so typical sizes are used.";
-  return { ...chosen.plan, note: `${why} ${standard}`, layout: chosen.layout };
+  return { ...chosen.plan, note: `${why} ${standard}`, layout: chosen.layout, tries };
 }
 
 export function planParcel(parcel: MasterPlanParcel, ctx: SiteContext | null): ParcelPlan {

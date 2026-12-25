@@ -1052,7 +1052,11 @@ export function useModelPage({
     () => withoutParcels(contextModel, JSON.parse(plannedKey) as Pt[][]),
     [contextModel, plannedKey],
   );
-  const proposed = useMemo(() => proposedFeatures(masterPlan.plans), [masterPlan.plans]);
+  const playingParcelId = masterPlan.search.playingId;
+  const proposed = useMemo(
+    () => proposedFeatures(masterPlan.plans.map((plan) => (plan.parcelId === playingParcelId ? { ...plan, buildings: [] } : plan))),
+    [masterPlan.plans, playingParcelId],
+  );
   const displayModel = useMemo(() => withProposed(masterPlanBase, proposed), [masterPlanBase, proposed]);
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);

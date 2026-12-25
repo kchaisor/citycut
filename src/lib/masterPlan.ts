@@ -83,7 +83,10 @@ export type ParcelPlan = {
   warning: string | null;
   note?: string | null;
   layout?: AutoLayout | null;
+  tries?: AutoTry[];
 };
+
+export type AutoTry = { buildings: ProposedBuilding[]; index: number; total: number; label: string; sun: number; best: boolean };
 
 export type LayoutVariant = {
   axis?: Pt;

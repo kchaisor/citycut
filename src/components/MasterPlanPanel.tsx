@@ -194,6 +194,17 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
               ? "Tries several layouts and keeps the best for streets, neighbours and winter sun. Editing a value turns it off."
               : "Off: the layout uses the values below."}
           </p>
+          {selected.settings.auto && (
+            <label className="massing-context-toggle master-plan-auto">
+              <span className="massing-context-label">Show the search</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={plan.search.showSearch}
+                onChange={(event) => plan.search.setShowSearch(event.target.checked)}
+              />
+            </label>
+          )}
           <div className="massing-grid">
             {FIELDS.filter((f) => !f.only || f.only.includes(selected.settings.type)).map((f) => (
               <NumberField

@@ -979,6 +979,17 @@ function HeightEditOverlayLayer({
   return null;
 }
 
+function PlaybackTicker({ playback, playing }: { playback: { tick: (nowMs: number) => boolean }; playing: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (playing) invalidate();
+  }, [playing, invalidate]);
+  useFrame(() => {
+    if (playback.tick(performance.now())) invalidate();
+  });
+  return null;
+}
+
 function TreeSelectionOverlayLayer({
   model,
   treeId,
@@ -3210,6 +3221,8 @@ export function Scene3D({
   importedExtent = null,
   walkLayer = null,
   masterPlanLayer = null,
+  masterPlanPlayback = null,
+  masterPlanPlaying = false,
   walkRippleLayer = null,
   walkRippleTint = null,
   walkRippleArrivals = null,
@@ -3271,6 +3284,8 @@ export function Scene3D({
   importedExtent?: MassingExtent | null;
   walkLayer?: THREE.Object3D | null;
   masterPlanLayer?: THREE.Object3D | null;
+  masterPlanPlayback?: { root: THREE.Object3D; tick: (nowMs: number) => boolean } | null;
+  masterPlanPlaying?: boolean;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
   walkRippleArrivals?: Map<number, number> | null;
@@ -3539,6 +3554,8 @@ export function Scene3D({
       </group>
       {walkLayer ? <primitive object={walkLayer} /> : null}
       {masterPlanLayer ? <primitive object={masterPlanLayer} /> : null}
+      {masterPlanPlayback ? <primitive object={masterPlanPlayback.root} /> : null}
+      {masterPlanPlayback ? <PlaybackTicker playback={masterPlanPlayback} playing={masterPlanPlaying} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
       {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
       <SolarHeliodon

@@ -11,6 +11,7 @@ import {
   type ParcelStats,
 } from "../lib/masterPlan";
 import { MasterPlanLayer } from "../lib/masterPlanLayer";
+import { useMasterPlanPlayback, type MasterPlanPlaybackState } from "./useMasterPlanPlayback";
 import { NSW_LOTS_ATTRIBUTION, lotAtPoint } from "../lib/masterPlanPick";
 import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
 import { ruledSettings, type SiteContext } from "../lib/masterPlanAuto";
@@ -51,6 +52,7 @@ export type MasterPlan = {
   setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => void;
   setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
+  search: MasterPlanPlaybackState;
 };
 
 function newId(): string {
@@ -91,6 +93,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const plannedParcels = useDeferredValue(parcels);
   const plans = useMemo(() => planParcels(plannedParcels, siteContext), [plannedParcels, siteContext]);
   const total = useMemo(() => totalStats(plans), [plans]);
+  const search = useMasterPlanPlayback(model, parcels, plans);
   const siteRing = useMemo(() => siteParcelRing(model), [model]);
   const hasNswLots = (model.nsw?.lots?.length ?? 0) > 0;
   const pickCredit = useMemo(
@@ -259,5 +262,6 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     setSetting,
     setAuto,
     remove,
+    search,
   };
 }
