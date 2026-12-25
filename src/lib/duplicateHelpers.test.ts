@@ -26,7 +26,7 @@ const BASELINE: string[] = [
   "inRing/pointInRing/ringContains@src/lib/nswLayers.ts,src/lib/nswModel.ts,src/lib/viewshed.ts",
   "iso@src/lib/explodedAxoCanopies.ts,src/lib/explodedAxoMassing.ts",
   "layerBlock@src/lib/aiNative.ts,src/lib/aiNativePdfFallback.ts",
-  "mapPoint/sheetPoint@src/lib/heliodonPlanExport.ts,src/lib/nswPlanExport.ts,src/lib/planFrameAnnotations.ts,src/lib/sectionKnife/sectionMarkerPlanChunk.ts,src/lib/windExport.ts",
+  "mapPoint/sheetPoint@src/lib/heliodonPlanExport.ts,src/lib/planFrameAnnotations.ts,src/lib/sectionKnife/sectionMarkerPlanChunk.ts,src/lib/windExport.ts",
   "matchesBuildingId@src/lib/buildingHeightEditVisibility.ts,src/lib/buildingSelectionAudit.ts",
   "nextFrame@src/components/model/useNamedViews.ts,src/components/model/useSolarSheetExport.ts,src/components/model/useWindSheetExport.ts",
   "prefersReducedMotion/systemPrefersReducedMotion@src/lib/modelExplode.ts,src/lib/sunHoursProgress.ts,src/lib/windStreakMotion.ts",

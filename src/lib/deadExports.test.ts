@@ -11,8 +11,6 @@ const BASELINE: string[] = [
   "src/lib/colours.ts::COLOUR_GROUPS",
   "src/lib/colours.ts::COLOUR_LABELS",
   "src/lib/colours.ts::colourCssText",
-  "src/lib/download.ts::downloadSectionDrawing",
-  "src/lib/nswPlanExport.ts::nswPlanChunks",
 ];
 
 const isTest = (file: string) => /\.test\.[cm]?[jt]sx?$/.test(file);
