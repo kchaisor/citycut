@@ -35,7 +35,7 @@ const SNAPSHOT: NamedViewSnapshot = {
   },
   tab: "3d",
   drawing: "site",
-  analyses: { solar: true, wind: false, view: true, walk: false },
+  analyses: { solar: true, wind: false, view: true, walk: false, gaps: false },
   solar: { showPath: true, castShadows: true, radiusFactor: 1, year: 2026, month: 6, day: 21, hour: 9, minute: 30, sunHours: true },
   wind: { enabled: true, period: "annual", designWind: null, daypart: "all" },
   windStreaksOn: true,
@@ -79,7 +79,7 @@ describe("named views capture and apply", () => {
     const study: NamedViewSnapshot = {
       ...SNAPSHOT,
       view: { projection: "plan", corner: "ne", freeRotate: false },
-      analyses: { solar: true, wind: true, view: false, walk: false },
+      analyses: { solar: true, wind: true, view: false, walk: false, gaps: false },
       solar: {
         ...SNAPSHOT.solar,
         sunHours: true,

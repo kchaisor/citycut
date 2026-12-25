@@ -4,7 +4,7 @@ import { adgRequiredM, buildingWalls, defaultGapStandard, measureWindowGaps } fr
 
 function box(id: number, x0: number, y0: number, x1: number, y1: number, height = 12, holes: Ring[] = []): BuildingFeat {
   const ring: Ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
-  return { id, ring, holes, height, use: "residential", source: "osm" } as BuildingFeat;
+  return { id, ring, holes, height, use: "residential", source: "none" };
 }
 
 function near(p: Pt, q: Pt): boolean {
@@ -53,6 +53,12 @@ describe("measureWindowGaps", () => {
     const north = result.pieces.filter((p) => result.walls[p.wall]!.buildingId === 1 && result.walls[p.wall]!.normal[1] > 0.9);
     expect(north.length).toBeGreaterThan(0);
     expect(north.every((p) => p.gapM === null)).toBe(true);
+  });
+
+  it("leaves touching walls out as party walls", () => {
+    const result = measureWindowGaps([box(1, 0, 0, 10, 10), box(2, 11.5, 0, 20, 10)], "vic");
+    expect(result.shortest).toBeNull();
+    expect(result.partyLengthM).toBeCloseTo(20, 0);
   });
 
   it("checks ADG against the taller building", () => {

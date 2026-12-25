@@ -16,6 +16,7 @@ How the gap is measured:
 
 - Each wall of each building (edges 2 m or longer) is sampled every 3 m. From each sample a line goes straight out from the wall, up to 40 m.
 - The gap is the distance to the first wall of another building that the line meets, but only when that wall faces back (within 30° of parallel). A wall at an odd angle, open ground or nothing within 40 m reads as "Open".
+- Gaps under 2 m are taken as blank party walls (buildings touching, or slivers in the footprint data) and listed on their own, not as overlooking.
 - CityCut doesn't know where windows are, so every wall is treated as if it had habitable-room windows. The card says so.
 
 Card, top to bottom:

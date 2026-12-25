@@ -9,6 +9,7 @@ export const STOREY_M = 3;
 export const VIC_OVERLOOK_M = 9;
 export const GAP_BAND_EDGES_M = [9, 12, 18, 24] as const;
 export const GAP_LABELLED = 10;
+export const PARTY_WALL_M = 2;
 
 const NUDGE_M = 0.05;
 const CELL_M = 20;
@@ -38,6 +39,7 @@ export type GapPiece = WallPiece & {
   oppositeWall: number | null;
   requiredM: number | null;
   below: boolean;
+  party: boolean;
 };
 
 export type GapBand = { label: string; fromM: number; toM: number; lengthM: number };
@@ -48,6 +50,7 @@ export type WindowGapsResult = {
   pieces: GapPiece[];
   bands: GapBand[];
   openLengthM: number;
+  partyLengthM: number;
   facingLengthM: number;
   belowLengthM: number;
   belowShare: number;
@@ -209,23 +212,26 @@ export function measureWindowGaps(buildings: readonly BuildingFeat[], standard: 
     const origin: Pt = [piece.mid[0] + wall.normal[0] * NUDGE_M, piece.mid[1] + wall.normal[1] * NUDGE_M];
     const first = wallsAlongRay(index, origin, wall.normal, GAP_REACH_M, piece.wall)[0];
     const facing = first && -(walls[first.wall]!.normal[0] * wall.normal[0] + walls[first.wall]!.normal[1] * wall.normal[1]) >= minDot;
-    if (!first || !facing) {
-      return { ...piece, gapM: null, hit: null, oppositeBuildingId: null, oppositeWall: null, requiredM: null, below: false };
+    const party = Boolean(first && first.distM + NUDGE_M < PARTY_WALL_M);
+    if (!first || !facing || party) {
+      return { ...piece, gapM: null, hit: null, oppositeBuildingId: null, oppositeWall: null, requiredM: null, below: false, party };
     }
     const opposite = walls[first.wall]!;
     const gapM = first.distM + NUDGE_M;
     const requiredM = standard === "adg" ? adgRequiredM(Math.max(wall.heightM, opposite.heightM)) : VIC_OVERLOOK_M;
-    return { ...piece, gapM, hit: first.at, oppositeBuildingId: opposite.buildingId, oppositeWall: first.wall, requiredM, below: gapM < requiredM };
+    return { ...piece, gapM, hit: first.at, oppositeBuildingId: opposite.buildingId, oppositeWall: first.wall, requiredM, below: gapM < requiredM, party: false };
   });
   const bands = bandsFor(standard);
   let openLengthM = 0;
+  let partyLengthM = 0;
   let facingLengthM = 0;
   let belowLengthM = 0;
   let shortest: GapPiece | null = null;
   for (const piece of pieces) {
     const band = gapBandIndex(piece, standard);
     if (band === null) {
-      openLengthM += piece.lengthM;
+      if (piece.party) partyLengthM += piece.lengthM;
+      else openLengthM += piece.lengthM;
       continue;
     }
     bands[band]!.lengthM += piece.lengthM;
@@ -240,6 +246,7 @@ export function measureWindowGaps(buildings: readonly BuildingFeat[], standard: 
     pieces,
     bands,
     openLengthM,
+    partyLengthM,
     facingLengthM,
     belowLengthM,
     belowShare: facingLengthM > 0 ? belowLengthM / facingLengthM : 0,
