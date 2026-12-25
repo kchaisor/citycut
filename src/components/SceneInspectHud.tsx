@@ -1,10 +1,11 @@
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { fromLocal } from "../lib/geo";
 import { projectLonLat } from "../lib/crs";
 import { mgaCrs } from "../lib/crsZone";
 import { sampleTerrain } from "../lib/terrain";
 import type { CityModel, TreeFeat, TerrainField } from "../types";
 import type { InspectHudPlacement } from "../lib/inspectHudLayout";
+import { CARD_PICK_ANY_ATTR } from "../lib/shiftPickPass";
 
 function Field({ label, value }: { label: string; value: string }) {
   if (!value) return null;
@@ -15,6 +16,18 @@ function Field({ label, value }: { label: string; value: string }) {
     </p>
   );
 }
+
+function useCloseOnEscape(onClose: () => void) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+}
+
+const PICK_ANY = { [CARD_PICK_ANY_ATTR]: "" };
 
 function hudStyle(screen: InspectHudPlacement | null): CSSProperties | undefined {
   if (!screen) return undefined;
@@ -38,6 +51,7 @@ export function TreeInspectHud({
   screen: InspectHudPlacement | null;
   onClose: () => void;
 }) {
+  useCloseOnEscape(onClose);
   const ground = model.terrain ? sampleTerrain(model.terrain, tree.at[0], tree.at[1], model.sideM) : 0;
   const source =
     tree.tier === "vicmap"
@@ -52,6 +66,7 @@ export function TreeInspectHud({
       className="building-detail-panel is-floating inspect-hud"
       style={hudStyle(screen)}
       role="dialog"
+      {...PICK_ANY}
       aria-label="Tree details"
     >
       <header>
@@ -88,6 +103,7 @@ export function TerrainInspectHud({
   screen: InspectHudPlacement | null;
   onClose: () => void;
 }) {
+  useCloseOnEscape(onClose);
   const { lat, lon } = fromLocal([east, north], center);
   const zone = mgaCrs(center.lon).zone;
   const [easting, northing] = projectLonLat(lon, lat, zone);
@@ -108,6 +124,7 @@ export function TerrainInspectHud({
       className="building-detail-panel is-floating inspect-hud"
       style={hudStyle(screen)}
       role="dialog"
+      {...PICK_ANY}
       aria-label="Terrain details"
     >
       <header>

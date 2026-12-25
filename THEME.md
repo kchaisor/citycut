@@ -209,6 +209,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--building-uniform` | `#FFFFFF` | Buildings when colour-by-use is off, that legend swatch, and the Rhino Buildings layer. |
 | `--uniform-road` | `#555555` | Road fill in Drawing when the plan building style is uniform (3D Card view uses `--primary-surface` on canvas instead). |
 | `--building-manual` | `#D4A017` | 3D viewport tint for buildings with a manual height override when “Show manual edits” is on. |
+| `--height-band-1` | `#EEF1F4` | 3D Height view style and its key: buildings 1–2 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-2` | `#CAD3DC` | 3D Height view style and its key: buildings 3–5 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-3` | `#9DAEBE` | 3D Height view style and its key: buildings 6–10 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-4` | `#6F879C` | 3D Height view style and its key: buildings 11–25 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-5` | `#46617A` | 3D Height view style and its key: buildings 26–50 storeys (recorded storeys, else height ÷ 3 m). |
+| `--height-band-6` | `#243B52` | 3D Height view style and its key: buildings 51+ storeys (recorded storeys, else height ÷ 3 m). |
 | `--site-building` | `#FFF500` | Buildings on the searched property: site plan, 3D, Rhino `Buildings::Site`, and Illustrator Site buildings layer. Manual-height amber and uniform colour apply to non-site buildings only; site buildings stay yellow unless manual-height tint is on for that building (manual wins in 3D). |
 | `--proposed-building` | `#DCE6F2` | Master plan buildings generated in a parcel: 3D, site plan, Rhino `Proposed` layer and the Illustrator Proposed layer. |
 | `--masterplan-parcel` | `#2F7DE1` | Master plan parcel outlines and the corners of a parcel being drawn, in 3D and on the site plan. |
@@ -216,6 +222,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
 | `--imported-massing-upper-tone` | `#E6E6E6` | Light plan fill behind upper-level outlines on screen. |
 | `--switch-knob` | `#000000` | Knob of every sidebar switch, on and off, so an off switch reads on its pale `--control-off` track. On = `--accent` track, knob right. |
+| `--selection-fill` | `#FFF500` | Yellow for a selected building or tree in the 3D viewport: half-mixed into its own colour as a see-through fill (`--selection-fill-opacity`) and, through `--selection-edge`, its solid outline. |
 | `--site-building-edge` | `#3D3010` | Darker outline on site-building massing in the 3D viewport so they read against retail (`--use-retail`) and civic (`--use-civic`) yellows. |
 | `--site-boundary` | `#D7263D` | Searched-property parcel boundary on the site plan, the 3D ground line, Rhino `Site::Boundary`, and Illustrator/PDF Site boundary layer. |
 | `--use-residential` | `#CECBC6` | Residential footprints, legend swatch, 3D massing, and the Residential Rhino layer. |
@@ -517,6 +524,9 @@ A dash is two lengths in millimetres: how long the mark is, then how long the ga
 | `--tram-dash` | Dash of a tram route | `1.2 0.6` | mm, on then off |
 | `--axo-guide-dash-pattern` | Dash of exploded axo vertical guides | `0.8 0.5` | mm, on then off |
 | `--building-edge` | Colour of the massing edge in the 3D view | `#000000` | colour |
+| `--selection-edge` | Solid outline of a selected building or tree in the 3D view. Uses `--selection-fill` from `src/colours.css` | `var(--selection-fill)` | colour |
+| `--selection-edge-px` | Width of that outline on screen | `1.5` | screen px |
+| `--selection-fill-opacity` | Opacity of the yellow-tinted fill on a selected building or tree in the 3D view | `0.5` | 0–1 |
 | `--wind-plan-contour-stroke` | Plan wind speed map: colour of the fine isolines every 0.25 m/s | `#5A5A5A` | colour |
 | `--wind-plan-contour-opacity` | Plan wind speed map: opacity of those isolines | `0.3` | 0–1 |
 | `--wind-plan-contour-px` | Plan wind speed map: isoline weight on screen | `0.75` | screen px |

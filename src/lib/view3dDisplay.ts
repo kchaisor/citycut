@@ -34,6 +34,7 @@ export const DEFAULT_VIEW3D_LAYERS_VISIBLE: View3dLayerVisibility = {
 export type View3dDisplaySettings = {
   primaryView: boolean;
   monoView?: boolean;
+  heightView?: boolean;
   showOutlines: boolean;
   showContours3d: boolean;
   hideTrees: boolean;
@@ -149,6 +150,7 @@ export function view3dDisplayForModelOpen(storage: KeyValueStore): View3dDisplay
     ...stored,
     primaryView: true,
     monoView: false,
+    heightView: false,
     showContours3d: true,
     hideTrees: false,
     layersVisible: { ...DEFAULT_VIEW3D_LAYERS_VISIBLE },
@@ -176,7 +178,7 @@ export function snapWhenTogglingView3dDisplay(): boolean {
   return false;
 }
 
-export type ViewStyle3dId = "primary" | "use" | "source" | "uniform" | "mono";
+export type ViewStyle3dId = "primary" | "use" | "source" | "uniform" | "mono" | "height";
 
 export const activeViewStyle = (
   display: View3dDisplaySettings,
@@ -184,6 +186,7 @@ export const activeViewStyle = (
   showSource: boolean,
 ): ViewStyle3dId => {
   if (display.monoView) return "mono";
+  if (display.heightView) return "height";
   if (display.primaryView) return "primary";
   if (showSource) return "source";
   if (colourByUse) return "use";
@@ -203,7 +206,7 @@ export function selectViewStyle3d(
 ): ViewStyle3dSelection {
   const primaryView = style === "primary" || style === "mono";
   return {
-    display: { ...display, primaryView, monoView: style === "mono" },
+    display: { ...display, primaryView, monoView: style === "mono", heightView: style === "height" },
     colourByUse: style === "use" ? true : style === "source" ? colourByUse : false,
     showSource: style === "source",
   };
@@ -211,4 +214,8 @@ export function selectViewStyle3d(
 
 export function monoViewActive(display: View3dDisplaySettings): boolean {
   return display.monoView === true;
+}
+
+export function heightViewActive(display: View3dDisplaySettings): boolean {
+  return display.heightView === true && !display.primaryView;
 }

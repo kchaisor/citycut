@@ -33,6 +33,13 @@
 
   --building-manual: #D4A017;
 
+  --height-band-1: #EEF1F4;
+  --height-band-2: #CAD3DC;
+  --height-band-3: #9DAEBE;
+  --height-band-4: #6F879C;
+  --height-band-5: #46617A;
+  --height-band-6: #243B52;
+
   --site-building: #FFF500;
   --proposed-building: #DCE6F2;
   --masterplan-parcel: #2F7DE1;
@@ -42,6 +49,7 @@
   --switch-knob: #000000;
 
   --site-building-edge: #3D3010;
+  --selection-fill: #FFF500;
 
   --site-boundary: #D7263D;
   --wind-streak: #2B6CB0;

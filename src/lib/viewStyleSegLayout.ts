@@ -6,7 +6,7 @@ export const VIEW_STYLE_SEG_HEIGHT_PX = 32;
 export const VIEW_STYLE_SEG_FONT_SIZE_PX = 11;
 export const VIEW_STYLE_SEG_FONT_WEIGHT = 500;
 export const VIEW_STYLE_SEG_ACTIVE_FONT_WEIGHT = 600;
-export const VIEW_STYLE_SEG_CELL_PADDING_X_PX = 8;
+export const VIEW_STYLE_SEG_CELL_PADDING_X_PX = 5;
 
 export const VIEW_STYLE_SEG_OPTIONS: readonly { id: ViewStyle3dId; label: string; name: string }[] = [
   { id: "primary", label: "Primary", name: "Primary" },
@@ -14,6 +14,7 @@ export const VIEW_STYLE_SEG_OPTIONS: readonly { id: ViewStyle3dId; label: string
   { id: "source", label: "Src", name: "Source" },
   { id: "uniform", label: "Card", name: "Card" },
   { id: "mono", label: "B&W", name: "Black and white" },
+  { id: "height", label: "Ht", name: "Height" },
 ];
 
 export const VIEW_STYLE_SEG_LABELS = VIEW_STYLE_SEG_OPTIONS.map((option) => option.label);

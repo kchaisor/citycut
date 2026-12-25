@@ -72,6 +72,9 @@
   --site-boundary-dash: 2.4 0.6 0.2 0.6;
 
   --building-edge: #000000;
+  --selection-edge: var(--selection-fill);
+  --selection-edge-px: 1.5;
+  --selection-fill-opacity: 0.5;
 
   --nsw-lot-mm: 0.05;
   --nsw-lot-dash: none;
