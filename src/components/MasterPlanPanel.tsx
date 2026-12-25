@@ -43,6 +43,9 @@ function shownValue(settings: BlockSettings, parcelPlan: ParcelPlan | null, key:
   const layout = parcelPlan?.layout;
   if (layout && key === "depthM") return Math.round(layout.depthM * 10) / 10;
   if (layout && key === "gapM") return Math.round(layout.gapM * 10) / 10;
+  const rules = layout?.rules;
+  if (rules && key === "storeys" && rules.maxStoreys !== null) return Math.min(settings.storeys, rules.maxStoreys);
+  if (rules && key === "setbackM") return Math.max(settings.setbackM, rules.sideM);
   return settings[key];
 }
 

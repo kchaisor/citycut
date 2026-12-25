@@ -36,6 +36,18 @@ export type AutoLayout = {
   northStep: boolean;
   streetFront: boolean;
   neighbourCap: boolean;
+  rules?: StandardRules | null;
+};
+
+export type StandardRules = {
+  clause: 55 | 57 | 58;
+  zone: string;
+  maxStoreys: number | null;
+  coverageCap: number | null;
+  sideM: number;
+  frontM: number;
+  southM: number;
+  separationM: number | null;
 };
 
 export type MasterPlanParcel = {

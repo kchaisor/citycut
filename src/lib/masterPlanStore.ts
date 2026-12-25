@@ -9,6 +9,7 @@ import {
   type BlockSettings,
   type MasterPlanParcel,
   type ParcelPlan,
+  type StandardRules,
 } from "./masterPlan";
 import { pointInPolygon } from "./useCascade";
 import { planParcel, type SiteContext } from "./masterPlanAuto";
@@ -44,6 +45,25 @@ function validLayout(raw: unknown): AutoLayout | null {
     northStep: Boolean(l.northStep),
     streetFront: Boolean(l.streetFront),
     neighbourCap: Boolean(l.neighbourCap),
+    rules: validRules(l.rules),
+  };
+}
+
+function validRules(raw: unknown): StandardRules | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<StandardRules>;
+  const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  if (r.clause !== 55 && r.clause !== 57 && r.clause !== 58) return null;
+  if (typeof r.zone !== "string" || !finite(r.sideM) || !finite(r.frontM) || !finite(r.southM)) return null;
+  return {
+    clause: r.clause,
+    zone: r.zone,
+    maxStoreys: finite(r.maxStoreys) ? r.maxStoreys : null,
+    coverageCap: finite(r.coverageCap) ? r.coverageCap : null,
+    sideM: r.sideM,
+    frontM: r.frontM,
+    southM: r.southM,
+    separationM: finite(r.separationM) ? r.separationM : null,
   };
 }
 
@@ -139,27 +159,44 @@ export function removeStoredParcel(store: MasterPlanStore, id: string): MasterPl
 export const PROPOSED_ID_BASE = 900_000_000;
 
 
+const NO_CONTEXT = {} as SiteContext;
+const planCache = new WeakMap<SiteContext, Map<string, ParcelPlan>>();
+
 export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null = null): ParcelPlan[] {
-  return parcels.map((parcel) => planParcel(parcel, ctx));
+  const key = ctx ?? NO_CONTEXT;
+  const cache = planCache.get(key) ?? new Map<string, ParcelPlan>();
+  planCache.set(key, cache);
+  return parcels.map((parcel) => {
+    const id = JSON.stringify([parcel.id, parcel.ring, parcel.settings]);
+    const hit = cache.get(id);
+    if (hit) return hit;
+    const plan = planParcel(parcel, ctx);
+    cache.set(id, plan);
+    return plan;
+  });
 }
 
-export function withMasterPlan<M extends { buildings: BuildingFeat[]; areas: AreaFeat[]; trees?: { at: Pt }[] }>(
-  model: M,
-  parcels: MasterPlanParcel[],
-  plans: ParcelPlan[],
-): M {
-  if (parcels.length === 0) return model;
-  const planned = parcels.filter((parcel) => plans.some((plan) => plan.parcelId === parcel.id && plan.buildings.length > 0));
-  const kept = model.buildings.filter((building) => {
-    const c = centroidOf(building.ring);
-    return !planned.some((parcel) => pointInPolygon(c, parcel.ring));
-  });
-  const proposed: BuildingFeat[] = [];
-  const green: AreaFeat[] = [];
+type PlanModel = { buildings: BuildingFeat[]; areas: AreaFeat[]; trees?: { at: Pt }[] };
+
+export function plannedParcelRings(parcels: MasterPlanParcel[], plans: ParcelPlan[]): Pt[][] {
+  return parcels.filter((parcel) => plans.some((plan) => plan.parcelId === parcel.id && plan.buildings.length > 0)).map((parcel) => parcel.ring);
+}
+
+export function withoutParcels<M extends PlanModel>(model: M, rings: Pt[][]): M {
+  if (rings.length === 0) return model;
+  const inside = (p: Pt) => rings.some((ring) => pointInPolygon(p, ring));
+  const kept = model.buildings.filter((building) => !inside(centroidOf(building.ring)));
+  const trees = model.trees?.filter((tree) => !inside(tree.at));
+  return { ...model, buildings: kept, ...(trees ? { trees } : {}) };
+}
+
+export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat[]; areas: AreaFeat[] } {
+  const buildings: BuildingFeat[] = [];
+  const areas: AreaFeat[] = [];
   let next = PROPOSED_ID_BASE;
   for (const plan of plans) {
     for (const b of plan.buildings) {
-      proposed.push({
+      buildings.push({
         id: next++,
         ring: b.ring,
         holes: b.holes,
@@ -170,10 +207,17 @@ export function withMasterPlan<M extends { buildings: BuildingFeat[]; areas: Are
         proposed: { parcelId: plan.parcelId, role: b.role },
       });
     }
-    for (const g of plan.green) {
-      green.push({ id: next++, ring: g.ring, holes: g.holes, kind: "green" });
-    }
+    for (const g of plan.green) areas.push({ id: next++, ring: g.ring, holes: g.holes, kind: "green" });
   }
-  const trees = model.trees?.filter((tree) => !planned.some((parcel) => pointInPolygon(tree.at, parcel.ring)));
-  return { ...model, buildings: [...kept, ...proposed], areas: [...model.areas, ...green], ...(trees ? { trees } : {}) };
+  return { buildings, areas };
+}
+
+export function withProposed<M extends PlanModel>(base: M, proposed: { buildings: BuildingFeat[]; areas: AreaFeat[] }): M & { masterPlanBase?: M } {
+  if (proposed.buildings.length === 0 && proposed.areas.length === 0) return base;
+  return { ...base, buildings: [...base.buildings, ...proposed.buildings], areas: [...base.areas, ...proposed.areas], masterPlanBase: base };
+}
+
+export function withMasterPlan<M extends PlanModel>(model: M, parcels: MasterPlanParcel[], plans: ParcelPlan[]): M {
+  if (parcels.length === 0) return model;
+  return withProposed(withoutParcels(model, plannedParcelRings(parcels, plans)), proposedFeatures(plans));
 }

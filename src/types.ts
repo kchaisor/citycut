@@ -223,6 +223,7 @@ export type CityModel = {
   sourceNote: string;
   terrain?: TerrainField | null;
   groundless?: boolean;
+  masterPlanBase?: CityModel;
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];

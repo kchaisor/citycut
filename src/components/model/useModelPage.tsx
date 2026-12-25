@@ -117,7 +117,7 @@ import { countBuildingHeightTiers, LIDAR_NO_DATA_LINE } from "../../lib/lidarTie
 import { buildCityGroup, disposeObject } from "../../lib/buildCity";
 import { openRing, toLocal } from "../../lib/geo";
 import { interiorPoint, pointInPolygon } from "../../lib/useCascade";
-import type { BuildingUse, CityModel } from "../../types";
+import type { BuildingUse, CityModel, Pt } from "../../types";
 import type { InspectHudScreen } from "../InspectHudProjector";
 import { inspectHudPlacement, measureInspectHudDock } from "../../lib/inspectHudLayout";
 import {
@@ -139,7 +139,8 @@ import { nextHideSelection } from "../../lib/hideSelection";
 import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";
 import { useMasterPlan } from "../useMasterPlan";
-import { withMasterPlan } from "../../lib/masterPlanStore";import { DrawingKind } from "../DrawingPlan";
+import { plannedParcelRings, proposedFeatures, withoutParcels, withProposed } from "../../lib/masterPlanStore";
+import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
 import { SceneExporter } from "../Scene3D";
@@ -1045,10 +1046,14 @@ export function useModelPage({
       ),
     [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround],
   );
-  const displayModel = useMemo(
-    () => withMasterPlan(contextModel, masterPlan.parcels, masterPlan.plans),
-    [contextModel, masterPlan.parcels, masterPlan.plans],
+  const plannedRings = useMemo(() => plannedParcelRings(masterPlan.parcels, masterPlan.plans), [masterPlan.parcels, masterPlan.plans]);
+  const plannedKey = JSON.stringify(plannedRings);
+  const masterPlanBase = useMemo(
+    () => withoutParcels(contextModel, JSON.parse(plannedKey) as Pt[][]),
+    [contextModel, plannedKey],
   );
+  const proposed = useMemo(() => proposedFeatures(masterPlan.plans), [masterPlan.plans]);
+  const displayModel = useMemo(() => withProposed(masterPlanBase, proposed), [masterPlanBase, proposed]);
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);
 
