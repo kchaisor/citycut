@@ -53,7 +53,7 @@ describe("sidebar sections", () => {
     ]);
     expect(availableSidebarSections({ buildings: false, trees: true })).toContain("trees");
     expect(Object.values(SIDEBAR_SECTION_LABELS)).not.toContain("Site Analysis");
-    expect(SITE_ANALYSIS_KINDS).toEqual(["solar", "wind", "view", "walk", "needs"]);
+    expect(SITE_ANALYSIS_KINDS).toEqual(["solar", "wind", "view", "walk", "needs", "bike"]);
   });
 
   it("falls back to Display on the left and Model details on the right when a section is not available", () => {
@@ -124,13 +124,13 @@ describe("left vs right sidebar panels", () => {
 describe("analysis toggles", () => {
   it("turns each analysis on and off on its own, without touching the others", () => {
     const solar = toggleAnalysis(NO_ANALYSES, "solar");
-    expect(solar).toEqual({ solar: true, wind: false, view: false, walk: false, needs: false });
+    expect(solar).toEqual({ solar: true, wind: false, view: false, walk: false, needs: false, bike: false });
     const solarWind = toggleAnalysis(solar, "wind");
-    expect(solarWind).toEqual({ solar: true, wind: true, view: false, walk: false, needs: false });
-    expect(toggleAnalysis(solarWind, "view")).toEqual({ solar: true, wind: true, view: true, walk: false, needs: false });
-    expect(toggleAnalysis(solarWind, "solar")).toEqual({ solar: false, wind: true, view: false, walk: false, needs: false });
+    expect(solarWind).toEqual({ solar: true, wind: true, view: false, walk: false, needs: false, bike: false });
+    expect(toggleAnalysis(solarWind, "view")).toEqual({ solar: true, wind: true, view: true, walk: false, needs: false, bike: false });
+    expect(toggleAnalysis(solarWind, "solar")).toEqual({ solar: false, wind: true, view: false, walk: false, needs: false, bike: false });
     expect(toggleAnalysis(toggleAnalysis(solarWind, "solar"), "wind")).toEqual(NO_ANALYSES);
-    expect(NO_ANALYSES).toEqual({ solar: false, wind: false, view: false, walk: false, needs: false });
+    expect(NO_ANALYSES).toEqual({ solar: false, wind: false, view: false, walk: false, needs: false, bike: false });
   });
 
   it("lists what is on in bar order and turns one on without turning it off again", () => {
@@ -138,6 +138,6 @@ describe("analysis toggles", () => {
     expect(activeAnalysisKinds(analysesOf("view", "solar"))).toEqual(["solar", "view"]);
     const wind = analysesOf("wind");
     expect(withAnalysisOn(wind, "wind")).toBe(wind);
-    expect(withAnalysisOn(wind, "solar")).toEqual({ solar: true, wind: true, view: false, walk: false, needs: false });
+    expect(withAnalysisOn(wind, "solar")).toEqual({ solar: true, wind: true, view: false, walk: false, needs: false, bike: false });
   });
 });

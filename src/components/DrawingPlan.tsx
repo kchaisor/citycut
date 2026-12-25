@@ -29,6 +29,8 @@ import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
 import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
 import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
+import { BikePlanOverlay } from "./BikePlanOverlay";
+import type { BikeLoad } from "./model/useBikeLinks";
 import type { NeedsResult } from "../lib/needs";
 import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
@@ -116,6 +118,7 @@ export function DrawingPlan({
   onWalkMove,
   needs = null,
   onNeedsPick,
+  bike = null,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -148,6 +151,7 @@ export function DrawingPlan({
   onWalkMove?: ((at: Pt) => void) | null;
   needs?: Extract<NeedsResult, { status: "ready" }> | null;
   onNeedsPick?: ((building: BuildingFeat) => void) | null;
+  bike?: Extract<BikeLoad, { state: "ready" }> | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -702,6 +706,7 @@ export function DrawingPlan({
                 viewWidthM={view.w}
               />
             ) : null}
+            {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
             {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
             {needs ? (

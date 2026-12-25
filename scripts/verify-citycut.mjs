@@ -1366,7 +1366,7 @@ async function main() {
         visibleLeftDrawerCount: visibleLeftDrawers.length,
         hasEnvConsole: Boolean(envConsole && envRect && envRect.width > 400 && envRect.height > 40),
         hasOneRow: Boolean(topRow && envConsole.children.length === 1 && envRect && envRect.height < 64),
-        barIsModesAndQuality: barButtons.join("|") === "Solar Study|Wind Rose|Viewshed Walk|Walkability|15-min needs|High|Fast",
+        barIsModesAndQuality: barButtons.join("|") === "Solar Study|Wind Rose|Viewshed Walk|Walkability|15-min needs|Bike links|High|Fast",
         hasSolarCard: Boolean(solarCard && solarCard.querySelector('input[aria-label="Solar time of day"]')),
         hasBottomCompass,
         hasBottomReset,
@@ -1383,7 +1383,7 @@ async function main() {
 
     assertCheck(
       "site-analysis-direction-a",
-      "Turning Solar Study on keeps the one-row Analysis bar (five analysis toggles plus High / Fast, no N ▲ or Reset view), places Reset view in .top-bar-center, and opens the Solar Study card with the time slider and Sun dome (not 9–3pm Plan Fan) in 3D view",
+      "Turning Solar Study on keeps the one-row Analysis bar (six analysis toggles plus High / Fast, no N ▲ or Reset view), places Reset view in .top-bar-center, and opens the Solar Study card with the time slider and Sun dome (not 9–3pm Plan Fan) in 3D view",
       analysisInfo.hasEnvConsole &&
         analysisInfo.hasOneRow &&
         analysisInfo.barIsModesAndQuality &&

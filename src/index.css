@@ -2921,3 +2921,19 @@ input[type="range"].wind-streaks-input::-moz-range-thumb {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+.bike-bar {
+  display: flex;
+  height: var(--space-2);
+  margin: var(--space-2) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+.bike-bar-part {
+  flex-basis: 0;
+}
+.bike-card .walk-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bike-card .walk-legend li .mono {
+  margin-left: auto;
+}

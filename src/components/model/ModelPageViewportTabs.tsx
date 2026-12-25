@@ -55,6 +55,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     diagramArrows,
     walkability,
     needs,
+    bikeLinks,
     lineStyles,
     massing,
     model,
@@ -356,6 +357,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 onWalkMove={analyses.walk && !walkability.picking ? walkability.moveSite : null}
                 needs={analyses.needs && needs.result?.status === "ready" ? needs.result : null}
                 onNeedsPick={analyses.needs && needs.picking ? needs.pickBuilding : null}
+                bike={analyses.bike && bikeLinks.load.state === "ready" ? bikeLinks.load : null}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

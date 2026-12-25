@@ -85,6 +85,13 @@
   --needs-band-1: #F4A261;
   --needs-band-2: #E76F51;
 
+  --bike-path: #2E8B57;
+  --bike-protected: #1565C0;
+  --bike-painted: #42A5F5;
+  --bike-shared: #9E9D24;
+  --bike-gap: #E53935;
+  --bike-road-missing: #FF8F00;
+
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;
   --section-knife-poche: #000000;

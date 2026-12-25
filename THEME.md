@@ -448,6 +448,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--needs-band-0` | `#FFD166` | 15-min needs: streets within a 5 minute walk (plan tint) and its legend swatch. |
 | `--needs-band-1` | `#F4A261` | 15-min needs: streets within 10 minutes. |
 | `--needs-band-2` | `#E76F51` | 15-min needs: streets within 15 minutes. |
+| `--bike-path` | `#2E8B57` | Bike links: off-road bike paths on the plan and the card bar. |
+| `--bike-protected` | `#1565C0` | Bike links: protected lanes. |
+| `--bike-painted` | `#42A5F5` | Bike links: painted lanes. |
+| `--bike-shared` | `#9E9D24` | Bike links: shared or quiet streets. |
+| `--bike-gap` | `#E53935` | Bike links: breaks between bike routes, drawn as short lines with their length. |
+| `--bike-road-missing` | `#FF8F00` | Bike links: main roads with no bike lane (dashed). |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |
