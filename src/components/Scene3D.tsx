@@ -84,7 +84,7 @@ import {
 } from "../lib/sceneRenderLoop";
 import { WebGlContextWatch } from "./WebGlContextWatch";
 import type { ProjectionMode } from "../lib/viewMemory";
-import { isLayer3dVisible, monoViewActive, treesVisibleIn3d, type View3dDisplaySettings } from "../lib/view3dDisplay";
+import { heightViewActive, isLayer3dVisible, monoViewActive, treesVisibleIn3d, type View3dDisplaySettings } from "../lib/view3dDisplay";
 import { buildContourLineObject, contourLineMaterials } from "../lib/contourLines3d";
 import {
   applyPrimaryViewportTint,
@@ -1138,18 +1138,20 @@ function City({
   const onBoundsRef = useRef(onBounds);
   onBoundsRef.current = onBounds;
   const colourTick = useColourRevision();
+  const colourByHeight = heightViewActive(display);
   const colourMode = useMemo<BuildingColourMode>(
     () => ({
-      colourByUse: !uniformBuildings && !colourBySource,
-      uniformBuildings,
+      colourByUse: !uniformBuildings && !colourBySource && !colourByHeight,
+      uniformBuildings: uniformBuildings && !colourByHeight,
       colourBySource,
+      colourByHeight,
     }),
-    [uniformBuildings, colourBySource],
+    [uniformBuildings, colourBySource, colourByHeight],
   );
   const cutKey = modelCutSiteId(model.center, model.sideM);
   const group = useMemo(() => {
     const introStagger = shouldRunIntroTransition() && !introSkip;
-    const city = buildCityGroup(model, { uniformBuildings, colourBySource, highlightManual, introStagger });
+    const city = buildCityGroup(model, { uniformBuildings, colourBySource, colourByHeight, highlightManual, introStagger });
     const plinth = city.getObjectByName("BasePlinth");
     const ground = city.getObjectByName("Ground");
     if (plinth && plinth instanceof THREE.Mesh && plinth.userData.plinthEdgePositions instanceof Float32Array) {
@@ -1211,6 +1213,7 @@ function City({
     model.nswRoadSurface,
     uniformBuildings,
     colourBySource,
+    colourByHeight,
     highlightManual,
     introSkip,
   ]);
@@ -1494,7 +1497,7 @@ function City({
     applyPrimaryViewportTint(group, display.primaryView);
     if (display.primaryView) {
       applyWhiteCardGroundTint(group, false);
-    } else if (colourMode.colourByUse || colourMode.colourBySource) {
+    } else if (colourMode.colourByUse || colourMode.colourBySource || colourMode.colourByHeight) {
       applyCanvasRoadTint(group, "primary");
       applyWhiteCardGroundTint(group, false);
     } else if (colourMode.uniformBuildings) {
