@@ -6,7 +6,7 @@ import {
   PAGES_ENRICHMENT_MANIFEST_URL,
   PAGES_ENRICHMENT_PMTILES_URL,
 } from "./buildingEnrichmentTiles";
-import { buildEnrichmentUseTierFailures } from "./enrichmentUseTierFailures";
+import { buildEnrichmentUseTierFailures, LIVE_ZONES_COVERED_BY_TILES } from "./enrichmentUseTierFailures";
 
 const OLD_MANIFEST = {
   extent: { west: 144.3, south: -38.5, east: 145.9, north: -37.2 },
@@ -30,6 +30,16 @@ describe("buildEnrichmentUseTierFailures", () => {
     expect(failures.map((failure) => failure.message)).toEqual([
       "Building enrichment tiles unavailable (HTTP 404); live Vicmap zones used for use",
     ]);
+  });
+
+  it("softens a live zone failure only when the tiles covered the cut", () => {
+    const zone = { id: "zone", tier: "zone" as const, message: "zones unavailable" };
+    const covered = buildEnrichmentUseTierFailures({ baseFailures: [zone], enrichmentError: null, coverageMessage: null });
+    expect(covered).toEqual([{ ...zone, message: LIVE_ZONES_COVERED_BY_TILES, coveredByTiles: true }]);
+    const tilesDown = buildEnrichmentUseTierFailures({ baseFailures: [zone], enrichmentError: "HTTP 404", coverageMessage: null });
+    expect(tilesDown[0]).toEqual(zone);
+    const outside = buildEnrichmentUseTierFailures({ baseFailures: [zone], enrichmentError: null, coverageMessage: "Outside tiles" });
+    expect(outside[0]).toEqual(zone);
   });
 
   it("ignores bca fields in an old manifest without error", async () => {

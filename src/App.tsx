@@ -924,8 +924,9 @@ export default function App() {
       if (treeTierCounts(trees).com > 0) sourceNote = `${sourceNote} ${COM_TREES_CREDIT}.`;
       if (treeTierCounts(trees).vicmap > 0) sourceNote = `${sourceNote} ${VICMAP_ATTRIBUTION}`;
       if (prebakeOsm && treeTierCounts(trees).osm > 0) sourceNote = `${sourceNote} ${OSM_TREES_ODBL_CREDIT}`;
-      if (useTiers.failures.length > 0) {
-        sourceNote = `${sourceNote} ${useTiers.failures
+      const zoneFailureNotes = useTierFailures.filter((failure) => failure.tier === "zone");
+      if (zoneFailureNotes.length > 0) {
+        sourceNote = `${sourceNote} ${zoneFailureNotes
           .map((failure) => failure.message.charAt(0).toUpperCase() + failure.message.slice(1))
           .join(". ")}.`;
       }

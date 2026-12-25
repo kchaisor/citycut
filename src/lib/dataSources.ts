@@ -112,11 +112,12 @@ export function buildDataSources({ model, comHeights, comMeasuredCount, comError
       (failure) => failure.tier === "zone" || failure.id === "enrichment_zones_wfs_incomplete",
     );
     if (zoneFailures.length > 0) {
+      const liveOnlyMissing = zoneFailures.every((failure) => failure.coveredByTiles);
       rows.push({
         id: "zones",
         label: "Vicmap planning zones",
-        status: zoneFailures.some((failure) => failure.tier === "zone") ? "failed" : "partial",
-        detail: "Some buildings may show as unclassified",
+        status: zoneFailures.some((failure) => failure.tier === "zone" && !failure.coveredByTiles) ? "failed" : "partial",
+        detail: liveOnlyMissing ? "Zones from the building use tiles" : "Some buildings may show as unclassified",
         notes: zoneFailures.map((failure) => failure.message),
       });
     }

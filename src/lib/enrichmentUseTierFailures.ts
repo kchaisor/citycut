@@ -1,12 +1,20 @@
 import type { UseTierFailure } from "../types";
 
+export const LIVE_ZONES_COVERED_BY_TILES =
+  "Live Vicmap zone check unavailable; zones come from the building use tiles";
+
 export function buildEnrichmentUseTierFailures(input: {
   baseFailures: UseTierFailure[];
   enrichmentError: string | null;
   coverageMessage: string | null;
   zonesFetchIncomplete?: boolean;
 }): UseTierFailure[] {
-  const failures = [...input.baseFailures];
+  const tilesCoverCut = !input.enrichmentError && !input.coverageMessage;
+  const failures = input.baseFailures.map((failure) =>
+    failure.tier === "zone" && tilesCoverCut
+      ? { ...failure, message: LIVE_ZONES_COVERED_BY_TILES, coveredByTiles: true }
+      : failure,
+  );
   if (input.zonesFetchIncomplete) {
     failures.push({
       id: "enrichment_zones_wfs_incomplete",
