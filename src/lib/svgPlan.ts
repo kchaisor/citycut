@@ -55,7 +55,7 @@ export type PlanPaths = {
   pathUnionMs: number;
   rails: Pt[][];
   trams: Pt[][];
-  buildings: { id: number; rings: Pt[][]; fill: string; site: boolean; imported?: boolean }[];
+  buildings: { id: number; rings: Pt[][]; fill: string; site: boolean; imported?: boolean; proposed?: boolean }[];
   trees: { east: number; north: number; r: number }[];
   contours: Pt[][];
   contourIndex: boolean[];
@@ -157,7 +157,7 @@ export function planPaths(
     colourBySource: false,
   };
   const highlightManual = Boolean(planOptions.highlightManual);
-  type PlanBuildingPath = { id: number; rings: Pt[][]; fill: string; site: boolean; imported?: boolean; topZ?: number };
+  type PlanBuildingPath = { id: number; rings: Pt[][]; fill: string; site: boolean; imported?: boolean; proposed?: boolean; topZ?: number };
   const buildings = model.buildings
     .map((building): PlanBuildingPath | null => {
       if (building.importedMassingShadowCaster) return null;
@@ -167,7 +167,9 @@ export function planPaths(
       const fill = planBuildingFill(model, building, colourMode, highlightManual);
       return building.importedMassing
         ? { id: building.id, rings, fill, site: false, imported: true, topZ: building.importedTopZ ?? 0 }
-        : { id: building.id, rings, fill, site };
+        : building.proposed
+          ? { id: building.id, rings, fill, site: false, proposed: true }
+          : { id: building.id, rings, fill, site };
     })
     .filter((building): building is PlanBuildingPath => building !== null);
   const importedSlots = buildings.flatMap((building, index) => (building.imported ? [index] : []));

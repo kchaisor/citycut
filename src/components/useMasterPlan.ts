@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { openRing } from "../lib/geo";
+import {
+  DEFAULT_BLOCK_SETTINGS,
+  closeRing,
+  totalStats,
+  type BlockSettings,
+  type BlockType,
+  type MasterPlanParcel,
+  type ParcelPlan,
+  type ParcelStats,
+} from "../lib/masterPlan";
+import { MasterPlanLayer } from "../lib/masterPlanLayer";
+import {
+  parcelsInCut,
+  planParcels,
+  readMasterPlanStore,
+  removeStoredParcel,
+  storedParcelFromLocal,
+  upsertStoredParcel,
+  writeMasterPlanStore,
+  type MasterPlanStore,
+} from "../lib/masterPlanStore";
+import type { CityModel, Pt } from "../types";
+
+export const CLOSE_SNAP_M = 6;
+
+export type MasterPlan = {
+  parcels: MasterPlanParcel[];
+  plans: ParcelPlan[];
+  total: ParcelStats;
+  selectedId: string | null;
+  drawing: boolean;
+  draft: Pt[];
+  siteRing: Pt[] | null;
+  layer: MasterPlanLayer;
+  select: (id: string | null) => void;
+  setDrawing: (on: boolean) => void;
+  addPoint: (east: number, north: number) => void;
+  finishDraft: () => void;
+  addSiteParcel: () => void;
+  setType: (id: string, type: BlockType) => void;
+  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => void;
+  remove: (id: string) => void;
+};
+
+function newId(): string {
+  return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function siteParcelRing(model: Pick<CityModel, "siteBoundaryLines">): Pt[] | null {
+  let best: Pt[] | null = null;
+  for (const line of model.siteBoundaryLines ?? []) {
+    if (line.length < 4) continue;
+    const a = line[0]!;
+    const b = line[line.length - 1]!;
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5) continue;
+    if (!best || line.length > best.length) best = line;
+  }
+  return best ? closeRing(best) : null;
+}
+
+export function useMasterPlan(model: CityModel): MasterPlan {
+  const [store, setStore] = useState<MasterPlanStore>(() => readMasterPlanStore(window.localStorage));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [drawing, setDrawingState] = useState(false);
+  const [draft, setDraft] = useState<Pt[]>([]);
+  const layer = useMemo(() => new MasterPlanLayer(model), [model]);
+
+  const parcels = useMemo(() => parcelsInCut(store, model.center, model.sideM), [store, model.center, model.sideM]);
+  const plans = useMemo(() => planParcels(parcels), [parcels]);
+  const total = useMemo(() => totalStats(plans), [plans]);
+  const siteRing = useMemo(() => siteParcelRing(model), [model]);
+
+  const persist = useCallback((next: MasterPlanStore) => {
+    setStore(next);
+    writeMasterPlanStore(window.localStorage, next);
+  }, []);
+
+  useEffect(() => {
+    setDrawingState(false);
+    setDraft([]);
+  }, [model]);
+
+  useEffect(() => {
+    layer.update(parcels, selectedId, drawing ? draft : []);
+  }, [layer, parcels, selectedId, drawing, draft]);
+
+  const savePolygon = useCallback(
+    (ring: Pt[], source: MasterPlanParcel["source"]) => {
+      const parcel: MasterPlanParcel = {
+        id: newId(),
+        ring: closeRing(ring),
+        source,
+        settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter },
+      };
+      persist(upsertStoredParcel(store, storedParcelFromLocal(parcel, model.center)));
+      setSelectedId(parcel.id);
+    },
+    [persist, store, model.center],
+  );
+
+  const finishDraft = useCallback(() => {
+    if (draft.length >= 3) savePolygon(draft, "drawn");
+    setDraft([]);
+    setDrawingState(false);
+  }, [draft, savePolygon]);
+
+  const addPoint = useCallback(
+    (east: number, north: number) => {
+      const half = model.sideM / 2;
+      if (Math.abs(east) > half || Math.abs(north) > half) return;
+      const first = draft[0];
+      if (first && draft.length >= 3 && Math.hypot(first[0] - east, first[1] - north) <= CLOSE_SNAP_M) {
+        finishDraft();
+        return;
+      }
+      setDraft((prev) => [...prev, [east, north]]);
+    },
+    [model.sideM, draft, finishDraft],
+  );
+
+  const setDrawing = useCallback((on: boolean) => {
+    setDrawingState(on);
+    setDraft([]);
+  }, []);
+
+  const addSiteParcel = useCallback(() => {
+    if (siteRing) savePolygon(openRing(siteRing), "site");
+  }, [siteRing, savePolygon]);
+
+  const update = useCallback(
+    (id: string, fn: (parcel: MasterPlanParcel) => MasterPlanParcel) => {
+      const parcel = parcels.find((p) => p.id === id);
+      if (!parcel) return;
+      persist(upsertStoredParcel(store, storedParcelFromLocal(fn(parcel), model.center)));
+    },
+    [parcels, persist, store, model.center],
+  );
+
+  const setType = useCallback(
+    (id: string, type: BlockType) =>
+      update(id, (p) => ({ ...p, settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM } })),
+    [update],
+  );
+
+  const setSetting = useCallback(
+    (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => {
+      if (!Number.isFinite(value)) return;
+      update(id, (p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
+    },
+    [update],
+  );
+
+  const remove = useCallback(
+    (id: string) => {
+      persist(removeStoredParcel(store, id));
+      setSelectedId((prev) => (prev === id ? null : prev));
+    },
+    [persist, store],
+  );
+
+  return {
+    parcels,
+    plans,
+    total,
+    selectedId,
+    drawing,
+    draft,
+    siteRing,
+    layer,
+    select: setSelectedId,
+    setDrawing,
+    addPoint,
+    finishDraft,
+    addSiteParcel,
+    setType,
+    setSetting,
+    remove,
+  };
+}

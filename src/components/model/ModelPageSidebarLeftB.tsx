@@ -1,6 +1,7 @@
 import { sunStudyDateText } from "../../lib/sunStudyExport";
 import { ImportMassingPanel } from "../ImportMassingPanel";
 import { NamedViewsPanel } from "../NamedViewsPanel";
+import { MasterPlanPanel } from "../MasterPlanPanel";
 import { ExportTiles } from "../ExportTiles";
 import { StudioCredit } from "../StudioCredit";
 import { CRS_NOTE } from "../../lib/crsZone";
@@ -18,6 +19,7 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
     layerBits,
     leftOpen,
     massing,
+    masterPlan,
     namedViews,
     sceneSelection,
     selectImportedBuilding,
@@ -41,6 +43,10 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
 
   return (
     <>
+            <div className="drawer-section" hidden={leftOpen !== "masterplan"}>
+              <MasterPlanPanel plan={masterPlan} />
+            </div>
+
             <div className="drawer-section" hidden={leftOpen !== "import"}>
               <ImportMassingPanel
                 imported={massing.imported}

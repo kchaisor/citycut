@@ -137,7 +137,9 @@ import {
 } from "../../lib/hiddenBuildings";
 import { nextHideSelection } from "../../lib/hideSelection";
 import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
-import { useImportedMassing } from "../useImportedMassing";import { DrawingKind } from "../DrawingPlan";
+import { useImportedMassing } from "../useImportedMassing";
+import { useMasterPlan } from "../useMasterPlan";
+import { withMasterPlan } from "../../lib/masterPlanStore";import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
 import { SceneExporter } from "../Scene3D";
@@ -628,6 +630,7 @@ export function useModelPage({
   const [compassHeadingDeg, setCompassHeadingDeg] = useState(0);
 
   const massing = useImportedMassing(model);
+  const masterPlan = useMasterPlan(model);
 
   const qaSummaryRef = useRef({ treeCrowns: 0, buildingCount: 0, roadCount: 0, triangleCount: 0 });
   const qaDisplayBuildingsRef = useRef(model.buildings);
@@ -1027,7 +1030,7 @@ export function useModelPage({
     return unhidden.filter((building) => !hiddenBuildingUses.has(building.use ?? "unclassified"));
   }, [overrideResult.buildings, hiddenMatch, hiddenBuildingUses]);
 
-  const displayModel = useMemo(
+  const contextModel = useMemo(
     () =>
       withoutMapContext(
         {
@@ -1041,6 +1044,10 @@ export function useModelPage({
         massing.contextGround,
       ),
     [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround],
+  );
+  const displayModel = useMemo(
+    () => withMasterPlan(contextModel, masterPlan.parcels, masterPlan.plans),
+    [contextModel, masterPlan.parcels, masterPlan.plans],
   );
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);
@@ -1370,6 +1377,11 @@ export function useModelPage({
   useEffect(() => {
     if (!viewAnalysisOpen && walkDrawingOn) setWalkDrawing(false);
   }, [viewAnalysisOpen, walkDrawingOn, setWalkDrawing]);
+  const masterPlanDrawing = leftOpen === "masterplan" && masterPlan.drawing;
+  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing } = masterPlan;
+  useEffect(() => {
+    if (leftOpen !== "masterplan" && masterPlanDrawingOn) setMasterPlanDrawing(false);
+  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing]);
 
   const [consolePlaying, setConsolePlaying] = useState(false);
   const consoleDaylight = useMemo(
@@ -2569,6 +2581,7 @@ export function useModelPage({
     lidarTierNote,
     lineStyles,
     massing,
+    masterPlan,
     model,
     modelRootRef,
     onExportReady,
@@ -2715,6 +2728,7 @@ export function useModelPage({
     walk,
     walkAt,
     walkDrawing,
+    masterPlanDrawing,
     wantWindTable,
     windMotion,
     windStreams,

@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { buildCityGroup } from "./buildCity";
+import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel } from "./masterPlan";
+import {
+  emptyMasterPlanStore,
+  parcelsInCut,
+  parseMasterPlanStore,
+  planParcels,
+  storedParcelFromLocal,
+  upsertStoredParcel,
+  withMasterPlan,
+} from "./masterPlanStore";
+import type { AreaFeat, BuildingFeat, CityModel, Pt } from "../types";
+
+const origin = { lat: -37.8136, lon: 144.9631 };
+
+function parcel(): MasterPlanParcel {
+  const ring: Pt[] = [
+    [-60, -45],
+    [60, -45],
+    [60, 45],
+    [-60, 45],
+    [-60, -45],
+  ];
+  return { id: "a", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter } };
+}
+
+function mapBuilding(id: number, at: Pt): BuildingFeat {
+  const [x, y] = at;
+  return {
+    id,
+    ring: [
+      [x - 5, y - 5],
+      [x + 5, y - 5],
+      [x + 5, y + 5],
+      [x - 5, y + 5],
+      [x - 5, y - 5],
+    ],
+    holes: [],
+    height: 12,
+    use: "commercial",
+    source: "osm_tag",
+  };
+}
+
+describe("master plan store", () => {
+  it("round-trips a parcel through lon/lat storage", () => {
+    const store = upsertStoredParcel(emptyMasterPlanStore(), storedParcelFromLocal(parcel(), origin));
+    const back = parcelsInCut(parseMasterPlanStore(JSON.stringify(store)), origin, 500);
+    expect(back).toHaveLength(1);
+    expect(back[0]!.ring[0]![0]).toBeCloseTo(-60, 3);
+    expect(back[0]!.ring[0]![1]).toBeCloseTo(-45, 3);
+    expect(back[0]!.settings.type).toBe("perimeter");
+  });
+
+  it("leaves out parcels outside the cut and drops bad entries", () => {
+    const store = upsertStoredParcel(emptyMasterPlanStore(), storedParcelFromLocal(parcel(), origin));
+    expect(parcelsInCut(store, { lat: origin.lat + 0.1, lon: origin.lon }, 500)).toHaveLength(0);
+    expect(parseMasterPlanStore('{"v":1,"parcels":[{"id":"x","lonLat":[[1,2]],"settings":{}}]}').parcels).toHaveLength(0);
+    expect(parseMasterPlanStore("not json").parcels).toHaveLength(0);
+  });
+
+  it("swaps map buildings inside a parcel for proposed buildings and courtyards", () => {
+    const parcels = [parcel()];
+    const plans = planParcels(parcels);
+    const model = {
+      buildings: [mapBuilding(1, [0, 0]), mapBuilding(2, [200, 0])],
+      areas: [] as AreaFeat[],
+      trees: [{ at: [10, 10] as Pt }, { at: [200, 10] as Pt }],
+    };
+    const out = withMasterPlan(model, parcels, plans);
+    expect(out.buildings.some((b) => b.id === 1)).toBe(false);
+    expect(out.buildings.some((b) => b.id === 2)).toBe(true);
+    const proposed = out.buildings.filter((b) => b.proposed);
+    expect(proposed.length).toBe(plans[0]!.buildings.length);
+    expect(proposed[0]!.height).toBe(18);
+    expect(out.areas.filter((a) => a.kind === "green").length).toBeGreaterThan(0);
+    expect(out.trees).toEqual([{ at: [200, 10] }]);
+  });
+
+  it("puts proposed buildings on their own bucket in 3D and a per-parcel Proposed layer for Rhino", () => {
+    const parcels = [parcel()];
+    const base = {
+      center: origin,
+      sideM: 500,
+      buildings: [] as BuildingFeat[],
+      roads: [],
+      areas: [],
+      trees: [],
+      layers: { buildings: true, roads: false, waterGreen: false, trees: false },
+    } as unknown as CityModel;
+    const model = withMasterPlan(base, parcels, planParcels(parcels));
+    const names = (split: boolean) => {
+      const seen = new Set<string>();
+      buildCityGroup(model, { splitBuildings: split }).traverse((o) => seen.add(o.name));
+      return seen;
+    };
+    expect(names(false).has("Buildings::Proposed")).toBe(true);
+    expect(names(true).has("Proposed::Parcel 1")).toBe(true);
+  });
+});

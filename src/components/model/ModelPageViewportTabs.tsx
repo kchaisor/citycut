@@ -98,6 +98,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     view3dDisplay,
     walk,
     walkDrawing,
+    masterPlanDrawing,
+    masterPlan,
     windMotion,
     windStreams,
     windStreaksOn,
@@ -207,7 +209,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 importedMassing={massing.group}
                 importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
-                onScenePoint={walkDrawing ? walk.addPoint : massing.onScenePoint}
+                onScenePoint={masterPlanDrawing ? masterPlan.addPoint : walkDrawing ? walk.addPoint : massing.onScenePoint}
+                masterPlanLayer={masterPlan.layer.root}
                 quality={renderQuality}
                 sunHoursGroundGrid={viewSolar.sunHours ? sunHoursGround.grid : null}
                 sunHoursDirectOverlay={viewSolar.sunHours ? sunHoursGround.overlay : null}

@@ -36,6 +36,7 @@ describe("sidebar sections", () => {
       "buildings",
       "trees",
       "drawing",
+      "masterplan",
       "import",
       "views",
       "exports",
@@ -45,6 +46,7 @@ describe("sidebar sections", () => {
       "buildings",
       "trees",
       "drawing",
+      "masterplan",
       "import",
       "views",
       "exports",
@@ -100,7 +102,7 @@ describe("Display section label", () => {
 
 describe("left vs right sidebar panels", () => {
   it("splits left-hand tools (Display, Import, Export) from right-hand panels (Model details, Buildings, Trees)", () => {
-    expect(LEFT_SIDEBAR_SECTION_IDS).toEqual(["drawing", "import", "views", "exports"]);
+    expect(LEFT_SIDEBAR_SECTION_IDS).toEqual(["drawing", "masterplan", "import", "views", "exports"]);
     expect(RIGHT_SIDEBAR_SECTION_IDS).toEqual(["summary", "buildings", "trees"]);
     expect(isRightSidebarSection("summary")).toBe(true);
     expect(isRightSidebarSection("buildings")).toBe(true);
