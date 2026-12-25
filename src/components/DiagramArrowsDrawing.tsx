@@ -1,3 +1,4 @@
+import { clientToGround } from "../lib/svgPlan";
 import { useEffect, useMemo, useRef, type Dispatch, type RefObject } from "react";
 import type { CityModel, Pt } from "../types";
 import { getColour } from "../lib/colours";
@@ -65,13 +66,6 @@ export function ArrowStyleSwatch({ style, colour }: Pick<DiagramArrow, "style" |
       <ArrowShapePolygons shape={shape} fill={getColour(ARROW_COLOUR_TOKENS[colour])} />
     </svg>
   );
-}
-
-function clientToGround(svg: SVGSVGElement, clientX: number, clientY: number): Pt | null {
-  const ctm = svg.getScreenCTM?.();
-  if (!ctm) return null;
-  const local = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
-  return [local.x, -local.y];
 }
 
 export function useDrawingArrowClicks({

@@ -62,11 +62,15 @@
   --view-path: #000000;
   --view-walker: #FFF500;
 
-  --walk-reach: #7FD1C4;
+  --walk-reach-0: #7FD1C4;
+  --walk-reach-1: #6FB3C9;
+  --walk-reach-2: #7C8FCB;
+  --walk-reach-3: #8E6CC4;
   --walk-street: #1E8A7A;
   --walk-junction-3: #2B9E8C;
   --walk-junction-4: #C2185B;
   --walk-circle: #24221C;
+  --walk-dial-track: #3A3A3A;
 
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;

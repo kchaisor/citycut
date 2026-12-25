@@ -427,11 +427,15 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--view-blocked` | `#28282E` | View tab: ground inside the radius that is not visible (~27% opacity). |
 | `--view-path` | `#000000` | View tab: drawn walk path ribbon and its clicked points. |
 | `--view-walker` | `#FFF500` | View tab: walker marker (eye ball on a black pole). |
-| `--walk-reach` | `#7FD1C4` | Walkability: land reached in a 400 m walk on the plan (tint, 50 m either side of the streets reached). |
+| `--walk-reach-0` | `#7FD1C4` | Walkability: land reached in the first quarter of the walk (plan tint, 50 m either side of the streets reached) and its legend swatch. |
+| `--walk-reach-1` | `#6FB3C9` | Walkability: land reached in the second quarter of the walk. |
+| `--walk-reach-2` | `#7C8FCB` | Walkability: land reached in the third quarter of the walk. |
+| `--walk-reach-3` | `#8E6CC4` | Walkability: land reached in the last quarter of the walk. |
 | `--walk-street` | `#1E8A7A` | Walkability: streets reached on the plan, and the meter fill on the card. |
 | `--walk-junction-3` | `#2B9E8C` | Walkability: 3-way junction dots on the plan. |
 | `--walk-junction-4` | `#C2185B` | Walkability: 4+ way junction dots on the plan. |
-| `--walk-circle` | `#24221C` | Walkability: dashed 400 m circle and the site marker on the plan. |
+| `--walk-circle` | `#24221C` | Walkability: dashed walk circle and the draggable site marker on the plan. |
+| `--walk-dial-track` | `#3A3A3A` | Walkability: unfilled track of the pedshed half-dial on the card. |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |

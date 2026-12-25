@@ -42,6 +42,10 @@ Sketch or screenshot:
 
 Reference: the "pedshed against its circle" and "junctions counted into a density" sheets in the Instagram reel Kelvin sent on 25 Dec 2026.
 
+### Kelvin's follow-up (25 Dec 2026)
+
+Closer to the reel: drag the circle on the plan, a radius slider from 200 to 600 m in 50 m steps (a note says the benchmarks assume 400 m), the reached area shaded by walking distance in four bands with a legend, and a half-dial for the pedshed ratio. The city comparison scale is left out because each city needs a sourced figure.
+
 ## How we'll know it works
 
 Observable checks (tick these on the real desktop view, not implementation details):
@@ -61,7 +65,6 @@ Observable checks (tick these on the real desktop view, not implementation detai
 - Places, shops or "15-minute" needs (a separate spec if wanted).
 - Walk times in minutes, slopes, crossings or traffic lights.
 - Exporting the overlay to Rhino or Illustrator, and A3 sheets.
-- Radii other than 400 m.
 
 ## Estimated runs
 

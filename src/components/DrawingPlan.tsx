@@ -111,6 +111,7 @@ export function DrawingPlan({
   diagramArrows = null,
   walk = null,
   onWalkPick,
+  onWalkMove,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -140,6 +141,7 @@ export function DrawingPlan({
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
   walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
   onWalkPick?: ((building: BuildingFeat) => void) | null;
+  onWalkMove?: ((at: Pt) => void) | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -689,7 +691,7 @@ export function DrawingPlan({
               />
             ) : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
-            {walk ? <WalkPlanMarks result={walk} /> : null}
+            {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
             {heliodon && (
               <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
             )}

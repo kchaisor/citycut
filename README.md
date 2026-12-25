@@ -121,7 +121,7 @@ Nominatim’s usage policy asks for an identifying User-Agent. Browsers set that
 | Trees | Real when the toggle is on. City of Melbourne urban forest, Overture base point trees, Vicmap Tree Urban, and canopy infill. Instanced massing archetypes in the 3D view, glTF, and Rhino; circles on the SVG plan |
 | Terrain | Real when the toggle is on (the default). Mapterhorn Terrarium tiles, heightfield mesh named Terrain in the glTF and on a Terrain layer in the 3DM. Off falls back to a flat ground surface |
 | Contours | Real on the site plan, the site-plan Illustrator file, and the Rhino `Contours` layer. Vicmap Elevation inside Victoria (metro 1–5 m, otherwise 10 m). Metro 1 m lines draw at 5 m from 1:2500. The terrain DEM is the fallback. The Rhino file keeps every contour |
-| Walkability | Real. Analysis bar: pedshed ratio and junction density for a 400 m walk from the cut centre or a picked building, drawn on the site plan. Needs the site 400 m from every cut edge |
+| Walkability | Real. Analysis bar: pedshed ratio and junction density for a 200–600 m walk from a point you drag on the site plan or a picked building, with the reach shaded by walking distance. The circle must fit inside the cut |
 | Relief / terrain stats | The model page shows the DEM elevation range when terrain loaded |
 | DXF, DAE, JPG | Not in this version. No placeholder downloads |
 | Site lidar, detected trees | Not in this version. Terrain is the Mapterhorn DEM, not a scan of this block |

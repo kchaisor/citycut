@@ -3,6 +3,10 @@ import { frameHalfExtents, pointOnSegment, type FrameGroundSize } from "./siteFr
 import { pointInRing } from "./useCascade";
 
 export const WALK_RADIUS_M = 400;
+export const WALK_RADIUS_MIN_M = 200;
+export const WALK_RADIUS_MAX_M = 600;
+export const WALK_RADIUS_STEP_M = 50;
+export const WALK_DISTANCE_BANDS = 4;
 export const WALK_SNAP_M = 50;
 export const PEDSHED_BUFFER_M = 50;
 export const JUNCTION_MERGE_M = 25;
@@ -12,6 +16,7 @@ export const PEDSHED_CELL_M = 2;
 
 const NODE_EPS_M = 0.35;
 const SEED_STEP_M = 5;
+const PIECE_M = 10;
 const FRAME_EDGE_M = 1;
 
 export type WalkSite =
@@ -22,7 +27,7 @@ export type WalkGraphEdge = { a: number; b: number; lengthM: number; service: bo
 
 export type WalkGraph = { nodes: Pt[]; edges: WalkGraphEdge[]; adjacency: number[][] };
 
-export type WalkSegment = [Pt, Pt];
+export type WalkPiece = { a: Pt; b: Pt; distM: number };
 
 export type WalkJunction = { at: Pt; ways: number };
 
@@ -33,7 +38,8 @@ export type WalkabilityResult =
   | {
       status: "ready";
       centre: Pt;
-      reached: WalkSegment[];
+      radiusM: number;
+      reached: WalkPiece[];
       reachedAreaKm2: number;
       circleAreaKm2: number;
       pedshedRatio: number;
@@ -153,7 +159,7 @@ function mergeIntervals(intervals: [number, number][]): [number, number][] {
   return out;
 }
 
-export function reachedSegments(graph: WalkGraph, site: WalkSite, radiusM = WALK_RADIUS_M): WalkSegment[] | null {
+export function reachedSegments(graph: WalkGraph, site: WalkSite, radiusM = WALK_RADIUS_M): WalkPiece[] | null {
   const { nodes, edges, adjacency } = graph;
   const cost = new Float64Array(nodes.length).fill(Infinity);
   const heap = new MinHeap();
@@ -194,24 +200,41 @@ export function reachedSegments(graph: WalkGraph, site: WalkSite, radiusM = WALK
       }
     }
   }
-  const out: WalkSegment[] = [];
+  const out: WalkPiece[] = [];
   edges.forEach((edge, i) => {
     const len = edge.lengthM;
     const intervals: [number, number][] = [];
     const ca = cost[edge.a]!;
     const cb = cost[edge.b]!;
+    const seedAlong = seeds.get(i) ?? [];
     if (ca < radiusM) intervals.push([0, Math.min(len, radiusM - ca)]);
     if (cb < radiusM) intervals.push([Math.max(0, len - (radiusM - cb)), len]);
-    for (const along of seeds.get(i) ?? []) intervals.push([Math.max(0, along - radiusM), Math.min(len, along + radiusM)]);
+    for (const along of seedAlong) intervals.push([Math.max(0, along - radiusM), Math.min(len, along + radiusM)]);
+    const distAt = (s: number): number => {
+      let d = Math.min(ca + s, cb + (len - s));
+      for (const along of seedAlong) d = Math.min(d, Math.abs(s - along));
+      return d;
+    };
     const a = nodes[edge.a]!;
     const b = nodes[edge.b]!;
-    for (const [s, e] of mergeIntervals(intervals)) out.push([pointOnSegment(a, b, s / len), pointOnSegment(a, b, e / len)]);
+    for (const [s0, s1] of mergeIntervals(intervals)) {
+      const steps = Math.max(1, Math.ceil((s1 - s0) / PIECE_M));
+      for (let k = 0; k < steps; k++) {
+        const u0 = s0 + ((s1 - s0) * k) / steps;
+        const u1 = s0 + ((s1 - s0) * (k + 1)) / steps;
+        out.push({ a: pointOnSegment(a, b, u0 / len), b: pointOnSegment(a, b, u1 / len), distM: Math.min(radiusM, distAt((u0 + u1) / 2)) });
+      }
+    }
   });
   return out;
 }
 
+export function walkDistanceBand(distM: number, radiusM: number): number {
+  return Math.min(WALK_DISTANCE_BANDS - 1, Math.floor((distM / radiusM) * WALK_DISTANCE_BANDS));
+}
+
 export function pedshedAreaM2(
-  segments: readonly WalkSegment[],
+  segments: readonly WalkPiece[],
   centre: Pt,
   radiusM = WALK_RADIUS_M,
   bufferM = PEDSHED_BUFFER_M,
@@ -223,7 +246,7 @@ export function pedshedAreaM2(
   const mask = new Uint8Array(n * n);
   const b2 = bufferM * bufferM;
   const r2 = radiusM * radiusM;
-  for (const [a, b] of segments) {
+  for (const { a, b } of segments) {
     const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - bufferM - x0) / cellM));
     const i1 = Math.min(n - 1, Math.floor((Math.max(a[0], b[0]) + bufferM - x0) / cellM));
     const j0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - bufferM - y0) / cellM));
@@ -297,24 +320,36 @@ export function walkJunctions(
   return merged.map((m) => ({ at: [m.sum[0] / m.count, m.sum[1] / m.count], ways: m.ways }));
 }
 
+export function clampWalkRadius(radiusM: number): number {
+  const stepped = Math.round(radiusM / WALK_RADIUS_STEP_M) * WALK_RADIUS_STEP_M;
+  return Math.min(WALK_RADIUS_MAX_M, Math.max(WALK_RADIUS_MIN_M, stepped));
+}
+
 export function computeWalkability(
   model: Pick<CityModel, "roads" | "sideM" | "widthM" | "heightM" | "frameShape">,
   site: WalkSite,
+  radiusM = WALK_RADIUS_M,
 ): WalkabilityResult {
   const shape = model.frameShape ?? "square";
   const size: FrameGroundSize = { widthM: model.widthM ?? model.sideM, heightM: model.heightM ?? model.sideM };
   const centre = site.at;
-  if (frameClearanceM(centre, model.sideM, shape, size) < WALK_RADIUS_M - 0.5) return { status: "too-small" };
+  if (frameClearanceM(centre, model.sideM, shape, size) < radiusM - 0.5) return { status: "too-small" };
   const graph = buildWalkGraph(model.roads);
   if (graph.edges.length === 0) return { status: "no-streets" };
-  const reached = reachedSegments(graph, site);
+  const reached = reachedSegments(graph, site, radiusM);
   if (!reached) return { status: "no-street-near-site" };
-  const reachedAreaKm2 = pedshedAreaM2(reached, centre) / 1e6;
-  const circleAreaKm2 = (Math.PI * WALK_RADIUS_M * WALK_RADIUS_M) / 1e6;
-  const junctions = walkJunctions(graph, centre, (p) => frameClearanceM(p, model.sideM, shape, size) <= FRAME_EDGE_M);
+  const reachedAreaKm2 = pedshedAreaM2(reached, centre, radiusM) / 1e6;
+  const circleAreaKm2 = (Math.PI * radiusM * radiusM) / 1e6;
+  const junctions = walkJunctions(
+    graph,
+    centre,
+    (p) => frameClearanceM(p, model.sideM, shape, size) <= FRAME_EDGE_M,
+    radiusM,
+  );
   return {
     status: "ready",
     centre,
+    radiusM,
     reached,
     reachedAreaKm2,
     circleAreaKm2,
@@ -322,6 +357,32 @@ export function computeWalkability(
     junctions,
     junctionsPerKm2: junctions.length / circleAreaKm2,
   };
+}
+
+export function clampWalkSite(
+  model: Pick<CityModel, "sideM" | "widthM" | "heightM" | "frameShape">,
+  at: Pt,
+  radiusM: number,
+): Pt {
+  const shape = model.frameShape ?? "square";
+  const size: FrameGroundSize = { widthM: model.widthM ?? model.sideM, heightM: model.heightM ?? model.sideM };
+  const { halfW, halfH } = frameHalfExtents(model.sideM, shape, size);
+  if (shape === "circle") {
+    const room = Math.max(0, halfW - radiusM);
+    const len = Math.hypot(at[0], at[1]);
+    return len <= room ? at : [(at[0] / len) * room, (at[1] / len) * room];
+  }
+  const roomX = Math.max(0, halfW - radiusM);
+  const roomY = Math.max(0, halfH - radiusM);
+  return [Math.max(-roomX, Math.min(roomX, at[0])), Math.max(-roomY, Math.min(roomY, at[1]))];
+}
+
+export function maxWalkRadiusAt(
+  model: Pick<CityModel, "sideM" | "widthM" | "heightM" | "frameShape">,
+  at: Pt,
+): number {
+  const size: FrameGroundSize = { widthM: model.widthM ?? model.sideM, heightM: model.heightM ?? model.sideM };
+  return frameClearanceM(at, model.sideM, model.frameShape ?? "square", size);
 }
 
 export function ringCentroid(ring: Ring): Pt {
