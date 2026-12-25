@@ -1,6 +1,3 @@
-import type { InterleavedBufferAttribute } from "three";
-import type { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
-import type { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { TerrainField } from "../types";
 import { sampleTerrain } from "./terrain";
 import { downwindFromSector } from "./windRose";
@@ -401,37 +398,6 @@ function writeWindArrowDriftFrame(
   curve.opacity = op;
 }
 
-export function stepWindArrowDrift(
-  buffer: WindArrowBuffer,
-  prevailingSector: number,
-  deltaS: number,
-  speedMs: number,
-): void {
-  if (deltaS <= 0) return;
-  const wind = downwindFromSector(prevailingSector);
-  const wLen = Math.hypot(wind.east, wind.north) || 1;
-  const wx = wind.east / wLen;
-  const wn = wind.north / wLen;
-  const px = -wn;
-  const pz = wx;
-
-  for (const curve of buffer.curves) {
-    const travelRange = windArrowTravelRangeM(buffer.sideM, curve.pathLenM);
-    curve.waveTimeS += deltaS;
-    curve.driftM += deltaS * speedMs * curve.speedFactor;
-    let hideFrame = false;
-    if (curve.driftM >= travelRange) {
-      curve.driftM %= travelRange;
-      curve._lastCycle += 1;
-      curve.lateralM = lateralForRespawn(curve.index, curve._lastCycle, buffer.sideM);
-      hideFrame = true;
-    }
-    writeWindArrowDriftFrame(buffer, wx, wn, px, pz, curve, curve.driftM, curve.waveTimeS, hideFrame);
-  }
-
-  syncAllPositions(buffer);
-}
-
 export function applyWindArrowDriftAtTime(
   buffer: WindArrowBuffer,
   prevailingSector: number,
@@ -510,33 +476,6 @@ export function arrowHeadTriangle(curve: WindArrowCurve): ArrowHeadTriangle {
   };
 }
 
-export function writeLinePositions(geometry: LineGeometry | LineSegmentsGeometry, positions: Float32Array): void {
-  const start = geometry.attributes.instanceStart as InterleavedBufferAttribute | undefined;
-  if (!start) {
-    geometry.setPositions(positions);
-    return;
-  }
-  const buffer = start.data;
-  const array = buffer.array as Float32Array;
-  if (array.length !== positions.length) {
-    geometry.setPositions(positions);
-    return;
-  }
-  array.set(positions);
-  buffer.needsUpdate = true;
-  geometry.computeBoundingSphere();
-}
-
-export function writeHeadPositions(
-  geometry: { getAttribute(name: "position"): { array: ArrayLike<number>; needsUpdate: boolean } },
-  tri: ArrowHeadTriangle,
-): void {
-  const attr = geometry.getAttribute("position");
-  const array = attr.array as Float32Array;
-  array.set(tri.positions);
-  attr.needsUpdate = true;
-}
-
 export type ArrowBoundsReport = {
   insideFrame: boolean;
   aboveTerrain: boolean;
@@ -556,17 +495,6 @@ export function arrowBoundsReport(buffer: WindArrowBuffer): ArrowBoundsReport {
     if (Math.abs(east) > half + 0.01 || Math.abs(north) > half + 0.01) insideFrame = false;
   }
   return { insideFrame, aboveTerrain: minY >= floor, minY };
-}
-
-export type WindArrowHeadMetres = { east: number; north: number; y: number; opacity: number };
-
-export function windArrowHeadPositionsMetres(buffer: WindArrowBuffer): WindArrowHeadMetres[] {
-  return buffer.curves.map((c) => ({
-    east: c.headEast,
-    north: c.headNorth,
-    y: c.headY,
-    opacity: c.opacity,
-  }));
 }
 
 export function windFlowArrowPolylines(
