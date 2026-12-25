@@ -1,7 +1,5 @@
 import { defaultExplodedAxoSettings, type ExplodedAxoSettings } from "./explodedAxo";
 import type { LineStyles } from "./drawingStyle";
-import type { ViewStyle } from "./aiView";
-import type { CameraShot } from "./cameraShot";
 import { exportKind, track } from "./analytics";
 import { slugifyPlace } from "./placeLabel";
 import type { SitePlanExportOptions } from "./aiPlan";
@@ -10,8 +8,6 @@ import type { PlanShadowInput } from "./buildingShadows";
 import type { CityModel } from "../types";
 
 export const EXPORT_IDS = ["png", "3dm", "ai-view", "ai-site", "ai-figure", "ai-exploded", "ai-isometric"] as const;
-
-export type ExportId = (typeof EXPORT_IDS)[number];
 
 export function fileStem(model: CityModel): string {
   const lat = `${Math.abs(model.center.lat).toFixed(4)}${model.center.lat < 0 ? "S" : "N"}`;
@@ -173,12 +169,6 @@ export async function downloadExplodedAxoAi(
   const { explodedAxoAi } = await import("./aiPlan");
   const bytes = await explodedAxoAi(model, scale, settings, satelliteNote);
   downloadBytes(aiFilename(model, "exploded", scale), bytes, "application/pdf");
-}
-
-export async function downloadViewAi(model: CityModel, shot: CameraShot, style: ViewStyle): Promise<void> {
-  const { viewAi } = await import("./aiView");
-  const bytes = await viewAi(model, shot, style);
-  downloadBytes(aiFilename(model, "view"), bytes, "application/pdf");
 }
 
 export async function downloadSunStudyZip(

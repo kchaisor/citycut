@@ -8,7 +8,6 @@ const MIN_BODY_LENGTH = 60;
 
 const BASELINE: string[] = [
   "aiRgb/psRgb@src/lib/aiNative.ts,src/lib/aiNativePdfFallback.ts",
-  "annularSectorPath@src/lib/windRoseChart.ts,src/lib/windRoseSvg.ts",
   "applyByLayerAttributes@src/lib/planRhinoExport.ts,src/lib/rhinoExport.ts",
   "area/signedArea@src/lib/geo.ts,src/lib/rhinoExtrusion.ts",
   "asLonLat@src/lib/useCascade.ts,src/lib/vicmapWfs.ts",
