@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
-import { SELECTED_BUILDING_FILL_OPACITY } from "./buildCity";
 
 export type BuildingSelectionAudit = {
   buildingId: number;
@@ -74,16 +73,4 @@ export function auditBuildingSelection(
     overlayFillOpacity: fillMat?.opacity ?? 0,
     overlayOutlineCount,
   };
-}
-
-export function selectionAuditOk(audit: BuildingSelectionAudit): boolean {
-  const baseHidden = audit.hiddenMeshCount > 0 || audit.zeroedGroupCount > 0;
-  return (
-    baseHidden &&
-    audit.visibleGroupCount === 0 &&
-    audit.overlayInScene &&
-    audit.overlayFillTransparent &&
-    Math.abs(audit.overlayFillOpacity - SELECTED_BUILDING_FILL_OPACITY) < 0.01 &&
-    audit.overlayOutlineCount > 0
-  );
 }

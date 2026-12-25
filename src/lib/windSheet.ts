@@ -26,7 +26,6 @@ import {
   drawSheetTitle,
   fontSizePx,
   kicker,
-  readSheetStyle,
   rule,
   sheetCropOption,
   sheetLayout,
@@ -48,8 +47,6 @@ export type { PixelGrid, Rgb, SheetRect };
 export { containRect, contentBounds, trimmedFrame };
 
 export type WindSheetLayout = SheetLayout & { rose: SheetRect };
-
-export type WindSheetKind = "normal" | "highQuality";
 
 export const WIND_SHEET_SIZES = A3_SHEET_SIZES;
 
@@ -130,10 +127,6 @@ export function windSheetInput(
     stationLine: formatStationLine1(selection).replace(/⁠/g, "").replace(/ /g, " "),
     sourceLine: windRoseStationLines(selection).line2,
   };
-}
-
-export function readWindSheetStyle(root: HTMLElement = document.documentElement): WindSheetStyle {
-  return readSheetStyle(root);
 }
 
 type Pen = SheetPen & { layout: WindSheetLayout };

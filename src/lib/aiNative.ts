@@ -279,8 +279,3 @@ export function nativeAiBodyUsesPdfOperators(bytes: Uint8Array): boolean {
   if (PDF_ONLY_OP.test(body)) return true;
   return false;
 }
-
-export function nativeAiHeaderExcerpt(bytes: Uint8Array, maxLines = 24): string {
-  const text = new TextDecoder("latin1").decode(bytes);
-  return text.split("\n").slice(0, maxLines).join("\n");
-}

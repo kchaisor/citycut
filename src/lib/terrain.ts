@@ -33,9 +33,7 @@ import type { LonLat, Pt, Ring, TerrainField } from "../types";
  *   metres = R * 256 + G + B / 256 − 32768
  * CORS on the tile host sends Access-Control-Allow-Origin: *.
  */
-export const TERRAIN_TILE_TEMPLATE = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 export const TERRAIN_TILE_SIZE = 512;
-export const TERRAIN_ATTRIBUTION_URL = "https://mapterhorn.com/attribution";
 export const TERRAIN_UNAVAILABLE = "Terrain tiles could not be loaded, so the ground is flat.";
 
 export const MAX_GRID_NODES = 600;
