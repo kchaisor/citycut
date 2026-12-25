@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { TreeFeat } from "../types";
 import { buildingIdFromIntersection } from "./buildingPick";
-import { isCardPassThrough } from "./shiftPickPass";
+import { cardPassesAnyPick, isCardPassThrough } from "./shiftPickPass";
 import { sampleTerrain } from "./terrain";
 
 export const INSPECT_CLICK_MAX_PX = 14;
@@ -226,6 +226,7 @@ export function attachSceneInspectPick(
   let downY = 0;
   let downAdditive = false;
   let downThroughCard = false;
+  let downCardPicksAny = false;
   let downRays: THREE.Ray[] = [];
 
   function rayAt(clientX: number, clientY: number): THREE.Ray {
@@ -248,6 +249,7 @@ export function attachSceneInspectPick(
     downY = event.clientY;
     downAdditive = event.shiftKey;
     downThroughCard = isCardPassThrough(event);
+    downCardPicksAny = cardPassesAnyPick(event);
     handlers.onPressStart?.();
     camera.updateMatrixWorld();
     downRays = [[0, 0] as [number, number], ...inspectNearMissOffsets()].map(([x, y]) => rayAt(downX + x, downY + y));
@@ -272,7 +274,7 @@ export function attachSceneInspectPick(
         }
       }
     }
-    if (downThroughCard && !picksThroughCard(selection)) return;
+    if (downThroughCard && !downCardPicksAny && !picksThroughCard(selection)) return;
     if (selection) {
       handlers.onPick(selection);
       return;
