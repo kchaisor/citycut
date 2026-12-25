@@ -6,7 +6,8 @@ When Auto layout runs on a parcel (new parcel, new block type, Auto switched on)
 
 Inspired by the reference reel, where massing on each parcel swaps quickly between typologies (houses, slabs, perimeter blocks) while a small status pill at the bottom of the view says what just happened ("Massing updated", "2 parcel(s) with warnings"). Our own take:
 
-- The parcel's massing morphs through about 8 to 12 of the tried layouts in about 2 seconds: buildings grow up from the ground, change shape and turn, as solid white massing like the rest of the model. The best one so far gets a thin outline.
+- The parcel's massing shifts continuously through about 8 to 12 of the tried layouts in about 2 seconds, never cutting from one to the next. Between two tries, each building glides to its nearest match in the next layout: it slides, turns, stretches or shrinks its footprint and eases its height up or down. Buildings with no match grow up from the ground or sink into it. Everything stays solid white massing like the rest of the model, and the best try so far gets a thin outline.
+- The shifting is a visual blend between real tries. The in-between frames are motion, not layouts that were scored.
 - A small status pill at the bottom of the 3D view reads out each step: "Testing 7 of 24 · bars turned 30° · sun 64%", and at the end "Massing updated · Clause 55 · 3 storeys".
 - At the end the winner rises to full height and the pill fades.
 - Skip: click anywhere or press Esc to jump straight to the result. A "Show the search" switch in the Blocks panel turns playback off.
