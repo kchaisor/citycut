@@ -66,6 +66,7 @@ export const COLOUR_KEYS = [
   "--height-band-6",
   "--site-building",
   "--site-building-edge",
+  "--selection-fill",
   "--imported-massing",
   "--imported-massing-upper-stroke",
   "--imported-massing-upper-tone",
@@ -362,6 +363,7 @@ export const COLOUR_GROUPS = [
       "--viewport-studio-bottom",
       "--plinth-shadow",
       "--cut-line",
+      "--selection-fill",
     ],
   },
   {
@@ -450,6 +452,7 @@ export const COLOUR_LABELS: Record<ColourKey, string> = {
   "--height-band-6": "Height style: 51+ storeys",
   "--site-building": "Site buildings",
   "--site-building-edge": "Site building outline (3D)",
+  "--selection-fill": "Selected building or tree (3D)",
   "--imported-massing": "Imported massing",
   "--imported-massing-upper-stroke": "Imported massing upper roof lines",
   "--imported-massing-upper-tone": "Imported massing upper roof tone",

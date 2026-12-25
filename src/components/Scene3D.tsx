@@ -24,6 +24,7 @@ import { siteFrameFromModel } from "../lib/modelFrame";
 import { massingSceneBounds, type MassingExtent } from "../lib/massingContext";
 import { outline, type SiteFrame } from "../lib/siteFrame";
 import { auditBuildingSelection, mountSelectedBuildingsVisual } from "../lib/buildingSelectionVisual";
+import { mountSelectedTreeVisual } from "../lib/treeSelectionVisual";
 import { CAMERA_FIT_INCLUDES_HELIODON } from "../lib/sceneCameraFit";
 import { shotFromCamera, type CameraShot } from "../lib/cameraShot";
 import { getColour } from "../lib/colours";
@@ -32,7 +33,7 @@ import { useColourRevision } from "../lib/useColourRevision";
 import { captureViewPng } from "../lib/capturePng";
 import { StudioSky, ViewInset, insetPointerEvents } from "./SceneBackdrop";
 import { INTRO_ACTIVE_KEY, StudioEffects, useCameraMoving } from "./StudioEffects";
-import type { RenderQuality } from "../lib/renderQuality";
+import { VIEWPORT_DPR_AT_REST, viewportDpr, type RenderQuality } from "../lib/renderQuality";
 import { markScreenOnly } from "../lib/screenOnly";
 import { cameraForExportFrame, exportFrameSize } from "../lib/exportFrame";
 import { flushControlInertia, holdControlPose, type HeldControl } from "../lib/controlInertia";
@@ -757,12 +758,12 @@ function AdaptiveViewportDpr() {
   const setDpr = useThree((state) => state.setDpr);
   const invalidate = useThree((state) => state.invalidate);
   const moving = useCameraMoving();
-  useFrame(() => {
+  useFrame((state) => {
     if (typeof window === "undefined") return;
-    const cap = Math.min(1.5, window.devicePixelRatio);
-    const drop =
-      typeof window !== "undefined" && window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
-    setDpr(drop && moving.current ? 1 : cap);
+    const drop = window.__citycutPerfOverrides?.dprDropWhileOrbiting === true;
+    const next = viewportDpr(window.devicePixelRatio, moving.current, drop);
+    if (state.viewport.dpr !== next) setDpr(next);
+    if (moving.current) invalidate();
   });
   useLayoutEffect(() => {
     invalidate();
@@ -978,6 +979,29 @@ function HeightEditOverlayLayer({
   return null;
 }
 
+function TreeSelectionOverlayLayer({
+  model,
+  treeId,
+  cityRoot,
+}: {
+  model: CityModel;
+  treeId: number | null;
+  cityRoot: THREE.Object3D;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    if (treeId == null) return;
+    const unmount = mountSelectedTreeVisual(cityRoot, model, treeId);
+    invalidate();
+    if (!unmount) return;
+    return () => {
+      unmount();
+      invalidate();
+    };
+  }, [treeId, cityRoot, model, invalidate]);
+  return null;
+}
+
 function WalkRippleBuildingBinder({
   city,
   tint,
@@ -1044,6 +1068,7 @@ function City({
   solarGreyscale,
   solarShadowsActive,
   heightEditBuildingId,
+  selectedTreeId,
   selectedBuildingIds,
   display,
   onBounds,
@@ -1082,6 +1107,7 @@ function City({
   solarGreyscale: boolean;
   solarShadowsActive: boolean;
   heightEditBuildingId: number | null;
+  selectedTreeId?: number | null;
   selectedBuildingIds?: readonly number[];
   display: View3dDisplaySettings;
   onBounds: (bounds: Aabb) => void;
@@ -1657,6 +1683,7 @@ function City({
         cityRoot={group}
         colourMode={colourMode}
       />
+      <TreeSelectionOverlayLayer model={model} treeId={treesVisible ? (selectedTreeId ?? null) : null} cityRoot={group} />
       <SceneInspectPickLayer
         root={group}
         model={model}
@@ -3137,6 +3164,7 @@ export function Scene3D({
   inspectAnchor,
   onInspectHudScreen,
   heightEditBuildingId,
+  selectedTreeId,
   selectedBuildingIds,
   cameraMemory,
   cameraRestore,
@@ -3196,6 +3224,7 @@ export function Scene3D({
   inspectAnchor: SceneInspectWorld | null;
   onInspectHudScreen: (screen: InspectHudScreen | null) => void;
   heightEditBuildingId: number | null;
+  selectedTreeId?: number | null;
   selectedBuildingIds?: readonly number[];
   cameraMemory?: CameraMemoryRef;
   cameraRestore?: CameraRestoreRequest | null;
@@ -3356,7 +3385,7 @@ export function Scene3D({
       <Canvas
         key={glEpoch}
         className="scene-canvas"
-        dpr={[1, 1.5]}
+        dpr={[1, VIEWPORT_DPR_AT_REST]}
         gl={{
           antialias: true,
           alpha: true,
@@ -3435,6 +3464,7 @@ export function Scene3D({
         onScenePoint={onScenePoint}
         arrowToolActive={Boolean(diagramArrows?.state.active)}
         heightEditBuildingId={heightEditBuildingId}
+        selectedTreeId={selectedTreeId}
         selectedBuildingIds={selectedBuildingIds}
         display={display}
         sectionKnife={sectionKnife}

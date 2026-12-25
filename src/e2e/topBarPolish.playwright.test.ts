@@ -151,10 +151,10 @@ describe("top bar design polish", () => {
           };
         });
         expect(paint).not.toBeNull();
-        expect(paint!.background).toBe("rgb(255, 255, 255)");
-        expect(paint!.color).toBe("rgb(20, 20, 19)");
+        expect(paint!.background).toBe("rgb(58, 57, 54)");
+        expect(paint!.color).toBe("rgb(236, 234, 228)");
         expect(paint!.borderTopWidth).toBe("1px");
-        expect(paint!.borderTopColor).toBe("rgb(217, 216, 211)");
+        expect(paint!.borderTopColor).toBe("rgb(74, 73, 69)");
       } finally {
         await browser.close();
       }

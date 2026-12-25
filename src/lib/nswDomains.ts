@@ -46,14 +46,6 @@ export function decodeField(layer: NswDomainLayer, field: string, value: unknown
   return name ? { text: humanise(name), known: true, raw } : { text: `code ${raw}`, known: false, raw };
 }
 
-export function isCodedField(layer: NswDomainLayer, field: string): boolean {
-  const meta = LAYERS[layer];
-  if (!meta) return false;
-  return Boolean(meta.fields[field]) || Object.values(meta.bySubtype).some((fields) => Boolean(fields[field]));
-}
-
-export const NSW_DOMAIN_SNAPSHOT_DATE: string = domains.generated;
-
 export class UnknownCodes {
   private counts = new Map<string, number>();
   constructor(private readonly label: string) {}

@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import { squareBBox } from "./geo";
 import { fetchOvertureBuildingsForCut } from "./overtureBuildings";
 import { assignExternalUses, loadUseTiers } from "./useCascade";
-import {
-  applyComBuildingHeights,
-  fetchComBuildingFootprintsWithStats,
-  paddedComFetchBounds,
-} from "./comBuildingHeights";
+import { fetchComBuildingFootprintsWithStats, paddedComFetchBounds } from "./comBuildingHeights";
 import { applyDevelopmentFloorsToBuildings, fetchDevelopmentFloorRecords } from "./comDevelopmentFloors";
 import { applyHeightSourceTruthPass } from "./buildingHeightSourceTruth";
 import {
@@ -17,6 +13,7 @@ import {
 import { inferHeightTier } from "./buildingHeightResolve";
 import { loadEnrichmentForCutFromDisk } from "./test/loadEnrichmentForCut";
 import { networkTestsEnabled } from "./test/networkTests";
+import { applyComBuildingHeights } from "./comBuildingHeightsMatch";
 
 const lat = -37.8127;
 const lon = 144.98061;

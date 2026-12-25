@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ModelPage } from "./ModelPage";
 import { MASSING_CONTEXT_STORAGE_PREFIX } from "../lib/massingContext";
 import { massingCutKey } from "../lib/massingStore";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 type SceneProps = { model: CityModel; importedMassing?: unknown };
 
@@ -66,10 +66,15 @@ describe("Use my model as context", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ total_count: 0, results: [] }), { status: 200 })),
+    );
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     window.history.replaceState(null, "", originalUrl);
   });
 

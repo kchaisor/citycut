@@ -16,7 +16,6 @@ import type { Pt, RoadFeat } from "../types";
 import { hashLineCoords, hashRoadFeatures, mixGeometryHash } from "./geometryHash";
 import { normalizeMultiPolygonByParity, offsetCloseMultiPolygon } from "./polygonOffset";
 import { PARKING_AISLE } from "./planCarParks";
-export { PARKING_AISLE };
 
 const SIMPLIFY_M = 0.35;
 const OUTPUT_SIMPLIFY_M = 0.12;
@@ -408,15 +407,6 @@ export function bufferCentreline(line: Pt[], width: number, minWidth = 0.4): Pol
   return unionList(pieces);
 }
 
-export function clipSurfaceToSiteFrame(
-  polygons: MultiPolygon,
-  sideM: number,
-  frameShape: SiteFrameShape = DEFAULT_SITE_FRAME_SHAPE,
-  frameSize?: FrameGroundSize,
-): MultiPolygon {
-  return clipToFrame(polygons, sideM, frameShape, frameSize);
-}
-
 export function surfaceVerticesOutsideFrame(
   polygons: MultiPolygon,
   sideM: number,
@@ -651,10 +641,6 @@ export function unionRoadSurface(
   }
   roadSurfaceCache.set(key, result);
   return result;
-}
-
-export function footpathLines(roads: RoadFeat[]): Pt[][] {
-  return roads.filter((road) => road.kind !== "rail" && road.grade === "path").map((road) => road.line);
 }
 
 /** Move strip endpoints that almost meet onto a shared junction point so corners union. */

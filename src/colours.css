@@ -1,16 +1,16 @@
 
 :root {
 
-  --sidebar-grey: #EBEBEB;
+  --sidebar-grey: #1F1F1E;
 
   --viewport-bg: #ffffff;
 
-  --sidebar-text: #000000;
+  --sidebar-text: #ECEAE4;
 
-  --sun-card-bg: #FFFFFF;
-  --sun-card-border: #CECBC6;
-  --sun-card-on-border: #000000;
-  --sun-hour-on: #FFF500;
+  --sun-card-bg: #2E2E2C;
+  --sun-card-border: #4A4945;
+  --sun-card-on-border: #ECEAE4;
+  --sun-hour-on: #C9A13B;
 
   --landing-building-mask: #EAEAE5;
 
@@ -47,6 +47,7 @@
   --switch-knob: #000000;
 
   --site-building-edge: #3D3010;
+  --selection-fill: #FFF500;
 
   --site-boundary: #D7263D;
   --wind-streak: #2B6CB0;

@@ -1,6 +1,5 @@
 import overtureBuildingUseTable from "../../shared/overture-building-use.json";
 import zoneUseTable from "../../shared/vicmap-zone-use.json";
-import type { EnrichmentManifest } from "./buildingEnrichmentTiles";
 
 function canonicalJson(value: Record<string, string>): string {
   const sorted = Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
@@ -29,13 +28,4 @@ export function appEnrichmentTableHashes(): Promise<{
     }));
   }
   return cachedAppHashes;
-}
-
-export async function manifestMatchesAppTables(manifest: EnrichmentManifest | null): Promise<boolean> {
-  if (!manifest?.zoneUseTableSha256 || !manifest.overtureBuildingUseSha256) return false;
-  const app = await appEnrichmentTableHashes();
-  return (
-    manifest.zoneUseTableSha256 === app.zoneUseTableSha256 &&
-    manifest.overtureBuildingUseSha256 === app.overtureBuildingUseSha256
-  );
 }

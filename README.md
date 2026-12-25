@@ -101,7 +101,7 @@ Copy `.env.example` if you want to override the public endpoints. Both variables
 
 Map tiles:
 
-- **Map** — [OpenFreeMap](https://openfreemap.org/) Positron style (`https://tiles.openfreemap.org/styles/positron`). No key.
+- **Map** — [OpenFreeMap](https://openfreemap.org/) Dark style (`https://tiles.openfreemap.org/styles/dark`). No key.
 - **Satellite** — Esri World Imagery raster tiles. No key. The app must keep the Esri, Vantor, and Earthstar Geographics attribution, which the map control and the page footer both show.
 
 Nominatim’s usage policy asks for an identifying User-Agent. Browsers set that themselves and will not let the page replace it. Fine for light use; put a small proxy in front of Nominatim if you expect real traffic.
@@ -174,3 +174,9 @@ CityCut is an original interface. Kelvin Chai, Melbourne.
 - `src/lib/aiView.ts` — 3D-view Illustrator `.ai`
 - `src/lib/aiDocument.ts` — layered PDF written out as `.ai`
 - `src/lib/capturePng.ts` — PNG of the 3D view
+
+## Privacy & analytics
+
+CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It only loads in production builds on citycut.kchaisor.com and citycut-kchai.vercel.app (never in tests, the dev server or preview deploys). The site ID is built in; `VITE_UMAMI_WEBSITE_ID` overrides it.
+
+The old GitHub Pages address forwards to citycut.kchaisor.com. To switch the forwarding off, set the repo variable `CITYCUT_PAGES_REDIRECT=0` and push to main (or re-run the Pages workflow once that is possible). Tile and JSON files on Pages are never forwarded.

@@ -28,16 +28,6 @@ export type SunHoursGroundGrid = {
   stepMinutes: number;
 };
 
-export function planPointInsideAnyBuilding(
-  model: CityModel,
-  east: number,
-  north: number,
-  footprintMask?: readonly ExtrudedFootprintMaskPart[],
-): boolean {
-  const mask = footprintMask ?? buildExtrudedFootprintMask(model.buildings);
-  return planPointUnderExtrudedFootprintMask(mask, east, north);
-}
-
 function groundCellMask(
   model: CityModel,
   footprintMask: readonly ExtrudedFootprintMaskPart[],

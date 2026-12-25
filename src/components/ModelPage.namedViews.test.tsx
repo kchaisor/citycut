@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ModelPage } from "./ModelPage";
 import type { CityModel, Pt } from "../types";
+import { ModelPage } from "./model/ModelPage";
 
 const probe = vi.hoisted(() => ({ solar: null as Record<string, unknown> | null, plan: null as { vectorsOn: boolean } | null }));
 

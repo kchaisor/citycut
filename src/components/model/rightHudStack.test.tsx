@@ -250,7 +250,7 @@ describe("Wind streaks slider chrome", () => {
     expect(thumb).toMatch(/box-shadow: var\(--shadow-raised\);/);
     expect(block(index, ".wind-streaks-input")).toMatch(/height: var\(--control-md\);/);
     expect(block(index, ".wind-streaks-row")).toMatch(/align-items: center;/);
-    expect(css("src/theme.css")).toMatch(/--slider-track: rgb\(20 20 19 \/ 15%\);/);
+    expect(css("src/theme.css")).toMatch(/--slider-track: rgb\(236 234 228 \/ 20%\);/);
     const { container } = render(<WindStreaksSlider />);
     expect(container.querySelector<HTMLElement>(".wind-streaks-track")!.style.getPropertyValue("--wind-streaks-tick")).toBe("0.25");
   });

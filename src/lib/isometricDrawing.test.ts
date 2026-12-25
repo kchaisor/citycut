@@ -3,7 +3,6 @@ import {
   buildIsometricDrawing,
   DEFAULT_ISO_CORNER,
   groundPlinthThicknessM,
-  ISO_CORNERS,
   isometricDrawingBounds,
   isoPlanDepth,
   isoWallFacing,
@@ -21,6 +20,7 @@ import {
 } from "./isometricDrawingExport";
 import { DEFAULT_VIEW3D_DISPLAY, setLayer3dVisible, type View3dDisplaySettings } from "./view3dDisplay";
 import type { CityModel, Pt } from "../types";
+import { ISO_CORNERS } from "./isoCamera";
 
 const COS30 = Math.sqrt(3) / 2;
 const SIN30 = 0.5;

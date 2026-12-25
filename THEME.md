@@ -32,11 +32,12 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--map-bg` | The colour behind the map while the streets are still loading. | `var(--background)` |
 | `--model-bg` | The sky colour of the 3D model. | `#DCDDE0` |
 | `--drawing-bg` | The on-screen site plan and figure-ground. | `#E6E7E9` |
-| `--panel-bg` | Drawers, panels, and cards. | `#FFFCF8` |
-| `--panel-border` | The line around panels, cards, and inputs. | `#C8C8C8` |
-| `--text` | Main text and icons. `--accent-ink`, `--accent-edge`, `--shape-toggle-on-bg`, `--float-ink`, `--float-line` and `--grid-cross` point to it. | `#1A1916` |
-| `--muted-text` | Notes, credits, and other secondary text. | `#6E685E` |
-| `--sun-hours-direct-dock-footnote` | Compact Direct Sun Hours dock legend footnote. | `#5F5F5F` |
+| `--viewport-screen` | The dark surround of the model page on screen: behind the 3D model and around the drawing sheet. Exports still use `--viewport-bg`. | `#1F1F1E` |
+| `--panel-bg` | Drawers, panels, and cards. | `#242423` |
+| `--panel-border` | The line around panels, cards, and inputs. | `#3E3D3A` |
+| `--text` | Main text and icons. `--shape-toggle-on-bg`, `--float-ink` and `--float-line` point to it. | `#ECEAE4` |
+| `--muted-text` | Notes, credits, and other secondary text. | `#A39F96` |
+| `--sun-hours-direct-dock-footnote` | Compact Direct Sun Hours dock legend footnote. | `#A39F96` |
 | `--font-sans` | Older name for `--sans`. Points to it. | `var(--sans)` |
 | `--font-mono` | Older name for `--mono`. Points to it. | `var(--mono)` |
 | `--sans` | The font for buttons, labels and ordinary text. | `"Geist", -apple-system, BlinkMacSystemFont, sans-serif` |
@@ -51,21 +52,21 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--wind-rose-size` | Smallest width of the wind rose in the Wind Rose card; the rose never shrinks below it. | `176px` |
 | `--analysis-label-col` | Width of the left-aligned label column on the analysis cards (ALT / AZ / Daylight, Eye height / Radius), so values and pills start on one x. | `80px` |
 | `--shape-toggle-on-bg` | Fill of the selected Square / Circle pill on the landing map. Points to `--text`. | `var(--text)` |
-| `--shape-toggle-on-text` | Label on the selected Square / Circle pill. | `#FFFCF8` |
-| `--accent` | The one accent colour in the model sidebar. Only ever a fill, with `--accent-ink` on top and a 1 px `--accent-edge` outline: the selected rail icon, a switch that is on, the selected segment (such as Colour by), and the Ready dot. Never used for text or thin lines. It is its own setting, separate from `--site-building`, so changing one does not change the other. | `#FFF500` |
-| `--accent-ink` | Text and icons on an `--accent` fill, and the knob of a switch that is on. Points to `--text`. | `var(--text)` |
-| `--on-ink` | Text on an `--ink` fill, such as the selected date and season pills on the analysis cards. | `#FFFFFF` |
-| `--accent-edge` | The 1 px outline around every `--accent` fill. Points to `--text`. | `var(--text)` |
-| `--accent-hover` | An `--accent` control under the pointer. | `#FFF9A6` |
+| `--shape-toggle-on-text` | Label on the selected Square / Circle pill. | `#1A1916` |
+| `--accent` | The one accent colour in the model sidebar. Only ever a fill, with `--accent-ink` on top and a 1 px `--accent-edge` outline: the selected rail icon, a switch that is on, the selected segment (such as Colour by), and the Ready dot. Never used for text or thin lines. It is its own setting, separate from `--site-building`, so changing one does not change the other. | `#C9A13B` |
+| `--accent-ink` | Text and icons on an `--accent` fill, and the knob of a switch that is on. Dark, so it reads on the gold. | `#1A1916` |
+| `--on-ink` | Text on an `--ink` fill, such as the selected date and season pills on the analysis cards. | `#1A1916` |
+| `--accent-edge` | The 1 px outline around every `--accent` fill. Points to `--accent`. | `var(--accent)` |
+| `--accent-hover` | An `--accent` control under the pointer. | `#D9B65A` |
 | `--sidebar-bg` | The model sidebar and its icon rail. | `transparent` |
 | `--sidebar-hairline` | Thin lines between sidebar groups, and the edges between rail, panel and model. | `transparent` |
-| `--sidebar-icon` | Rail icons that are not selected. | `#8F897E` |
-| `--sidebar-hover` | A rail icon or quiet sidebar button under the pointer. | `#FFFFFF99` |
-| `--control-track` | The track behind a segmented control in the sidebar. | `#F1EEE8` |
-| `--control-off` | A switch that is off, and the outline of a secondary sidebar button. | `#DCD7CE` |
-| `--status-ok` | Status dot for a data source that loaded. | `#478C33` |
-| `--status-failed` | Status dot, word and note for a data source that failed. | `#8D3418` |
-| `--status-idle` | Status dot for a data source that is not used for this cut, or still loading. | `#B8B2A7` |
+| `--sidebar-icon` | Rail icons that are not selected. | `#8F8B83` |
+| `--sidebar-hover` | A rail icon or quiet sidebar button under the pointer. | `#FFFFFF14` |
+| `--control-track` | The track behind a segmented control in the sidebar. | `#2E2E2C` |
+| `--control-off` | A switch that is off, and the outline of a secondary sidebar button. | `#8F8B83` |
+| `--status-ok` | Status dot for a data source that loaded. | `#6FB35A` |
+| `--status-failed` | Status dot, word and note for a data source that failed. | `#E2836A` |
+| `--status-idle` | Status dot for a data source that is not used for this cut, or still loading. | `#8F8B83` |
 | `--height-measured` | Measured (City of Melbourne) part of the Building heights bar in Model details, and its swatch in Buildings › Height source. | `#2E6B4F` |
 | `--height-overture` | Overture and OpenStreetMap heights in that bar and key. | `#3D5A73` |
 | `--height-floors` | CoM development floors in that bar and key. | `#6B4F2E` |
@@ -88,52 +89,55 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--hud-card-head` | Height of the header row on every right-hand analysis card (Solar Study, Wind Rose, Viewshed Walk) and of folded Site Intelligence; the row is also the card's fold toggle. | `48px` |
 | `--radius-xs` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. | `4px` |
 | `--radius-sm` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. Also: Corner radius of chips and card buttons (6), the High / Fast track (8) and the Analysis bar and card islands (12). | `6px` |
-| `--radius-md` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. Also: Corner radius of chips and card buttons (6), the High / Fast track (8) and the Analysis bar and card islands (12). | `8px` |
+| `--radius-md` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. Also: Corner radius of chips and card buttons (6), the High / Fast track (8) and the Analysis bar and card islands. | `4px` |
+| `--radius-pill` | Fully rounded outline buttons: Create model and the export buttons. | `999px` |
 | `--space-0-5` | 4 pt spacing steps (2, 4, 6, 8, 12 px) used by Buildings › Import and the imported building popover. Also: 2 / 4 / 6 px gaps inside controls: the High / Fast track and the gaps between chips, icons and segmented buttons on the Analysis bar and cards. | `2px` |
 | `--space-1` | 4 pt spacing steps (2, 4, 6, 8, 12 px) used by Buildings › Import and the imported building popover. Also: 2 / 4 / 6 px gaps inside controls: the High / Fast track and the gaps between chips, icons and segmented buttons on the Analysis bar and cards. | `4px` |
 | `--space-1-5` | 4 pt spacing steps (2, 4, 6, 8, 12 px) used by Buildings › Import and the imported building popover. Also: 2 / 4 / 6 px gaps inside controls: the High / Fast track and the gaps between chips, icons and segmented buttons on the Analysis bar and cards. | `6px` |
 | `--space-2` | 4 pt spacing steps (2, 4, 6, 8, 12 px) used by Buildings › Import and the imported building popover. Also: 8 / 12 / 16 px layout spacing: Analysis bar padding, row and group gaps, divider height. | `8px` |
 | `--space-3` | 4 pt spacing steps (2, 4, 6, 8, 12 px) used by Buildings › Import and the imported building popover. Also: 8 / 12 / 16 px layout spacing: Analysis bar padding, row and group gaps, divider height. | `12px` |
-| `--bg-elev` | Raised white surface: landmark label pills and selected sub-options. | `#FFFFFF` |
-| `--ink` | Primary text: landmark label pills and Landmark block values. | `#141413` |
-| `--ink-2` | Secondary text: Landmark block row labels. | `#4A4945` |
-| `--ink-3` | Muted text: section headers, meta, counts, the LANDMARK header, the Wikidata link, Buildings helper captions. | `#6B6963` |
-| `--border-outer` | 1 px edge of HUD islands and landmark label pills. | `rgb(20 20 19 / 13%)` |
-| `--shadow-raised` | Small lift under landmark label pills and the analysis-card slider thumbs (Density, Sun dome size, walk position). | `0 1px 2px rgb(20 20 19 / 8%)` |
-| `--slider-track` | Unfilled part of the 4 px analysis-card slider tracks (Density, Sun dome size, walk position; ink at 15%); the filled part is `--ink`. | `rgb(20 20 19 / 15%)` |
+| `--bg-elev` | Raised white surface: landmark label pills and selected sub-options. | `#3A3936` |
+| `--ink` | Primary text: landmark label pills and Landmark block values. | `#ECEAE4` |
+| `--ink-2` | Secondary text: Landmark block row labels. | `#C4C0B7` |
+| `--ink-3` | Muted text: section headers, meta, counts, the LANDMARK header, the Wikidata link, Buildings helper captions. | `#A39F96` |
+| `--border-outer` | 1 px edge of HUD islands and landmark label pills. | `rgb(236 234 228 / 16%)` |
+| `--shadow-raised` | Small lift under landmark label pills and the analysis-card slider thumbs (Density, Sun dome size, walk position). | `none` |
+| `--slider-track` | Unfilled part of the 4 px analysis-card slider tracks (Density, Sun dome size, walk position; ink at 15%); the filled part is `--ink`. | `rgb(236 234 228 / 20%)` |
 | `--space-4` | 8 / 12 / 16 px layout spacing: Analysis bar padding, row and group gaps, divider height. | `16px` |
-| `--radius-lg` | Corner radius of chips and card buttons (6), the High / Fast track (8) and the Analysis bar and card islands (12). | `12px` |
+| `--radius-lg` | Corner radius of chips and card buttons (6), the High / Fast track (8) and the Analysis bar and card islands. | `4px` |
+| `--radius-pill` | Fully rounded outline buttons: Create model and the export buttons. | `999px` |
 | `--control-xs` | Control heights: date options and the time readout (24), mode and overlay chips and the play button (28). | `24px` |
 | `--z-hud` | Stacking band of the HUD islands. | `30` |
 | `--z-landmark-labels` | Landmark label pills in 3D and plan, just below `--z-hud`. | `29` |
 | `--dur-fast` | Landmark label fade in and out. | `120ms` |
 | `--z-studio-inspector` | Stacking order of the fixed Site Intelligence panel. | `30` |
 | `--z-studio-topbar` | Stacking order of the floating top-bar HUD (menus paint above the inspector). | `40` |
-| `--studio-intelligence-meta` | MGA / cut-size line in the Site Intelligence header (`~6.3:1` on `--bg-card`). | `#5F5E5A` |
-| `--studio-submode-select-edge` | 1 px outline on the collapsed Perspective / Site plan submode `<select>` below 1280. | `#D9D8D3` |
+| `--studio-intelligence-meta` | MGA / cut-size line in the Site Intelligence header (`~6.3:1` on `--bg-card`). | `#A39F96` |
+| `--studio-submode-select-edge` | 1 px outline on the collapsed Perspective / Site plan submode `<select>` below 1280. | `#4A4945` |
 | `--float-ink` | Text and icons in the landing sidebar and its buttons. Points to `--text`. | `var(--text)` |
 | `--float-label` | Labels in the landing sidebar. | `var(--sidebar-text)` |
 | `--float-line` | The 1 px track of sidebar range sliders. Points to `--text`. | `var(--text)` |
 | `--float-tile-line` | 1 px outline of sidebar toolbar buttons, sidebar selects and the hidden-buildings list. | `#9A9CA1` |
 | `--float-label-on-map` | The status line and the search placeholder on the landing map. | `var(--sidebar-text)` |
-| `--grid-cross` | MGA grid crosses on the map. Points to `--text`. | `var(--text)` |
-| `--grid-cross-opacity` | Opacity of the MGA grid crosses. | `0.7` |
+| `--map-ink` | Ink drawn on the basemap: the cut frame, MGA grid crosses and the map credits. Light, to read on the dark map. | `#ECEAE4` |
+| `--grid-cross` | MGA grid crosses on the map. Points to `--map-ink`. | `var(--map-ink)` |
+| `--grid-cross-opacity` | Opacity of the MGA grid crosses. | `0.35` |
 | `--grid-cross-arm` | Arm length of each MGA grid cross. | `4.2px` |
 | `--model-grid-line` | Grid lines on the 3D model backdrop. | `#FFFFFF` |
-| `--panel-3d-bg` | Background of the landing sidebar panel and the building detail panel. | `var(--sidebar-grey)` |
+| `--panel-3d-bg` | Background of the landing sidebar panel and the building detail panel. Charcoal page colour. | `#1F1F1E` |
 | `--panel-3d-line` | Divider under the building detail panel header. | `#00000014` |
-| `--bg-card` | Background of every HUD island and panel (blurred behind). | `rgb(252 251 249 / 94%)` |
-| `--bg-sub` | Tracks, KPI cells, tonal buttons, chips and row hover. | `#F2F1EC` |
-| `--track-bg` | Track behind segmented controls, and the CRS tag on the landing screen. | `#F2F1EC` |
-| `--ink-muted` | Older muted text colour, still used by the landing chrome and some HUD labels. `--ink-3` is the darker design-system version. | `#787670` |
-| `--border-subtle` | Dividers inside panels and the edge of tonal buttons. | `rgb(20 20 19 / 8%)` |
-| `--shadow-hud` | Shadow under every HUD island. | `0 8px 28px -6px rgb(20 20 19 / 12%), 0 2px 6px -1px rgb(20 20 19 / 6%), inset 0 1px 0 0 rgb(255 255 255 / 85%)` |
+| `--bg-card` | Background of every HUD island and panel (blurred behind). | `rgb(36 36 35 / 96%)` |
+| `--bg-sub` | Tracks, KPI cells, tonal buttons, chips and row hover. | `#2E2E2C` |
+| `--track-bg` | Track behind segmented controls, and the CRS tag on the landing screen. | `#2E2E2C` |
+| `--ink-muted` | Older muted text colour, still used by the landing chrome and some HUD labels. `--ink-3` is the darker design-system version. | `#A39F96` |
+| `--border-subtle` | Dividers inside panels and the edge of tonal buttons. | `rgb(236 234 228 / 10%)` |
+| `--shadow-hud` | Shadow under every HUD island. | `none` |
 | `--font-display` | Older name for `--display`. Points to it. | `var(--display)` |
 | `--display` | The CityCut wordmark and the Create model button only. | `"Outfit", "Geist", sans-serif` |
-| `--hud-kpi-bg` | Layer rows in the left outliner, and selected chips in the landing bottom bar. | `#F7F6F2` |
-| `--hud-sub-toggle-bg` | Check fields in the left outliner, the right-rail tabs and the scale row. | `#F5F4F0` |
-| `--hud-track-bg` | Segment tracks in the left outliner, the top-bar projection group and the landing bottom bar. | `#F2F1EC` |
-| `--hud-muted` | Inactive style buttons, top-bar mode buttons and landing bottom-bar segments. | `#5A5850` |
+| `--hud-kpi-bg` | Layer rows in the left outliner, and selected chips in the landing bottom bar. | `#2B2B29` |
+| `--hud-sub-toggle-bg` | Check fields in the left outliner, the right-rail tabs and the scale row. | `#2E2E2C` |
+| `--hud-track-bg` | Segment tracks in the left outliner, the top-bar projection group and the landing bottom bar. | `#2E2E2C` |
+| `--hud-muted` | Inactive style buttons, top-bar mode buttons and landing bottom-bar segments. | `#A39F96` |
 | `--hud-lidar-green` | Ink legend dot in Site Intelligence. | `#2E6B4F` |
 | `--hud-zone-orange` | Muted legend dot in Site Intelligence. | `#D97724` |
 
@@ -216,6 +220,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
 | `--imported-massing-upper-tone` | `#E6E6E6` | Light plan fill behind upper-level outlines on screen. |
 | `--switch-knob` | `#000000` | Knob of every sidebar switch, on and off, so an off switch reads on its pale `--control-off` track. On = `--accent` track, knob right. |
+| `--selection-fill` | `#FFF500` | Yellow for a selected building or tree in the 3D viewport: half-mixed into its own colour as a see-through fill (`--selection-fill-opacity`) and, through `--selection-edge`, its solid outline. |
 | `--site-building-edge` | `#3D3010` | Darker outline on site-building massing in the 3D viewport so they read against retail (`--use-retail`) and civic (`--use-civic`) yellows. |
 | `--site-boundary` | `#D7263D` | Searched-property parcel boundary on the site plan, the 3D ground line, Rhino `Site::Boundary`, and Illustrator/PDF Site boundary layer. |
 | `--use-residential` | `#CECBC6` | Residential footprints, legend swatch, 3D massing, and the Residential Rhino layer. |
@@ -517,6 +522,9 @@ A dash is two lengths in millimetres: how long the mark is, then how long the ga
 | `--tram-dash` | Dash of a tram route | `1.2 0.6` | mm, on then off |
 | `--axo-guide-dash-pattern` | Dash of exploded axo vertical guides | `0.8 0.5` | mm, on then off |
 | `--building-edge` | Colour of the massing edge in the 3D view | `#000000` | colour |
+| `--selection-edge` | Solid outline of a selected building or tree in the 3D view. Uses `--selection-fill` from `src/colours.css` | `var(--selection-fill)` | colour |
+| `--selection-edge-px` | Width of that outline on screen | `1.5` | screen px |
+| `--selection-fill-opacity` | Opacity of the yellow-tinted fill on a selected building or tree in the 3D view | `0.5` | 0–1 |
 | `--wind-plan-contour-stroke` | Plan wind speed map: colour of the fine isolines every 0.25 m/s | `#5A5A5A` | colour |
 | `--wind-plan-contour-opacity` | Plan wind speed map: opacity of those isolines | `0.3` | 0–1 |
 | `--wind-plan-contour-px` | Plan wind speed map: isoline weight on screen | `0.75` | screen px |
@@ -561,10 +569,10 @@ The same drawer has **Colours**, under Line styles. It lists every fill, with a 
 
 | Name | What you see on screen | Current value |
 | --- | --- | --- |
-| `--sidebar-grey` | Plain grey behind the sidebar on the landing page and the model page. | `#EBEBEB` |
+| `--sidebar-grey` | Plain grey behind the sidebar on the landing page and the model page. | `#1F1F1E` |
 | `--viewport-bg` | Flat tint over the landing map, and the middle stop of the 3D studio gradient. | `#ffffff` |
-| `--sidebar-text` | All sidebar text, including section labels and card descriptions. | `#000000` |
-| `--sun-card-bg` | Sun tab date and preset cards, and the speed buttons. | `#FFFFFF` |
-| `--sun-card-border` | Border of an unselected Sun tab card. | `#CECBC6` |
-| `--sun-card-on-border` | Border of a selected card (fill is the `#FFF500` accent) and of the New cut button. | `#000000` |
-| `--sun-hour-on` | Selected hour button (9 10 11 12 1 2 3) under a key date or an assessment preset in the Sun tab. | `#FFF500` |
+| `--sidebar-text` | All sidebar text, including section labels and card descriptions. | `#ECEAE4` |
+| `--sun-card-bg` | Sun tab date and preset cards, and the speed buttons. | `#2E2E2C` |
+| `--sun-card-border` | Border of an unselected Sun tab card. | `#4A4945` |
+| `--sun-card-on-border` | Border of a selected card (fill is the `#FFF500` accent) and of the New cut button. | `#ECEAE4` |
+| `--sun-hour-on` | Selected hour button (9 10 11 12 1 2 3) under a key date or an assessment preset in the Sun tab. | `#C9A13B` |
