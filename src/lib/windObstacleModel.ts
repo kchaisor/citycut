@@ -44,7 +44,7 @@ function ringsOverlap(a: Footprint, b: Footprint): boolean {
   return a.ring.some((p) => pointInRing(p, b.ring)) || b.ring.some((p) => pointInRing(p, a.ring)) || edgesCross(a.ring, b.ring);
 }
 
-function segmentDistance(p: Pt, a: Pt, b: Pt): number {
+export function segmentDistance(p: Pt, a: Pt, b: Pt): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const len2 = dx * dx + dy * dy;

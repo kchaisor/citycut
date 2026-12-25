@@ -3,13 +3,15 @@ import type { KeyValueStore } from "./heightOverrides";
 import {
   BLOCK_TYPES,
   DEFAULT_BLOCK_SETTINGS,
+  centroidOf,
   closeRing,
-  generateParcelPlan,
+  type AutoLayout,
   type BlockSettings,
   type MasterPlanParcel,
   type ParcelPlan,
 } from "./masterPlan";
 import { pointInPolygon } from "./useCascade";
+import { planParcel, type SiteContext } from "./masterPlanAuto";
 import type { AreaFeat, BuildingFeat, LonLat, Pt } from "../types";
 
 export const MASTER_PLAN_STORAGE_KEY = "citycut.masterPlan";
@@ -28,6 +30,23 @@ export function emptyMasterPlanStore(): MasterPlanStore {
   return { v: MASTER_PLAN_VERSION, parcels: [] };
 }
 
+function validLayout(raw: unknown): AutoLayout | null {
+  if (!raw || typeof raw !== "object") return null;
+  const l = raw as Partial<AutoLayout>;
+  const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  if (!finite(l.depthM) || !finite(l.gapM)) return null;
+  return {
+    axisDeg: finite(l.axisDeg) ? l.axisDeg : null,
+    depthM: l.depthM,
+    gapM: l.gapM,
+    towerWidthM: finite(l.towerWidthM) ? l.towerWidthM : null,
+    towersSouth: Boolean(l.towersSouth),
+    northStep: Boolean(l.northStep),
+    streetFront: Boolean(l.streetFront),
+    neighbourCap: Boolean(l.neighbourCap),
+  };
+}
+
 function validSettings(raw: unknown): BlockSettings | null {
   if (!raw || typeof raw !== "object") return null;
   const s = raw as Partial<BlockSettings>;
@@ -43,6 +62,8 @@ function validSettings(raw: unknown): BlockSettings | null {
     gapM: num(s.gapM, base.gapM),
     lotWidthM: num(s.lotWidthM, base.lotWidthM),
     podiumStoreys: num(s.podiumStoreys, base.podiumStoreys),
+    auto: typeof s.auto === "boolean" ? s.auto : false,
+    layout: validLayout(s.layout),
   };
 }
 
@@ -117,19 +138,9 @@ export function removeStoredParcel(store: MasterPlanStore, id: string): MasterPl
 
 export const PROPOSED_ID_BASE = 900_000_000;
 
-function centroid(ring: Pt[]): Pt {
-  const open = openRing(ring);
-  let x = 0;
-  let y = 0;
-  for (const p of open) {
-    x += p[0];
-    y += p[1];
-  }
-  return [x / Math.max(1, open.length), y / Math.max(1, open.length)];
-}
 
-export function planParcels(parcels: MasterPlanParcel[]): ParcelPlan[] {
-  return parcels.map((parcel) => generateParcelPlan(parcel));
+export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null = null): ParcelPlan[] {
+  return parcels.map((parcel) => planParcel(parcel, ctx));
 }
 
 export function withMasterPlan<M extends { buildings: BuildingFeat[]; areas: AreaFeat[]; trees?: { at: Pt }[] }>(
@@ -140,7 +151,7 @@ export function withMasterPlan<M extends { buildings: BuildingFeat[]; areas: Are
   if (parcels.length === 0) return model;
   const planned = parcels.filter((parcel) => plans.some((plan) => plan.parcelId === parcel.id && plan.buildings.length > 0));
   const kept = model.buildings.filter((building) => {
-    const c = centroid(building.ring);
+    const c = centroidOf(building.ring);
     return !planned.some((parcel) => pointInPolygon(c, parcel.ring));
   });
   const proposed: BuildingFeat[] = [];

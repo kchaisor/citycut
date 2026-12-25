@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { openRing } from "../lib/geo";
 import {
   DEFAULT_BLOCK_SETTINGS,
+  centroidOf,
   closeRing,
   totalStats,
   type BlockSettings,
@@ -11,6 +12,8 @@ import {
   type ParcelStats,
 } from "../lib/masterPlan";
 import { MasterPlanLayer } from "../lib/masterPlanLayer";
+import type { SiteContext } from "../lib/masterPlanAuto";
+import { pointInPolygon } from "../lib/useCascade";
 import {
   parcelsInCut,
   planParcels,
@@ -40,7 +43,8 @@ export type MasterPlan = {
   finishDraft: () => void;
   addSiteParcel: () => void;
   setType: (id: string, type: BlockType) => void;
-  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => void;
+  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => void;
+  setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
 };
 
@@ -68,7 +72,21 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const layer = useMemo(() => new MasterPlanLayer(model), [model]);
 
   const parcels = useMemo(() => parcelsInCut(store, model.center, model.sideM), [store, model.center, model.sideM]);
-  const plans = useMemo(() => planParcels(parcels), [parcels]);
+  const siteContext = useMemo<SiteContext>(() => {
+    const inParcel = (ring: Pt[]) => {
+      const c = centroidOf(ring);
+      return parcels.some((parcel) => pointInPolygon(c, parcel.ring));
+    };
+    return {
+      lat: model.center.lat,
+      lon: model.center.lon,
+      roads: model.roads.filter((road) => road.kind === "road").map((road) => road.line),
+      neighbours: model.buildings
+        .filter((building) => !inParcel(building.ring))
+        .map((building) => ({ ring: building.ring, heightM: building.height })),
+    };
+  }, [model.center.lat, model.center.lon, model.roads, model.buildings, parcels]);
+  const plans = useMemo(() => planParcels(parcels, siteContext), [parcels, siteContext]);
   const total = useMemo(() => totalStats(plans), [plans]);
   const siteRing = useMemo(() => siteParcelRing(model), [model]);
 
@@ -140,15 +158,31 @@ export function useMasterPlan(model: CityModel): MasterPlan {
 
   const setType = useCallback(
     (id: string, type: BlockType) =>
-      update(id, (p) => ({ ...p, settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM } })),
+      update(id, (p) => ({
+        ...p,
+        settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM, auto: p.settings.auto },
+      })),
     [update],
   );
 
   const setSetting = useCallback(
-    (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => {
+    (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => {
       if (!Number.isFinite(value)) return;
-      update(id, (p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
+      const chosen = plans.find((plan) => plan.parcelId === id)?.layout ?? null;
+      update(id, (p) => {
+        const layout = p.settings.auto ? chosen : (p.settings.layout ?? null);
+        const frozen = layout
+          ? { ...layout, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}) }
+          : null;
+        const fromLayout = layout ? { depthM: layout.depthM, gapM: layout.gapM } : {};
+        return { ...p, settings: { ...p.settings, ...fromLayout, [key]: value, auto: false, layout: frozen } };
+      });
     },
+    [update, plans],
+  );
+
+  const setAuto = useCallback(
+    (id: string, on: boolean) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: on, layout: null } })),
     [update],
   );
 
@@ -176,6 +210,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     addSiteParcel,
     setType,
     setSetting,
+    setAuto,
     remove,
   };
 }
