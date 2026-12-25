@@ -59,6 +59,15 @@ export function snapshotBuildingViewportColors(root: THREE.Object3D, mode: Build
       });
       continue;
     }
+    if (name === "Buildings::Proposed") {
+      const fill = getColour("--proposed-building");
+      forEachStandardMaterial(mesh, (material) => {
+        material.userData.viewportFill = fill;
+        material.color.setStyle(fill);
+        applyMatteFinish(material);
+      });
+      continue;
+    }
     if (name === "Buildings-site" || name === "Buildings::Site") {
       const fill = getColour("--site-building");
       forEachStandardMaterial(mesh, (material) => {

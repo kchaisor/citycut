@@ -412,6 +412,7 @@ describe("rhino export", () => {
       }
       const optionalLayers = new Set([
         "Rail",
+        "Proposed",
         "Trams",
         "Terrain",
         "Contours",

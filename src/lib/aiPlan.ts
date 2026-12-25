@@ -74,6 +74,7 @@ export const SITE_LAYER_ORDER = [
   "Shadows",
   "Buildings",
   "Site buildings",
+  "Proposed",
   "Imported massing",
   "Imported::Upper levels",
   "Site boundary",
@@ -553,7 +554,8 @@ export function sitePlanChunks(
   const exportBuildingFill = (building: (typeof plan.buildings)[number]) => planExportBuildingFill(building, sunStudyExport);
   const siteBuildings = plan.buildings.filter((building) => building.site);
   const importedBuildings = plan.buildings.filter((building) => building.imported);
-  const otherBuildings = plan.buildings.filter((building) => !building.site && !building.imported);
+  const proposedBuildings = plan.buildings.filter((building) => building.proposed);
+  const otherBuildings = plan.buildings.filter((building) => !building.site && !building.imported && !building.proposed);
   if (otherBuildings.length > 0) {
     chunks.push({
       name: "Buildings",
@@ -575,6 +577,18 @@ export function sitePlanChunks(
         evenOdd: true,
         close: true,
         ...(siteBuildingPen ?? buildingPen ?? {}),
+      })),
+    });
+  }
+  if (proposedBuildings.length > 0) {
+    chunks.push({
+      name: "Proposed",
+      paths: proposedBuildings.map((building) => ({
+        rings: mapRings(building.rings, model.sideM, layout),
+        fill: exportBuildingFill(building),
+        evenOdd: true,
+        close: true,
+        ...(buildingPen ?? {}),
       })),
     });
   }

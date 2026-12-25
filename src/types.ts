@@ -97,6 +97,7 @@ export type BuildingFeat = {
   osmWayIds?: number[];
   extrusionParts?: BuildingExtrusionPart[];
   meshDrawnBy?: number;
+  proposed?: { parcelId: string; role: "building" | "podium" | "tower" };
 };
 
 export type RoadGrade = "arterial" | "local" | "path";

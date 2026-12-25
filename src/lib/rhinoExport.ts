@@ -62,6 +62,7 @@ export function rhinoLayerColourKeys(): Record<string, ColourKey | "contour"> {
   const keys: Record<string, ColourKey | "contour"> = {
     Buildings: "--building-uniform",
     "Buildings::Site": "--site-building",
+    Proposed: "--proposed-building",
     Site: "--site-building",
     "Site::Boundary": "--site-boundary",
     Roads: "--road-arterial",

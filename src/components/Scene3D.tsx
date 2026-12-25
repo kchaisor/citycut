@@ -3142,6 +3142,7 @@ export function Scene3D({
   importedMassing = null,
   importedExtent = null,
   walkLayer = null,
+  masterPlanLayer = null,
   walkRippleLayer = null,
   walkRippleTint = null,
   walkRippleArrivals = null,
@@ -3201,6 +3202,7 @@ export function Scene3D({
   importedMassing?: THREE.Object3D | null;
   importedExtent?: MassingExtent | null;
   walkLayer?: THREE.Object3D | null;
+  masterPlanLayer?: THREE.Object3D | null;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
   walkRippleArrivals?: Map<number, number> | null;
@@ -3467,6 +3469,7 @@ export function Scene3D({
         {importedMassing ? <primitive object={importedMassing} /> : null}
       </group>
       {walkLayer ? <primitive object={walkLayer} /> : null}
+      {masterPlanLayer ? <primitive object={masterPlanLayer} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
       {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
       <SolarHeliodon
