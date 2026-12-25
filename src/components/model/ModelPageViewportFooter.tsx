@@ -1,4 +1,4 @@
-import { Eye, Sun, Wind } from "lucide-react";
+import { Eye, Footprints, Sun, Wind } from "lucide-react";
 import { activeAnalysisKinds, toggleAnalysis, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { solarSettingsOnStudyStart } from "../../lib/solarStudyView";
 
@@ -43,6 +43,7 @@ export function ModelPageViewportFooter({ vm }: { vm: import("./useModelPage").M
                     ["solar", Sun, "Solar Study"],
                     ["wind", Wind, "Wind Rose"],
                     ["view", Eye, "Viewshed Walk"],
+                    ["walk", Footprints, "Walkability"],
                   ] as const
                 ).map(([kind, Icon, label]) => (
                   <button
