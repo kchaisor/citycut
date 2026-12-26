@@ -35,3 +35,7 @@ Screen this touches: the 3D view (proposed blocks) and the explanation line in t
 ## Estimated runs
 
 - About 2 to 3.
+
+## Status
+
+Built on 26 Dec 2026 on PR 335. Auto tries a lane, a north opening, or both. On open test lots the north opening usually wins on sun.

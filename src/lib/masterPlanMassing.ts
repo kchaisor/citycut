@@ -12,6 +12,7 @@ export const MASSING = {
   varyShare: 0.25,
   gfaTolerance: 0.05,
   refineTop: 3,
+  cornerLift: 1,
 };
 
 function longAxis(ring: Pt[]): Pt {
@@ -127,4 +128,23 @@ export function mixStoreys(buildings: ProposedBuilding[], storeys: number, mix: 
 export function withStoreyMix(buildings: ProposedBuilding[], mix: number[] | null | undefined, storeyHeightM: number): ProposedBuilding[] {
   if (!mix || mix.length !== buildings.length) return buildings;
   return buildings.map((b, i) => (b.role === "podium" ? b : { ...b, storeys: mix[i]!, heightM: mix[i]! * storeyHeightM }));
+}
+
+export function isCornerPiece(b: Pick<ProposedBuilding, "ring">): boolean {
+  const ring = openRing(b.ring);
+  const u = longAxis(ring);
+  const ts = ring.map((p) => p[0] * u[0] + p[1] * u[1]);
+  const ws = ring.map((p) => -p[0] * u[1] + p[1] * u[0]);
+  const box = (Math.max(...ts) - Math.min(...ts)) * (Math.max(...ws) - Math.min(...ws));
+  return box > 0 && multiAreaM2([[b.ring]]) < box * 0.97;
+}
+
+export function courtHeights(buildings: ProposedBuilding[], storeys: number, cap: number | null, storeyHeightM: number): ProposedBuilding[] {
+  const stepped = mixStoreys(buildings, storeys, "stepped", cap) ?? buildings.map((b) => b.storeys);
+  const top = cap ?? Infinity;
+  return buildings.map((b, i) => {
+    const corner = isCornerPiece(b);
+    const n = Math.min(top, stepped[i]! + (corner ? MASSING.cornerLift + (storeys >= 6 ? 1 : 0) : 0));
+    return { ...b, storeys: n, heightM: n * storeyHeightM };
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel } from "./masterPlan";
+import { DEFAULT_BLOCK_SETTINGS, centroidOf, type MasterPlanParcel } from "./masterPlan";
 import { applyLayout, autoPlan } from "./masterPlanAuto";
 import { mixStoreys, splitBuildings } from "./masterPlanMassing";
 import type { Pt } from "../types";
@@ -50,6 +50,37 @@ describe("split blocks with varied heights", () => {
     const p = parcel(100);
     const zoned = [{ ring: p.ring, zoneCode: "GRZ1" }];
     const plan = autoPlan(p, { ...ctx, zoned });
+    const cap = plan.layout?.rules?.maxStoreys;
+    expect(cap).toBeTruthy();
+    for (const b of plan.buildings) expect(b.storeys).toBeLessThanOrEqual(cap!);
+  });
+
+  it("cuts a perimeter block into U-shaped courtyards of joined segments that step in height", () => {
+    const w = 150;
+    const h = 100;
+    const ring: Pt[] = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]];
+    const p: MasterPlanParcel = { id: "p", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter, auto: true } };
+    const base = { axisDeg: 0, depthM: 14, gapM: 8, towerWidthM: null, towersSouth: false, northStep: false, streetFront: false, neighbourCap: false };
+    const plain = applyLayout(p, base, ctx);
+    const both = applyLayout(p, { ...base, courts: "both" }, ctx);
+    expect(both.buildings.length).toBeGreaterThan(plain.buildings.length * 2);
+    expect(new Set(both.buildings.map((b) => b.storeys)).size).toBeGreaterThan(2);
+    const northMiddle = both.buildings.filter((b) => {
+      const [x, y] = centroidOf(b.ring);
+      return y > 20 && Math.abs(x) > 25 && Math.abs(x) < 50;
+    });
+    expect(northMiddle).toHaveLength(0);
+    expect(both.stats.gfaM2).toBeGreaterThanOrEqual(plain.stats.gfaM2 * 0.95);
+    const plan = autoPlan(p, ctx);
+    expect(plan.layout?.courts).toBeTruthy();
+    expect(plan.note).toMatch(/U-shaped courtyard/);
+    expect(plan.tries?.some((t) => /courtyards|open to the north/.test(t.label))).toBe(true);
+  });
+
+  it("keeps courtyard segments under the zone cap", () => {
+    const ring: Pt[] = [[-75, -50], [75, -50], [75, 50], [-75, 50], [-75, -50]];
+    const p: MasterPlanParcel = { id: "p", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter, auto: true } };
+    const plan = autoPlan(p, { ...ctx, zoned: [{ ring, zoneCode: "RGZ1" }] });
     const cap = plan.layout?.rules?.maxStoreys;
     expect(cap).toBeTruthy();
     for (const b of plan.buildings) expect(b.storeys).toBeLessThanOrEqual(cap!);

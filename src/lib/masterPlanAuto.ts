@@ -12,6 +12,7 @@ import {
   type AutoTry,
   type BlockType,
   type HeightMix,
+  COURTS,
   type MasterPlanParcel,
   type ParcelPlan,
   type ProposedBuilding,
@@ -23,7 +24,7 @@ import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
 import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
-import { breakWidth, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
+import { breakWidth, courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
 import type { Pt } from "../types";
 
 export const AUTO_DEFAULTS = {
@@ -259,6 +260,10 @@ export function candidateLayouts(parcel: MasterPlanParcel, ctx: SiteContext): Au
         for (const streetFront of [false, true])
           for (const neighbourCap of [false, true])
             out.push({ ...base, axisDeg, depthM: AUTO_DEFAULTS.perimeterDepthM, gapM: s.gapM, northStep, streetFront, neighbourCap });
+    for (const axisDeg of axes)
+      for (const courts of ["lane", "open", "both"] as const)
+        for (const neighbourCap of [false, true])
+          out.push({ ...base, axisDeg, depthM: AUTO_DEFAULTS.perimeterDepthM, gapM: s.gapM, courts, neighbourCap });
   } else {
     const [long, short] = AUTO_DEFAULTS.towerFloorplateM;
     for (const axisDeg of axes)
@@ -343,8 +348,13 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
     shapeArea,
     towerWidthM: layout.towerWidthM ?? undefined,
     towersSouth: layout.towersSouth,
+    courts: s.type === "perimeter" ? layout.courts ?? null : null,
   });
   if (plan.buildings.length === 0) return { ...plan, layout };
+  const courts = s.type === "perimeter" && layout.courts ? layout.courts : null;
+  const plainFootprint = courts
+    ? layoutParcel(p, { axis: axisVector(layout.axisDeg), shapeArea }).stats.footprintM2
+    : 0;
   let buildings = plan.buildings;
   let green = plan.green;
   let storeys = s.storeys;
@@ -370,8 +380,13 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
       return b;
     });
   }
+  if (courts) {
+    const lift = plan.stats.footprintM2 > 0 ? Math.max(0, Math.ceil(storeys * (plainFootprint / plan.stats.footprintM2) - storeys - 1e-6)) : 0;
+    storeys = rules?.maxStoreys != null ? Math.min(rules.maxStoreys, storeys + lift) : storeys + lift;
+    buildings = courtHeights(buildings, storeys, rules?.maxStoreys ?? null, s.storeyHeightM);
+  }
   if (layout.storeyMix) buildings = withStoreyMix(buildings, layout.storeyMix, s.storeyHeightM);
-  else if (layout.heights && layout.heights !== "even" && s.type !== "townhouses" && !layout.northStep)
+  else if (layout.heights && layout.heights !== "even" && s.type !== "townhouses" && !layout.northStep && !courts)
     buildings = withStoreyMix(buildings, mixStoreys(buildings, storeys, layout.heights, rules?.maxStoreys ?? null), s.storeyHeightM);
   if (layout.neighbourCap && ctx && s.type !== "townhouses") {
     const low = ctx.neighbours
@@ -513,9 +528,21 @@ function tunedMix(plan: ParcelPlan, ctx: SiteContext, storeys: number, cap: numb
 function heightWords(plan: ParcelPlan, layout: AutoLayout): string | null {
   const towers = plan.buildings.filter((b) => b.role !== "podium");
   const parts: string[] = [];
-  if (layout.breakM) parts.push(`split into ${towers.length} buildings`);
   const levels = towers.map((b) => b.storeys);
   const [lo, hi] = [Math.min(...levels), Math.max(...levels)];
+  if (layout.courts) {
+    const shape =
+      layout.courts === "lane"
+        ? `two U-shaped courtyards with a ${COURTS.laneM} m lane`
+        : layout.courts === "both"
+          ? `two U-shaped courtyards open to the north, with a ${COURTS.laneM} m lane between`
+          : "a U-shaped courtyard open to the north";
+    const corner = Math.max(...towers.filter(isCornerPiece).map((b) => b.storeys), 0);
+    const plain = towers.filter((b) => !isCornerPiece(b)).map((b) => b.storeys);
+    const [pl, ph] = plain.length > 0 ? [Math.min(...plain), Math.max(...plain)] : [lo, hi];
+    return `${shape}; ${towers.length} joined segments step from ${pl} storeys on the north to ${ph} on the south${corner > ph ? `, corners ${corner}` : ""}`;
+  }
+  if (layout.breakM) parts.push(`split into ${towers.length} buildings`);
   if (layout.heights && layout.heights !== "even" && !layout.northStep && hi > lo) {
     if (layout.heights === "stepped") parts.push(`stepped from ${lo} storeys in the north to ${hi} in the south`);
     else if (layout.heights === "varied") parts.push(`heights alternate between ${lo} and ${hi} storeys`);
@@ -561,6 +588,7 @@ function tryLabel(layout: AutoLayout, type: BlockType): string {
   if (type === "slabs" || type === "townhouses") parts.push(`${Math.round(layout.depthM)} m deep`, `${Math.round(layout.gapM)} m gap`);
   if (layout.northStep) parts.push("stepped");
   if (layout.breakM) parts.push("split");
+  if (layout.courts) parts.push(layout.courts === "lane" ? "two courtyards" : layout.courts === "both" ? "two courtyards open north" : "open to the north");
   if (layout.heights && layout.heights !== "even" && !layout.northStep)
     parts.push(layout.heights === "stepped" ? "rising to the south" : layout.heights === "varied" ? "mixed heights" : "sun-tuned heights");
   if (layout.streetFront) parts.push("street edges");
@@ -660,7 +688,7 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
             evenGfa = top.plan.stats.gfaM2;
             continue;
           }
-          if (top.layout.northStep && heights !== "even") continue;
+          if ((top.layout.northStep || top.layout.courts) && heights !== "even") continue;
           const layout: AutoLayout = { ...top.layout, breakM, heights, storeyMix: null };
           const plan = applyLayout(parcel, layout, ctx);
           if (plan.buildings.length === 0 || plan.warning) continue;
@@ -671,7 +699,7 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
           if (entry.score > local3.score) local3 = entry;
         }
       }
-      if (top.layout.northStep) continue;
+      if (top.layout.northStep || top.layout.courts) continue;
       const mix = tunedMix(local3.plan, ctx, s.storeys, rules?.maxStoreys ?? null);
       if (!mix) continue;
       const layout: AutoLayout = { ...local3.layout, heights: "tuned", storeyMix: mix };

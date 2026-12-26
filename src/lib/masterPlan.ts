@@ -1,5 +1,5 @@
 import { offsetMultiPolygon } from "./polygonOffset";
-import { clipDifference, clipIntersection, type MultiPolygon, type Polygon } from "./safePolygonClip";
+import { clipDifference, clipIntersection, clipIntersectionRaw, type MultiPolygon, type Polygon } from "./safePolygonClip";
 import { openRing, signedArea } from "./geo";
 import { pointInRing } from "./useCascade";
 import type { Pt, Ring } from "../types";
@@ -39,11 +39,16 @@ export type AutoLayout = {
   neighbourCap: boolean;
   rules?: StandardRules | null;
   breakM?: number | null;
+  courts?: CourtCut | null;
   heights?: HeightMix;
   storeyMix?: number[] | null;
 };
 
 export type HeightMix = "even" | "stepped" | "varied" | "tuned";
+
+export type CourtCut = "lane" | "open" | "both";
+
+export const COURTS = { laneM: 10, segmentM: 20, minCourtM: 12 };
 
 export type StandardRules = {
   clause: 55 | 57 | 58;
@@ -114,6 +119,7 @@ export type LayoutVariant = {
   shapeArea?: (area: MultiPolygon) => MultiPolygon;
   towerWidthM?: number;
   towersSouth?: boolean;
+  courts?: CourtCut | null;
 };
 
 export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
@@ -362,9 +368,68 @@ function rows(area: MultiPolygon, frame: Frame, s: BlockSettings, splitM: number
   return out;
 }
 
-function perimeter(area: MultiPolygon, frame: Frame, s: BlockSettings): { blocks: Polygon[]; court: MultiPolygon } {
+function courtCuts(frame: Frame, s: BlockSettings, courts: CourtCut): Polygon[] {
+  const d = s.depthM;
+  const spanX = frame.maxX - frame.minX;
+  const spanY = frame.maxY - frame.minY;
+  if (courts === "both") {
+    const lane = courtCuts(frame, s, "lane");
+    return lane.length > 0 ? [...lane, ...courtCuts(frame, s, "open")] : [];
+  }
+  if (courts === "lane") {
+    const alongX = spanX >= spanY;
+    const span = alongX ? spanX : spanY;
+    if (span < 4 * d + COURTS.laneM + 2 * COURTS.minCourtM) return [];
+    const half = COURTS.laneM / 2;
+    if (alongX) {
+      const x = (frame.minX + frame.maxX) / 2;
+      return [rectPolygon(frame, x - half, frame.minY - 1, x + half, frame.maxY + 1)];
+    }
+    const y = (frame.minY + frame.maxY) / 2;
+    return [rectPolygon(frame, frame.minX - 1, y - half, frame.maxX + 1, y + half)];
+  }
+  const northIsY = Math.abs(frame.uy[1]) >= Math.abs(frame.ux[1]);
+  if (northIsY) {
+    const top = frame.uy[1] > 0;
+    return [top ? rectPolygon(frame, frame.minX + d, frame.maxY - d - 1, frame.maxX - d, frame.maxY + 1) : rectPolygon(frame, frame.minX + d, frame.minY - 1, frame.maxX - d, frame.minY + d + 1)];
+  }
+  const right = frame.ux[1] > 0;
+  return [right ? rectPolygon(frame, frame.maxX - d - 1, frame.minY + d, frame.maxX + 1, frame.maxY - d) : rectPolygon(frame, frame.minX - 1, frame.minY + d, frame.minX + d + 1, frame.maxY - d)];
+}
+
+function segments(pieces: MultiPolygon, frame: Frame, segmentM: number): Polygon[] {
+  const nx = Math.max(1, Math.round((frame.maxX - frame.minX) / segmentM));
+  const ny = Math.max(1, Math.round((frame.maxY - frame.minY) / segmentM));
+  const sx = (frame.maxX - frame.minX) / nx;
+  const sy = (frame.maxY - frame.minY) / ny;
+  const out: Polygon[] = [];
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < ny; j++) {
+      const x0 = i === 0 ? frame.minX - 1 : frame.minX + i * sx;
+      const x1 = i === nx - 1 ? frame.maxX + 1 : frame.minX + (i + 1) * sx;
+      const y0 = j === 0 ? frame.minY - 1 : frame.minY + j * sy;
+      const y1 = j === ny - 1 ? frame.maxY + 1 : frame.minY + (j + 1) * sy;
+      const cell = rectPolygon(frame, x0, y0, x1, y1);
+      out.push(...clipIntersectionRaw(pieces, cell));
+    }
+  return out;
+}
+
+function perimeter(
+  area: MultiPolygon,
+  frame: Frame,
+  s: BlockSettings,
+  courts?: CourtCut | null,
+): { blocks: Polygon[]; court: MultiPolygon; footprint?: MultiPolygon } {
   const court = offsetMultiPolygon(area, -s.depthM);
   const band = court.length > 0 ? clipDifference(area, court) : area;
+  const minArea = s.depthM * s.depthM * MIN_PIECE_FRACTION;
+  if (courts) {
+    const cuts = courtCuts(frame, s, courts);
+    const open = cuts.length > 0 ? clipDifference(band, ...cuts) : band;
+    const kept = segments(open, frame, COURTS.segmentM).filter((p) => polygonAreaM2(p) >= MIN_PIECE_AREA_M2);
+    return { blocks: kept, court, footprint: open };
+  }
   const cuts: Polygon[] = [];
   const spanX = frame.maxX - frame.minX;
   const spanY = frame.maxY - frame.minY;
@@ -379,7 +444,6 @@ function perimeter(area: MultiPolygon, frame: Frame, s: BlockSettings): { blocks
     cuts.push(rectPolygon(frame, frame.minX - 1, y - s.gapM / 2, frame.maxX + 1, y + s.gapM / 2));
   }
   const pieces = cuts.length > 0 ? clipDifference(band, ...cuts) : band;
-  const minArea = s.depthM * s.depthM * MIN_PIECE_FRACTION;
   return { blocks: pieces.filter((p) => polygonAreaM2(p) >= Math.max(minArea, MIN_PIECE_AREA_M2)), court };
 }
 
@@ -500,9 +564,10 @@ export function layoutParcel(parcel: MasterPlanParcel, variant: LayoutVariant = 
   const buildings: ProposedBuilding[] = [];
   const green: ProposedGreen[] = [];
   let warning: string | null = null;
-  const openSpace = () => {
+  const openSpace = (footprint?: MultiPolygon) => {
     if (buildings.length === 0) return;
-    for (const p of clipDifference(base.area, ...buildings.map((b) => [b.ring, ...b.holes] as Polygon))) green.push(polygonToParts(p));
+    const taken = footprint ? [footprint] : buildings.map((b) => [b.ring, ...b.holes] as Polygon);
+    for (const p of clipDifference(base.area, ...taken)) green.push(polygonToParts(p));
   };
 
   if (s.type === "townhouses") {
@@ -514,12 +579,12 @@ export function layoutParcel(parcel: MasterPlanParcel, variant: LayoutVariant = 
     openSpace();
     if (buildings.length === 0) warning = "Too narrow for a slab row.";
   } else if (s.type === "perimeter") {
-    const { blocks, court } = perimeter(area, frame, s);
+    const { blocks, court, footprint } = perimeter(area, frame, s, variant.courts);
     if (court.length === 0 || multiAreaM2(court) < s.depthM * s.depthM) {
       warning = "Too narrow for a perimeter block.";
     } else {
       for (const p of blocks) buildings.push(building(p, s.storeys, s, "building"));
-      openSpace();
+      openSpace(footprint);
     }
   } else {
     const podiumStoreys = Math.min(s.podiumStoreys, s.storeys);

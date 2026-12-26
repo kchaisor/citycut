@@ -47,6 +47,7 @@ function validLayout(raw: unknown): AutoLayout | null {
     neighbourCap: Boolean(l.neighbourCap),
     rules: validRules(l.rules),
     breakM: finite(l.breakM) ? l.breakM : null,
+    courts: l.courts === "lane" || l.courts === "open" || l.courts === "both" ? l.courts : null,
     heights: l.heights === "stepped" || l.heights === "varied" || l.heights === "tuned" ? l.heights : "even",
     storeyMix: Array.isArray(l.storeyMix) && l.storeyMix.every((n) => finite(n) && n >= 1) ? l.storeyMix : null,
   };
