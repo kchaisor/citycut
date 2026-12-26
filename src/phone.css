@@ -278,6 +278,19 @@
     bottom: calc(var(--phone-edge) + var(--phone-console-h) + var(--space-2) + var(--phone-safe-bottom));
     width: auto;
     max-height: var(--phone-panel-h) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+
+  .model .right-hud-stack > * {
+    flex-shrink: 0;
+    max-height: none;
+  }
+
+  .model .right-hud-stack > .analysis-hud-card:not(.is-collapsed) {
+    order: -1;
   }
 
   .model .bottom-bar.env-console,
