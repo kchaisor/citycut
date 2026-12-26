@@ -12,7 +12,7 @@ const SNAPSHOT: NamedViewSnapshot = {
   pose: null,
   tab: "3d",
   drawing: "site",
-  analyses: { solar: false, wind: false, view: false, walk: false },
+  analyses: { solar: false, wind: false, view: false, walk: false, needs: false, bike: false },
   solar: { showPath: false, castShadows: false, radiusFactor: 1, year: 2026, month: 6, day: 21, hour: 12, minute: 0 },
   wind: { enabled: false, period: "annual", designWind: null, daypart: "all" },
   windStreaksOn: false,
@@ -61,7 +61,7 @@ function mount(overrides: Partial<NamedViewsPanelProps> = {}) {
 const WIND_SHEET_SNAPSHOT: NamedViewSnapshot = {
   ...SNAPSHOT,
   view: { projection: "plan", corner: "ne", freeRotate: false },
-  analyses: { solar: false, wind: true, view: false, walk: false },
+  analyses: { solar: false, wind: true, view: false, walk: false, needs: false, bike: false },
 };
 
 function windSheetViews(): NamedView[] {

@@ -1053,6 +1053,44 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   width: 2px;
   background: var(--ink);
 }
+.needs-rows {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.needs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.needs-row .walk-swatch {
+  flex: none;
+  margin-top: var(--space-1);
+}
+.needs-row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.needs-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--ink);
+}
+.needs-row-min.is-late {
+  color: var(--hud-zone-orange);
+}
+.needs-row-sub {
+  font-size: var(--fs-micro);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ac-section.is-muted {
   opacity: 0.48;
 }
@@ -2883,3 +2921,19 @@ input[type="range"].wind-streaks-input::-moz-range-thumb {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+.bike-bar {
+  display: flex;
+  height: var(--space-2);
+  margin: var(--space-2) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+.bike-bar-part {
+  flex-basis: 0;
+}
+.bike-card .walk-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bike-card .walk-legend li .mono {
+  margin-left: auto;
+}

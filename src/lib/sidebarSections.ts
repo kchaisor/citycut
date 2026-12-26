@@ -2,11 +2,11 @@ export const SIDEBAR_SECTION_IDS = ["summary", "buildings", "trees", "drawing", 
 
 export type SidebarSectionId = (typeof SIDEBAR_SECTION_IDS)[number];
 
-export const SITE_ANALYSIS_KINDS = ["solar", "wind", "view", "walk"] as const;
+export const SITE_ANALYSIS_KINDS = ["solar", "wind", "view", "walk", "needs", "bike"] as const;
 export type SiteAnalysisKind = (typeof SITE_ANALYSIS_KINDS)[number];
 export type ActiveAnalyses = Readonly<Record<SiteAnalysisKind, boolean>>;
 
-export const NO_ANALYSES: ActiveAnalyses = { solar: false, wind: false, view: false, walk: false };
+export const NO_ANALYSES: ActiveAnalyses = { solar: false, wind: false, view: false, walk: false, needs: false, bike: false };
 
 export function isSiteAnalysisKind(id: string | null | undefined): id is SiteAnalysisKind {
   return Boolean(id && (SITE_ANALYSIS_KINDS as readonly string[]).includes(id));

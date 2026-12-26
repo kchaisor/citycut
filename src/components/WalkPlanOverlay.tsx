@@ -19,7 +19,7 @@ const HANDLE_R_M = 9;
 
 export const WALK_REACH_BANDS: readonly ColourKey[] = ["--walk-reach-0", "--walk-reach-1", "--walk-reach-2", "--walk-reach-3"];
 
-function piecesPath(pieces: readonly WalkPiece[]): string {
+export function piecesPath(pieces: readonly WalkPiece[]): string {
   return pieces.map((piece) => svgPolyline([piece.a, piece.b], false)).join(" ");
 }
 
