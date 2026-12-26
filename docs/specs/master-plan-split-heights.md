@@ -38,3 +38,7 @@ Screens this touches: 3D view (proposed blocks) and the Blocks panel's why line.
 ## Estimated runs
 
 - About 2.
+
+## Status
+
+Built on 26 Dec 2026. Splits win when they score better on sun; on many lots an even or alternating mix still wins, and the why line says which.
