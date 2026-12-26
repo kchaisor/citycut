@@ -74,6 +74,7 @@ import { resolveBuildingHeightsAfterCom } from "../../lib/buildingHeightPipeline
 
 import { useSidebarCollapsed } from "../../lib/sidebarCollapse";
 import { useWalkability } from "./useWalkability";
+import { useNeeds } from "./useNeeds";
 import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
@@ -1205,6 +1206,7 @@ export function useModelPage({
   }, [model]);
 
   const walkability = useWalkability(displayModel, analyses.walk);
+  const needs = useNeeds(displayModel, analyses.needs);
 
   const pickedBuilding =
     sceneSelection?.kind === "building"
@@ -2486,6 +2488,7 @@ export function useModelPage({
     setLandmarkScreens,
     wikidataStatus: wikidata.status,
     walkability,
+    needs,
     analyses,
     annotatedAppliedBuildings,
     applyShortcut,
