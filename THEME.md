@@ -85,6 +85,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--lh-title` | Title step of the type scale: Site Intelligence Overview KPI values. | `20px` |
 | `--control-sm` | 28 px control: the Set use select in the imported building popover. Also: Control heights: date options and the time readout (24), mode and overlay chips and the play button (28). | `28px` |
 | `--control-md` | 32 px control: eye toggles in Buildings › Import, the imported-building checkbox row. | `32px` |
+| `--control-lg` | 44 px control: the full-width Create model button on a phone (640 px wide or less). | `44px` |
 | `--row-imported-building` | Height of one imported building row in Buildings › Import. | `48px` |
 | `--hud-card-head` | Height of the header row on every right-hand analysis card (Solar Study, Wind Rose, Viewshed Walk) and of folded Site Intelligence; the row is also the card's fold toggle. | `48px` |
 | `--radius-xs` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. | `4px` |
