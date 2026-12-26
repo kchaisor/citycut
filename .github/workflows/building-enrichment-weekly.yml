@@ -11,7 +11,7 @@ on:
       jobs:
         description: "Which builds to run"
         type: choice
-        options: [all, buildings, trees, wikidata]
+        options: [all, buildings, trees, wikidata, bike]
         default: all
       force_trees:
         description: "Rebuild trees even when the sources are unchanged"
@@ -186,6 +186,64 @@ jobs:
             && gh release upload trees-prebake-test public/trees.pmtiles public/trees-manifest.json --clobber \
             || gh release create trees-prebake-test public/trees.pmtiles public/trees-manifest.json --prerelease \
               --title "Trees PMTiles (branch test)" --notes "Branch test build. Not read by the live site."
+
+  # Vic and NSW bike paths and lanes (DTP Bicycle Infrastructure Network, TfNSW existing bicycle network) for bike links.
+  # Branch runs publish only to the bike-network-test pre-release; main updates bike-network-latest.
+  build-bike:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.jobs == 'all' || inputs.jobs == 'bike')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache tippecanoe 2.79.0
+        id: tippecanoe-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/tippecanoe
+          key: tippecanoe-2.79.0-${{ runner.os }}-${{ runner.arch }}
+      - name: Install tippecanoe
+        if: steps.tippecanoe-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential libsqlite3-dev zlib1g-dev
+          git clone --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git /tmp/tippecanoe-src
+          make -C /tmp/tippecanoe-src -j"$(nproc)"
+          mkdir -p "$HOME/.local/bin"
+          cp /tmp/tippecanoe-src/tippecanoe "$HOME/.local/bin/tippecanoe"
+      - name: Put tippecanoe on PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build bike network PMTiles
+        run: node scripts/build-bike-pmtiles.mjs
+        env:
+          TIPPECANOE: tippecanoe
+      - name: Publish bike release (main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view bike-network-latest >/dev/null 2>&1 \
+            && gh release upload bike-network-latest public/bike-network.pmtiles public/bike-network-manifest.json --clobber \
+            || gh release create bike-network-latest public/bike-network.pmtiles public/bike-network-manifest.json \
+              --title "Bike network PMTiles (latest)" --notes "Rolling latest Vic and NSW bike network read by the Pages build."
+          gh workflow run pages.yml --ref main
+      - name: Publish test pre-release (non-main branches)
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view bike-network-test >/dev/null 2>&1 \
+            && gh release upload bike-network-test public/bike-network.pmtiles public/bike-network-manifest.json --clobber \
+            || gh release create bike-network-test public/bike-network.pmtiles public/bike-network-manifest.json --prerelease \
+              --title "Bike network PMTiles (branch test)" --notes "Branch test build. Not read by the live site."
 
   # Greater Melbourne Wikidata landmarks (buildings and structures with coordinates). Wikidata is CC0.
   # Branch runs publish only to the wikidata-landmarks-test pre-release; main updates wikidata-landmarks-latest.
