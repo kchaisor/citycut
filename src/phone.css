@@ -472,11 +472,19 @@
     display: none;
   }
 
-  .model .left-outliner .master-plan-panel:has(.panel-toolbar [aria-pressed="true"]) > :not(.panel-toolbar) {
+  .model .left-outliner .master-plan-panel:has(> .panel-toolbar > [aria-pressed="true"]) > :not(.panel-toolbar) {
     display: none;
   }
 
-  .model .left-outliner:has(.master-plan-panel .panel-toolbar [aria-pressed="true"]) .sidebar-head {
+  .model .left-outliner:has(.master-plan-panel > .panel-toolbar > [aria-pressed="true"]) .sidebar-head {
     display: none;
+  }
+
+  .model .left-outliner .drawer-section {
+    padding-top: var(--space-2) !important;
+  }
+
+  .model .left-outliner .drawer-section > :first-child {
+    margin-top: 0;
   }
 }
