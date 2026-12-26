@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildForPreview } from "./buildOnce";
 import { chromium } from "playwright";
 import { createModel } from "./waitForModel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -55,10 +56,7 @@ describe("studio compass needle", () => {
   let baseUrl: string;
 
   beforeAll(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const build = spawn("npm", ["run", "build"], { cwd: REPO_ROOT, stdio: "ignore" });
-      build.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`build exited ${code}`))));
-    });
+    await buildForPreview(REPO_ROOT);
 
     const port = await freePort();
     baseUrl = `http://127.0.0.1:${port}/citycut/`;
