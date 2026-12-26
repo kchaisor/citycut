@@ -76,7 +76,7 @@ import { useSidebarCollapsed } from "../../lib/sidebarCollapse";
 import { useWalkability } from "./useWalkability";
 import { useNeeds } from "./useNeeds";
 import { useBikeLinks } from "./useBikeLinks";
-import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
+import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, SITE_ANALYSIS_KINDS, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -316,12 +316,21 @@ export function useModelPage({
   const [hiddenBuildingUses, setHiddenBuildingUses] = useState<Set<BuildingUse>>(() => new Set());
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
   const [siteIntelOpen, setSiteIntelOpen] = useState<boolean>(() => {
+    if (viewportIsNarrow()) return false;
     try {
       return window.localStorage.getItem(SITE_INTEL_STORAGE_KEY) !== "off";
     } catch {
       return true;
     }
   });
+  const phoneOverlays = useRef({ siteIntelOpen, analyses });
+  useEffect(() => {
+    const before = phoneOverlays.current;
+    phoneOverlays.current = { siteIntelOpen, analyses };
+    if (!viewportIsNarrow()) return;
+    const opened = (siteIntelOpen && !before.siteIntelOpen) || SITE_ANALYSIS_KINDS.some((kind) => analyses[kind] && !before.analyses[kind]);
+    if (opened) setSidebarCollapsed(true);
+  }, [siteIntelOpen, analyses, setSidebarCollapsed]);
   useEffect(() => {
     try {
       window.localStorage.setItem(SITE_INTEL_STORAGE_KEY, siteIntelOpen ? "on" : "off");

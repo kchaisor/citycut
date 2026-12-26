@@ -46,3 +46,11 @@ Checked on an iPhone 15 sized view (393 x 852) and once at desktop 1440 x 900:
 ## Estimated runs
 
 - About 8 to 9 runs for both screens, plus fixing conflicts with whichever of the four drafts merges first.
+
+## Follow-up: room for the model (26 Dec 2026)
+
+Kelvin tried it on a real iPhone and the panels covered the model. Changes: one panel at a time (drawer or right-hand cards), Site Intelligence starts closed on a phone, its tabs stay in its card, the logo is dropped from the model top bar so the bars don't overlap, and the Blocks drawer shrinks to its buttons while picking or drawing a parcel.
+
+- [ ] At 393 × 570 (iPhone browser with bars) the model fills most of the screen with no panel open.
+- [ ] Opening a drawer hides the cards; turning on an analysis closes the drawer.
+- [ ] Picking a lot in Blocks leaves the model visible.
