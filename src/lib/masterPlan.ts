@@ -2,6 +2,7 @@ import { offsetMultiPolygon } from "./polygonOffset";
 import { clipDifference, clipIntersection, clipIntersectionRaw, type MultiPolygon, type Polygon } from "./safePolygonClip";
 import { openRing, signedArea } from "./geo";
 import { pointInRing } from "./useCascade";
+import type { PlanHomes } from "./masterPlanApartments";
 import type { Pt, Ring } from "../types";
 
 export type BlockType = "townhouses" | "perimeter" | "slabs" | "podiumTower";
@@ -26,7 +27,10 @@ export type BlockSettings = {
   podiumStoreys: number;
   auto: boolean;
   layout?: AutoLayout | null;
+  homes?: HomeMix | null;
 };
+
+export type HomeMix = { sizesM2: number[]; shares: number[] };
 
 export type AutoLayout = {
   axisDeg: number | null;
@@ -98,6 +102,7 @@ export type ParcelPlan = {
   note?: string | null;
   layout?: AutoLayout | null;
   tries?: AutoTry[];
+  homes?: PlanHomes | null;
 };
 
 export type SunCell = [x: number, y: number, z: number, hours: number];
@@ -347,6 +352,7 @@ export function sanitizeSettings(settings: BlockSettings): BlockSettings {
     podiumStoreys: Math.round(clamp(settings.podiumStoreys, 1, 10, 3)),
     auto: Boolean(settings.auto),
     layout: settings.layout ?? null,
+    homes: settings.homes ?? null,
   };
 }
 

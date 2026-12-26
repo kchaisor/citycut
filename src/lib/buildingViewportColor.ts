@@ -65,8 +65,8 @@ export function snapshotBuildingViewportColors(root: THREE.Object3D, mode: Build
       });
       continue;
     }
-    if (name === "Buildings::Proposed") {
-      const fill = getColour("--proposed-building");
+    if (name === "Buildings::Proposed" || name === "Buildings::Proposed cores") {
+      const fill = getColour(name === "Buildings::Proposed cores" ? "--proposed-core" : "--proposed-building");
       forEachStandardMaterial(mesh, (material) => {
         material.userData.viewportFill = fill;
         material.color.setStyle(fill);

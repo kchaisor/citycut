@@ -11,9 +11,10 @@ import {
   type ParcelStats,
 } from "../lib/masterPlan";
 import { blockFrame, deleteBlock, inSetback, setBlockSize, setBlockStoreys } from "../lib/masterPlanEdit";
+import { APARTMENTS, HOME_TYPES, homeMix, homesWords, type BlockHomes, type PlanHomes } from "../lib/masterPlanApartments";
 import type { MasterPlan } from "./useMasterPlan";
 
-type NumericKey = Exclude<keyof BlockSettings, "type" | "auto" | "layout">;
+type NumericKey = Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">;
 
 const FIELDS: { key: NumericKey; label: string; step: number; only?: BlockSettings["type"][] }[] = [
   { key: "storeys", label: "Storeys", step: 1 },
@@ -85,6 +86,68 @@ function Stats({ stats }: { stats: ParcelStats }) {
   );
 }
 
+function Homes({ homes }: { homes: PlanHomes | BlockHomes }) {
+  const efficiency = homes.gfaM2 > 0 ? homes.netM2 / homes.gfaM2 : 0;
+  const thin = "loaded" in homes && homes.loaded === null && homes.gfaM2 > 0;
+  return (
+    <>
+      <dl className="master-plan-stats">
+        <div>
+          <dt>Homes</dt>
+          <dd>{homes.homes.toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt>Apartment %</dt>
+          <dd>{Math.round(efficiency * 100)}%</dd>
+        </div>
+      </dl>
+      <p className="massing-helper">
+        {thin
+          ? `Too thin for homes: under ${APARTMENTS.singleLoadedFromM} m deep.`
+          : `${homesWords(homes.counts)}. ${homes.lifts} ${homes.lifts === 1 ? "lift" : "lifts"}, ${homes.stairs} ${homes.stairs === 1 ? "stair" : "stairs"}. Sizes are estimates.`}
+      </p>
+    </>
+  );
+}
+
+function HomeSizes({ plan, parcel }: { plan: MasterPlan; parcel: MasterPlanParcel }) {
+  const mix = homeMix(parcel.settings);
+  const set = (key: "sizesM2" | "shares", i: number, v: number) => {
+    if (!Number.isFinite(v) || v < 0) return;
+    const next = { sizesM2: [...mix.sizesM2], shares: [...mix.shares] };
+    next[key][i] = key === "shares" ? v / 100 : v;
+    plan.setHomes(parcel.id, next);
+  };
+  const shareSum = mix.shares.reduce((a, b) => a + b, 0) || 1;
+  return (
+    <details className="source-notes">
+      <summary>Home sizes and mix (estimates)</summary>
+      <div className="massing-grid">
+        {HOME_TYPES.map((name, i) => (
+          <NumberField key={`size-${name}-${mix.sizesM2[i]}`} label={`${name} (m²)`} value={mix.sizesM2[i]!} step={1} onCommit={(v) => set("sizesM2", i, v)} />
+        ))}
+        {HOME_TYPES.map((name, i) => (
+          <NumberField
+            key={`share-${name}-${mix.shares[i]}`}
+            label={`${name} mix (%)`}
+            value={Math.round((mix.shares[i]! / shareSum) * 100)}
+            step={5}
+            onCommit={(v) => set("shares", i, v)}
+          />
+        ))}
+      </div>
+      <p className="massing-helper">Smallest sizes and wing depths follow the Parti app. Core sizes and stair distances are guesses until checked against the building code.</p>
+      {parcel.settings.homes && (
+        <div className="panel-toolbar">
+          <button type="button" onClick={() => plan.setHomes(parcel.id, null)}>
+            Default sizes
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
+
 function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; parcel: MasterPlanParcel; parcelPlan: ParcelPlan; index: number }) {
   const b = parcelPlan.buildings[index];
   if (!b) return null;
@@ -126,6 +189,7 @@ function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; 
           <dd>{m2(footprint * (b.role === "tower" ? Math.max(0, b.storeys - Math.min(s.podiumStoreys, b.storeys)) : b.storeys))}</dd>
         </div>
       </dl>
+      {parcelPlan.homes?.blocks[index] && <Homes homes={parcelPlan.homes.blocks[index]} />}
       {setback && (
         <p className="massing-warning" role="status">
           This block now sits inside the setback.
@@ -155,6 +219,22 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
   const selectedPlan = selected ? plan.plans.find((p) => p.parcelId === selected.id) ?? null : null;
   const [confirmAuto, setConfirmAuto] = useState<string | null>(null);
   const block = plan.selectedBlock;
+  const fitted = plan.plans.flatMap((p) => (p.homes ? [p.homes] : []));
+  const sumOf = (pick: (h: PlanHomes) => number) => fitted.reduce((a, h) => a + pick(h), 0);
+  const allHomes: PlanHomes | null =
+    fitted.length > 0
+      ? {
+          blocks: [],
+          counts: [0, 1, 2, 3].map((i) => sumOf((h) => h.counts[i]!)),
+          homes: sumOf((h) => h.homes),
+          netM2: sumOf((h) => h.netM2),
+          gfaM2: sumOf((h) => h.gfaM2),
+          efficiency: 0,
+          coreCount: sumOf((h) => h.coreCount),
+          lifts: sumOf((h) => h.lifts),
+          stairs: sumOf((h) => h.stairs),
+        }
+      : null;
   const { editBlocks, selectBlock, undo } = plan;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -341,6 +421,8 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             </p>
           )}
           {selectedPlan && <Stats stats={selectedPlan.stats} />}
+          {selectedPlan?.homes && selectedPlan.buildings.length > 0 && <Homes homes={selectedPlan.homes} />}
+          {selectedPlan?.homes && <HomeSizes plan={plan} parcel={selected} />}
           {selectedPlan?.note && (
             <p className="massing-helper master-plan-note" role="status">
               {selectedPlan.note}
@@ -374,6 +456,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             <span className="massing-micro">Whole plan</span>
           </div>
           <Stats stats={plan.total} />
+          {allHomes && <Homes homes={allHomes} />}
         </div>
       )}
     </div>

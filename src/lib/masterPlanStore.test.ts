@@ -74,8 +74,11 @@ describe("master plan store", () => {
     expect(out.buildings.some((b) => b.id === 1)).toBe(false);
     expect(out.buildings.some((b) => b.id === 2)).toBe(true);
     const proposed = out.buildings.filter((b) => b.proposed);
-    expect(proposed.length).toBe(plans[0]!.buildings.length);
+    expect(proposed.filter((b) => b.proposed!.role !== "core").length).toBe(plans[0]!.buildings.length);
     expect(proposed[0]!.height).toBe(18);
+    const cores = proposed.filter((b) => b.proposed!.role === "core");
+    expect(cores.length).toBe(plans[0]!.homes!.coreCount);
+    expect(cores[0]!.height).toBeCloseTo(18 + 2.7);
     expect(out.areas.filter((a) => a.kind === "green").length).toBeGreaterThan(0);
     expect(out.trees).toEqual([{ at: [200, 10] }]);
   });

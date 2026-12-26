@@ -23,6 +23,7 @@ import {
 import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
 import { editedPlan } from "./masterPlanEdit";
+import { fitHomes, type PlanHomes } from "./masterPlanApartments";
 import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
 import { breakWidth, courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
@@ -46,7 +47,7 @@ export const AUTO_DEFAULTS = {
   maxSunSamples: 240,
   facadeSpacingM: 6,
   facadeSampleHeightM: 4.5,
-  weights: { fit: 0.35, sun: 0.2, facade: 0.3, neighbours: 0.15 },
+  weights: { fit: 0.27, sun: 0.15, facade: 0.23, neighbours: 0.12, apartments: 0.23 },
   playbackTries: 11,
 };
 
@@ -62,7 +63,7 @@ export type SiteContext = {
 
 type SunStep = SunPathStep;
 
-type Scored = { plan: ParcelPlan; layout: AutoLayout; fit: number; sun: number; facade: number; neighbours: number; sunShare: number };
+type Scored = { plan: ParcelPlan; layout: AutoLayout; fit: number; sun: number; facade: number; neighbours: number; sunShare: number; apartments: PlanHomes | null };
 
 const sunCache = new Map<string, SunStep[]>();
 
@@ -656,11 +657,12 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
   const judge = (plan: ParcelPlan, layout: AutoLayout) => {
     const { sun, facade, neighbours } = sunScores(plan, ctx, local);
     const fit = maxGfa > 0 ? Math.min(1, plan.stats.gfaM2 / (maxGfa * (1 - MASSING.gfaTolerance))) : 0;
-    const score = w.fit * fit + w.sun * sun + w.facade * facade + w.neighbours * neighbours;
+    const apartments = fitHomes(plan.buildings, s, false);
+    const score = w.fit * fit + w.sun * sun + w.facade * facade + w.neighbours * neighbours + w.apartments * (apartments?.efficiency ?? 0);
     const improved = score > bestScore + 1e-9;
     if (improved) {
       bestScore = score;
-      best = { plan, layout, fit, sun, facade, neighbours, sunShare: sun };
+      best = { plan, layout, fit, sun, facade, neighbours, sunShare: sun, apartments };
     }
     const entry = { plan, layout, sun, best: improved, score };
     scored.push(entry);
@@ -711,7 +713,9 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
   const chosen = best!;
   const tries = sampleTries(scored, chosen.plan, s.type, { ctx, local });
   const streetAxis = streetAxisDeg(parcel, ctx.roads) !== null;
-  const why = autoNote(chosen, s.type, s.storeys, streetAxis);
+  const fitted = chosen.apartments;
+  const homesWhy = fitted && fitted.homes > 0 ? ` Sized for ${Math.round(fitted.efficiency * 100)}% apartment space, ${fitted.coreCount} ${fitted.coreCount === 1 ? "core" : "cores"} (estimates).` : "";
+  const why = `${autoNote(chosen, s.type, s.storeys, streetAxis)}${homesWhy}`;
   const standard = rules
     ? `${rulesWords(rules)}.${overCap ? ` No layout fits the ${Math.round(cap! * 100)}% coverage cap; this is the closest.` : ""}`
     : zone
@@ -721,8 +725,12 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
 }
 
 export function planParcel(parcel: MasterPlanParcel, ctx: SiteContext | null): ParcelPlan {
-  if (parcel.blocks) return editedPlan(parcel, parcel.blocks);
-  if (parcel.settings.auto && ctx) return autoPlan(parcel, ctx);
-  if (parcel.settings.layout) return applyLayout(parcel, parcel.settings.layout, ctx);
-  return layoutParcel(parcel);
+  const plan = parcel.blocks
+    ? editedPlan(parcel, parcel.blocks)
+    : parcel.settings.auto && ctx
+      ? autoPlan(parcel, ctx)
+      : parcel.settings.layout
+        ? applyLayout(parcel, parcel.settings.layout, ctx)
+        : layoutParcel(parcel);
+  return { ...plan, homes: fitHomes(plan.buildings, sanitizeSettings(parcel.settings)) };
 }

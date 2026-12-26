@@ -8,6 +8,7 @@ import {
   type AutoLayout,
   type BlockSettings,
   type EditedBlock,
+  type HomeMix,
   type MasterPlanParcel,
   type ParcelPlan,
   type StandardRules,
@@ -92,7 +93,15 @@ function validSettings(raw: unknown): BlockSettings | null {
     podiumStoreys: num(s.podiumStoreys, base.podiumStoreys),
     auto: typeof s.auto === "boolean" ? s.auto : false,
     layout: validLayout(s.layout),
+    homes: validHomes(s.homes),
   };
+}
+
+function validHomes(raw: unknown): HomeMix | null {
+  if (!raw || typeof raw !== "object") return null;
+  const h = raw as Partial<HomeMix>;
+  const ok = (v: unknown): v is number[] => Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
+  return ok(h.sizesM2) && ok(h.shares) ? { sizesM2: h.sizesM2, shares: h.shares } : null;
 }
 
 function validBlocks(raw: unknown): StoredBlock[] | null {
@@ -250,6 +259,21 @@ export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat
         numFloors: b.storeys,
         proposed: { parcelId: plan.parcelId, role: b.role, index },
       });
+    }
+    for (const [index, block] of (plan.homes?.blocks ?? []).entries()) {
+      const storeys = plan.buildings[index]?.storeys;
+      for (const core of block.cores) {
+        buildings.push({
+          id: next++,
+          ring: core,
+          holes: [],
+          height: block.coreHeightM,
+          use: "residential",
+          source: "none",
+          numFloors: storeys,
+          proposed: { parcelId: plan.parcelId, role: "core", index },
+        });
+      }
     }
     for (const g of plan.green) areas.push({ id: next++, ring: g.ring, holes: g.holes, kind: "green" });
   }

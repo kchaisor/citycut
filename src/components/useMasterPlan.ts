@@ -5,6 +5,7 @@ import {
   closeRing,
   totalStats,
   type BlockSettings,
+  type HomeMix,
   type BlockType,
   type EditedBlock,
   type MasterPlanParcel,
@@ -54,7 +55,8 @@ export type MasterPlan = {
   finishDraft: () => void;
   addSiteParcel: () => void;
   setType: (id: string, type: BlockType) => void;
-  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => void;
+  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">, value: number) => void;
+  setHomes: (id: string, homes: HomeMix | null) => void;
   setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
   search: MasterPlanPlaybackState;
@@ -239,7 +241,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   );
 
   const setSetting = useCallback(
-    (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => {
+    (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">, value: number) => {
       if (!Number.isFinite(value)) return;
       const chosen = plans.find((plan) => plan.parcelId === id)?.layout ?? null;
       update(id, (p) => {
@@ -252,6 +254,11 @@ export function useMasterPlan(model: CityModel): MasterPlan {
       });
     },
     [update, plans],
+  );
+
+  const setHomes = useCallback(
+    (id: string, homes: HomeMix | null) => update(id, (p) => ({ ...p, settings: { ...p.settings, homes } })),
+    [update],
   );
 
   const setAuto = useCallback(
@@ -354,6 +361,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     addSiteParcel,
     setType,
     setSetting,
+    setHomes,
     setAuto,
     remove,
     search,
