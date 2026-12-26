@@ -120,7 +120,7 @@ import { countBuildingHeightTiers, LIDAR_NO_DATA_LINE } from "../../lib/lidarTie
 import { buildCityGroup, disposeObject } from "../../lib/buildCity";
 import { openRing, toLocal } from "../../lib/geo";
 import { interiorPoint, pointInPolygon } from "../../lib/useCascade";
-import type { BuildingUse, CityModel } from "../../types";
+import type { BuildingUse, CityModel, Pt } from "../../types";
 import type { InspectHudScreen } from "../InspectHudProjector";
 import { inspectHudPlacement, measureInspectHudDock } from "../../lib/inspectHudLayout";
 import {
@@ -142,7 +142,8 @@ import { nextHideSelection } from "../../lib/hideSelection";
 import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";
 import { useMasterPlan } from "../useMasterPlan";
-import { withMasterPlan } from "../../lib/masterPlanStore";import { DrawingKind } from "../DrawingPlan";
+import { plannedParcelRings, proposedFeatures, withoutParcels, withProposed } from "../../lib/masterPlanStore";
+import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
 import { SceneExporter } from "../Scene3D";
@@ -1048,10 +1049,18 @@ export function useModelPage({
       ),
     [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround],
   );
-  const displayModel = useMemo(
-    () => withMasterPlan(contextModel, masterPlan.parcels, masterPlan.plans),
-    [contextModel, masterPlan.parcels, masterPlan.plans],
+  const plannedRings = useMemo(() => plannedParcelRings(masterPlan.parcels, masterPlan.plans), [masterPlan.parcels, masterPlan.plans]);
+  const plannedKey = JSON.stringify(plannedRings);
+  const masterPlanBase = useMemo(
+    () => withoutParcels(contextModel, JSON.parse(plannedKey) as Pt[][]),
+    [contextModel, plannedKey],
   );
+  const playingParcelId = masterPlan.search.playingId;
+  const proposed = useMemo(
+    () => proposedFeatures(masterPlan.plans.map((plan) => (plan.parcelId === playingParcelId ? { ...plan, buildings: [] } : plan))),
+    [masterPlan.plans, playingParcelId],
+  );
+  const displayModel = useMemo(() => withProposed(masterPlanBase, proposed), [masterPlanBase, proposed]);
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);
 
@@ -1384,11 +1393,13 @@ export function useModelPage({
   useEffect(() => {
     if (!viewAnalysisOpen && walkDrawingOn) setWalkDrawing(false);
   }, [viewAnalysisOpen, walkDrawingOn, setWalkDrawing]);
-  const masterPlanDrawing = leftOpen === "masterplan" && masterPlan.drawing;
-  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing } = masterPlan;
+  const masterPlanDrawing = leftOpen === "masterplan" && (masterPlan.drawing || masterPlan.picking);
+  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing, picking: masterPlanPickingOn, setPicking: setMasterPlanPicking } = masterPlan;
   useEffect(() => {
-    if (leftOpen !== "masterplan" && masterPlanDrawingOn) setMasterPlanDrawing(false);
-  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing]);
+    if (leftOpen === "masterplan") return;
+    if (masterPlanDrawingOn) setMasterPlanDrawing(false);
+    if (masterPlanPickingOn) setMasterPlanPicking(false);
+  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing, masterPlanPickingOn, setMasterPlanPicking]);
 
   const [consolePlaying, setConsolePlaying] = useState(false);
   const consoleDaylight = useMemo(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { openRing } from "../lib/geo";
 import {
   DEFAULT_BLOCK_SETTINGS,
@@ -11,6 +11,10 @@ import {
   type ParcelStats,
 } from "../lib/masterPlan";
 import { MasterPlanLayer } from "../lib/masterPlanLayer";
+import { useMasterPlanPlayback, type MasterPlanPlaybackState } from "./useMasterPlanPlayback";
+import { NSW_LOTS_ATTRIBUTION, lotAtPoint } from "../lib/masterPlanPick";
+import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
+import { ruledSettings, type SiteContext } from "../lib/masterPlanAuto";
 import {
   parcelsInCut,
   planParcels,
@@ -31,6 +35,11 @@ export type MasterPlan = {
   total: ParcelStats;
   selectedId: string | null;
   drawing: boolean;
+  picking: boolean;
+  pickNote: string | null;
+  pickCredit: string | null;
+  setPicking: (on: boolean) => void;
+  pickAt: (east: number, north: number) => void;
   draft: Pt[];
   siteRing: Pt[] | null;
   layer: MasterPlanLayer;
@@ -40,8 +49,10 @@ export type MasterPlan = {
   finishDraft: () => void;
   addSiteParcel: () => void;
   setType: (id: string, type: BlockType) => void;
-  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => void;
+  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => void;
+  setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
+  search: MasterPlanPlaybackState;
 };
 
 function newId(): string {
@@ -65,12 +76,30 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawing, setDrawingState] = useState(false);
   const [draft, setDraft] = useState<Pt[]>([]);
+  const [picking, setPickingState] = useState(false);
+  const [pickNote, setPickNote] = useState<string | null>(null);
   const layer = useMemo(() => new MasterPlanLayer(model), [model]);
 
   const parcels = useMemo(() => parcelsInCut(store, model.center, model.sideM), [store, model.center, model.sideM]);
-  const plans = useMemo(() => planParcels(parcels), [parcels]);
+  const siteContext = useMemo<SiteContext>(() => {
+    return {
+      lat: model.center.lat,
+      lon: model.center.lon,
+      zoned: model.buildings.flatMap((building) => (building.zoneCode ? [{ ring: building.ring, zoneCode: building.zoneCode }] : [])),
+      roads: model.roads.filter((road) => road.kind === "road").map((road) => road.line),
+      neighbours: model.buildings.map((building) => ({ ring: building.ring, heightM: building.height })),
+    };
+  }, [model.center.lat, model.center.lon, model.roads, model.buildings]);
+  const plannedParcels = useDeferredValue(parcels);
+  const plans = useMemo(() => planParcels(plannedParcels, siteContext), [plannedParcels, siteContext]);
   const total = useMemo(() => totalStats(plans), [plans]);
+  const search = useMasterPlanPlayback(model, parcels, plans);
   const siteRing = useMemo(() => siteParcelRing(model), [model]);
+  const hasNswLots = (model.nsw?.lots?.length ?? 0) > 0;
+  const pickCredit = useMemo(
+    () => (parcels.some((p) => p.source === "lot") ? (hasNswLots ? NSW_LOTS_ATTRIBUTION : VICMAP_PROPERTY_ATTRIBUTION) : null),
+    [parcels, hasNswLots],
+  );
 
   const persist = useCallback((next: MasterPlanStore) => {
     setStore(next);
@@ -80,6 +109,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   useEffect(() => {
     setDrawingState(false);
     setDraft([]);
+    setPickingState(false);
+    setPickNote(null);
   }, [model]);
 
   useEffect(() => {
@@ -94,10 +125,15 @@ export function useMasterPlan(model: CityModel): MasterPlan {
         source,
         settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter },
       };
-      persist(upsertStoredParcel(store, storedParcelFromLocal(parcel, model.center)));
+      const stored = storedParcelFromLocal(parcel, model.center);
+      setStore((prev) => {
+        const next = upsertStoredParcel(prev, stored);
+        writeMasterPlanStore(window.localStorage, next);
+        return next;
+      });
       setSelectedId(parcel.id);
     },
-    [persist, store, model.center],
+    [model.center],
   );
 
   const finishDraft = useCallback(() => {
@@ -123,7 +159,34 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const setDrawing = useCallback((on: boolean) => {
     setDrawingState(on);
     setDraft([]);
+    if (on) setPickingState(false);
   }, []);
+
+  const setPicking = useCallback((on: boolean) => {
+    setPickingState(on);
+    setPickNote(null);
+    if (on) {
+      setDrawingState(false);
+      setDraft([]);
+    }
+  }, []);
+
+  const pickAt = useCallback(
+    (east: number, north: number) => {
+      const half = model.sideM / 2;
+      if (Math.abs(east) > half || Math.abs(north) > half) return;
+      setPickNote("Finding the lot…");
+      void lotAtPoint(model, [east, north]).then((lot) => {
+        if (lot.ring === null) {
+          setPickNote(lot.note);
+          return;
+        }
+        setPickNote(null);
+        savePolygon(openRing(lot.ring), "lot");
+      });
+    },
+    [model, savePolygon],
+  );
 
   const addSiteParcel = useCallback(() => {
     if (siteRing) savePolygon(openRing(siteRing), "site");
@@ -140,15 +203,31 @@ export function useMasterPlan(model: CityModel): MasterPlan {
 
   const setType = useCallback(
     (id: string, type: BlockType) =>
-      update(id, (p) => ({ ...p, settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM } })),
+      update(id, (p) => ({
+        ...p,
+        settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM, auto: p.settings.auto },
+      })),
     [update],
   );
 
   const setSetting = useCallback(
-    (id: string, key: Exclude<keyof BlockSettings, "type">, value: number) => {
+    (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout">, value: number) => {
       if (!Number.isFinite(value)) return;
-      update(id, (p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
+      const chosen = plans.find((plan) => plan.parcelId === id)?.layout ?? null;
+      update(id, (p) => {
+        const layout = p.settings.auto ? chosen : (p.settings.layout ?? null);
+        const frozen = layout
+          ? { ...layout, rules: null, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}) }
+          : null;
+        const fromLayout = layout ? { depthM: layout.depthM, gapM: layout.gapM, ...ruledSettings(p.settings, layout.rules) } : {};
+        return { ...p, settings: { ...p.settings, ...fromLayout, [key]: value, auto: false, layout: frozen } };
+      });
     },
+    [update, plans],
+  );
+
+  const setAuto = useCallback(
+    (id: string, on: boolean) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: on, layout: null } })),
     [update],
   );
 
@@ -166,6 +245,11 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     total,
     selectedId,
     drawing,
+    picking,
+    pickNote,
+    pickCredit,
+    setPicking,
+    pickAt,
     draft,
     siteRing,
     layer,
@@ -176,6 +260,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     addSiteParcel,
     setType,
     setSetting,
+    setAuto,
     remove,
+    search,
   };
 }

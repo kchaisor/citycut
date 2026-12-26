@@ -979,6 +979,17 @@ function HeightEditOverlayLayer({
   return null;
 }
 
+function PlaybackTicker({ playback, playing }: { playback: { tick: (nowMs: number) => boolean }; playing: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (playing) invalidate();
+  }, [playing, invalidate]);
+  useFrame(() => {
+    if (playback.tick(performance.now())) invalidate();
+  });
+  return null;
+}
+
 function TreeSelectionOverlayLayer({
   model,
   treeId,
@@ -1149,7 +1160,9 @@ function City({
     [uniformBuildings, colourBySource, colourByHeight],
   );
   const cutKey = modelCutSiteId(model.center, model.sideM);
-  const group = useMemo(() => {
+  const cityModel = model.masterPlanBase ?? model;
+  const baseCity = useMemo(() => {
+    const model = cityModel;
     const introStagger = shouldRunIntroTransition() && !introSkip;
     const city = buildCityGroup(model, { uniformBuildings, colourBySource, colourByHeight, highlightManual, introStagger });
     const plinth = city.getObjectByName("BasePlinth");
@@ -1191,32 +1204,65 @@ function City({
       markScreenOnly(cutRing);
       city.add(cutRing);
     }
-    return city;
+    return { city, kids: [...city.children] };
   }, [
     cutKey,
-    model.center,
-    model.sideM,
-    model.frameShape,
-    model.layers,
-    model.buildings,
-    model.roads,
-    model.tramLines,
-    model.areas,
-    model.carParks,
-    model.trees,
-    model.terrain,
-    model.contours,
-    model.contourLayer,
-    model.siteBoundaryLines,
-    model.siteBuildingIds,
-    model.blocks,
-    model.nswRoadSurface,
+    cityModel.center,
+    cityModel.sideM,
+    cityModel.frameShape,
+    cityModel.layers,
+    cityModel.buildings,
+    cityModel.roads,
+    cityModel.tramLines,
+    cityModel.areas,
+    cityModel.carParks,
+    cityModel.trees,
+    cityModel.terrain,
+    cityModel.contours,
+    cityModel.contourLayer,
+    cityModel.siteBoundaryLines,
+    cityModel.siteBuildingIds,
+    cityModel.blocks,
+    cityModel.nswRoadSurface,
     uniformBuildings,
     colourBySource,
     colourByHeight,
     highlightManual,
     introSkip,
   ]);
+  const proposedKids = useMemo(() => {
+    if (!model.masterPlanBase) return [];
+    const base = model.masterPlanBase;
+    const baseIds = new Set(base.areas.map((area) => area.id));
+    const proposed = buildCityGroup(
+      {
+        ...base,
+        buildings: model.buildings.filter((building) => building.proposed),
+        areas: model.areas.filter((area) => !baseIds.has(area.id)),
+        roads: [],
+        tramLines: [],
+        trees: [],
+        blocks: [],
+        siteBoundaryLines: [],
+        groundless: true,
+      },
+      { uniformBuildings, colourBySource, colourByHeight, highlightManual },
+    );
+    addBuildingEdges(proposed);
+    return [...proposed.children];
+  }, [model.masterPlanBase, model.buildings, model.areas, uniformBuildings, colourBySource, colourByHeight, highlightManual]);
+  const assembled = useRef<{ base: typeof baseCity; proposed: THREE.Object3D[]; group: THREE.Group } | null>(null);
+  const group = useMemo(() => {
+    const last = assembled.current;
+    if (last && last.base === baseCity && last.proposed === proposedKids) return last.group;
+    const wrapper = new THREE.Group();
+    wrapper.name = baseCity.city.name;
+    wrapper.userData = baseCity.city.userData;
+    if (baseCity.kids.length > 0) wrapper.add(...baseCity.kids);
+    if (proposedKids.length > 0) wrapper.add(...proposedKids);
+    assembled.current = { base: baseCity, proposed: proposedKids, group: wrapper };
+    return wrapper;
+  }, [baseCity, proposedKids]);
   useLayoutEffect(() => {
     onBoundsRef.current(measureCity(group));
   }, [group]);
@@ -1626,7 +1672,8 @@ function City({
       contours.removeFromParent();
     };
   }, [contours, group, invalidate]);
-  useLayoutEffect(() => () => disposeObject(group), [group]);
+  useLayoutEffect(() => () => baseCity.kids.forEach((kid) => disposeObject(kid)), [baseCity]);
+  useLayoutEffect(() => () => proposedKids.forEach((kid) => disposeObject(kid)), [proposedKids]);
   const explodeFrame = useMemo(() => siteFrameFromModel(model), [model]);
   const explodeMeasureKey = [
     buildingsVisible,
@@ -3174,6 +3221,8 @@ export function Scene3D({
   importedExtent = null,
   walkLayer = null,
   masterPlanLayer = null,
+  masterPlanPlayback = null,
+  masterPlanPlaying = false,
   walkRippleLayer = null,
   walkRippleTint = null,
   walkRippleArrivals = null,
@@ -3235,6 +3284,8 @@ export function Scene3D({
   importedExtent?: MassingExtent | null;
   walkLayer?: THREE.Object3D | null;
   masterPlanLayer?: THREE.Object3D | null;
+  masterPlanPlayback?: { root: THREE.Object3D; tick: (nowMs: number) => boolean } | null;
+  masterPlanPlaying?: boolean;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
   walkRippleArrivals?: Map<number, number> | null;
@@ -3503,6 +3554,8 @@ export function Scene3D({
       </group>
       {walkLayer ? <primitive object={walkLayer} /> : null}
       {masterPlanLayer ? <primitive object={masterPlanLayer} /> : null}
+      {masterPlanPlayback ? <primitive object={masterPlanPlayback.root} /> : null}
+      {masterPlanPlayback ? <PlaybackTicker playback={masterPlanPlayback} playing={masterPlanPlaying} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
       {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
       <SolarHeliodon

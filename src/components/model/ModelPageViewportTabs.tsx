@@ -212,8 +212,10 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 importedMassing={massing.group}
                 importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
-                onScenePoint={masterPlanDrawing ? masterPlan.addPoint : walkDrawing ? walk.addPoint : massing.onScenePoint}
+                onScenePoint={masterPlanDrawing ? (masterPlan.picking ? masterPlan.pickAt : masterPlan.addPoint) : walkDrawing ? walk.addPoint : massing.onScenePoint}
                 masterPlanLayer={masterPlan.layer.root}
+                masterPlanPlayback={masterPlan.search.playback}
+                masterPlanPlaying={masterPlan.search.playingId !== null}
                 quality={renderQuality}
                 sunHoursGroundGrid={viewSolar.sunHours ? sunHoursGround.grid : null}
                 sunHoursDirectOverlay={viewSolar.sunHours ? sunHoursGround.overlay : null}
@@ -227,6 +229,11 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 inspectAnchorLayer={explodeLayerOfSelectionKind(sceneSelection?.kind)}
                 diagramArrows={{ state: diagramArrows.state, dispatch: diagramArrows.dispatch }}
               />
+              {tab === "3d" && masterPlan.search.pill && (
+                <div className="master-plan-pill" role="status" aria-live="polite">
+                  {masterPlan.search.pill}
+                </div>
+              )}
               {tab === "3d" && landmarkLabelsOn && (
                 <LandmarkLabelLayer
                   state={landmarkScreens}

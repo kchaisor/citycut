@@ -23,12 +23,37 @@ export type BlockSettings = {
   gapM: number;
   lotWidthM: number;
   podiumStoreys: number;
+  auto: boolean;
+  layout?: AutoLayout | null;
+};
+
+export type AutoLayout = {
+  axisDeg: number | null;
+  depthM: number;
+  gapM: number;
+  towerWidthM: number | null;
+  towersSouth: boolean;
+  northStep: boolean;
+  streetFront: boolean;
+  neighbourCap: boolean;
+  rules?: StandardRules | null;
+};
+
+export type StandardRules = {
+  clause: 55 | 57 | 58;
+  zone: string;
+  maxStoreys: number | null;
+  coverageCap: number | null;
+  sideM: number;
+  frontM: number;
+  southM: number;
+  separationM: number | null;
 };
 
 export type MasterPlanParcel = {
   id: string;
   ring: Ring;
-  source: "drawn" | "site";
+  source: "drawn" | "site" | "lot";
   settings: BlockSettings;
 };
 
@@ -56,6 +81,18 @@ export type ParcelPlan = {
   green: ProposedGreen[];
   stats: ParcelStats;
   warning: string | null;
+  note?: string | null;
+  layout?: AutoLayout | null;
+  tries?: AutoTry[];
+};
+
+export type AutoTry = { buildings: ProposedBuilding[]; index: number; total: number; label: string; sun: number; best: boolean };
+
+export type LayoutVariant = {
+  axis?: Pt;
+  shapeArea?: (area: MultiPolygon) => MultiPolygon;
+  towerWidthM?: number;
+  towersSouth?: boolean;
 };
 
 export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
@@ -68,6 +105,7 @@ export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
     gapM: 14,
     lotWidthM: 6,
     podiumStoreys: 3,
+    auto: true,
   },
   perimeter: {
     type: "perimeter",
@@ -78,6 +116,7 @@ export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
     gapM: 8,
     lotWidthM: 6,
     podiumStoreys: 3,
+    auto: true,
   },
   slabs: {
     type: "slabs",
@@ -88,6 +127,7 @@ export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
     gapM: 22,
     lotWidthM: 6,
     podiumStoreys: 3,
+    auto: true,
   },
   podiumTower: {
     type: "podiumTower",
@@ -98,6 +138,7 @@ export const DEFAULT_BLOCK_SETTINGS: Record<BlockType, BlockSettings> = {
     gapM: 25,
     lotWidthM: 6,
     podiumStoreys: 3,
+    auto: true,
   },
 };
 
@@ -118,7 +159,7 @@ export function ringAreaM2(ring: Pt[]): number {
   return Math.abs(signedArea(openRing(ring)));
 }
 
-function polygonAreaM2(polygon: Polygon): number {
+export function polygonAreaM2(polygon: Polygon): number {
   const [outer, ...holes] = polygon;
   if (!outer) return 0;
   let area = ringAreaM2(outer as Pt[]);
@@ -130,12 +171,13 @@ function multiAreaM2(multi: MultiPolygon): number {
   return multi.reduce((sum, polygon) => sum + polygonAreaM2(polygon), 0);
 }
 
-function alignedFrame(polygon: MultiPolygon): Frame | null {
+function alignedFrame(polygon: MultiPolygon, axis?: Pt): Frame | null {
   const outer = polygon[0]?.[0];
   if (!outer) return null;
   const open = openRing(outer as Pt[]);
   let best = 0;
   let ux: Pt = [1, 0];
+  if (axis) return frameAlong(polygon, open[0]!, axis);
   for (let i = 0; i < open.length; i++) {
     const a = open[i]!;
     const b = open[(i + 1) % open.length]!;
@@ -179,6 +221,29 @@ function alignedFrame(polygon: MultiPolygon): Frame | null {
   return { origin, ux, uy, minX, maxX, minY, maxY };
 }
 
+function frameAlong(polygon: MultiPolygon, origin: Pt, axis: Pt): Frame {
+  const len = Math.hypot(axis[0], axis[1]) || 1;
+  const ux: Pt = [axis[0] / len, axis[1] / len];
+  const uy: Pt = [-ux[1], ux[0]];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const poly of polygon) {
+    for (const p of openRing(poly[0] as Pt[])) {
+      const dx = p[0] - origin[0];
+      const dy = p[1] - origin[1];
+      const x = dx * ux[0] + dy * ux[1];
+      const y = dx * uy[0] + dy * uy[1];
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  return { origin, ux, uy, minX, maxX, minY, maxY };
+}
+
 function toWorld(frame: Frame, x: number, y: number): Pt {
   return [
     frame.origin[0] + frame.ux[0] * x + frame.uy[0] * y,
@@ -211,7 +276,7 @@ function clipPieces(area: MultiPolygon, rect: Polygon, minArea: number): Polygon
   return pieces.filter((piece) => polygonAreaM2(piece) >= Math.max(minArea, MIN_PIECE_AREA_M2));
 }
 
-function sanitizeSettings(settings: BlockSettings): BlockSettings {
+export function sanitizeSettings(settings: BlockSettings): BlockSettings {
   const clamp = (value: number, lo: number, hi: number, fallback: number) =>
     Number.isFinite(value) ? Math.min(hi, Math.max(lo, value)) : fallback;
   return {
@@ -223,6 +288,8 @@ function sanitizeSettings(settings: BlockSettings): BlockSettings {
     gapM: clamp(settings.gapM, 2, 120, 10),
     lotWidthM: clamp(settings.lotWidthM, 3, 20, 6),
     podiumStoreys: Math.round(clamp(settings.podiumStoreys, 1, 10, 3)),
+    auto: Boolean(settings.auto),
+    layout: settings.layout ?? null,
   };
 }
 
@@ -268,26 +335,41 @@ function perimeter(area: MultiPolygon, frame: Frame, s: BlockSettings): { blocks
   return { blocks: pieces.filter((p) => polygonAreaM2(p) >= Math.max(minArea, MIN_PIECE_AREA_M2)), court };
 }
 
-function towers(area: MultiPolygon, frame: Frame, s: BlockSettings): Polygon[] {
+function towers(area: MultiPolygon, frame: Frame, s: BlockSettings, variant: LayoutVariant): Polygon[] {
   const zone = offsetMultiPolygon(area, -TOWER_PODIUM_INSET_M);
   if (zone.length === 0) return [];
-  const zoneArea = multiAreaM2(zone);
-  const side = s.depthM;
+  const sx = s.depthM;
+  const sy = variant.towerWidthM ?? s.depthM;
   const out: Polygon[] = [];
   const spanX = frame.maxX - frame.minX;
   const spanY = frame.maxY - frame.minY;
-  const nx = Math.max(0, Math.floor((spanX - 2 * TOWER_PODIUM_INSET_M + s.gapM) / (side + s.gapM)));
-  const ny = Math.max(0, Math.floor((spanY - 2 * TOWER_PODIUM_INSET_M + s.gapM) / (side + s.gapM)));
-  const x0 = frame.minX + (spanX - (nx * side + (nx - 1) * s.gapM)) / 2;
-  const y0 = frame.minY + (spanY - (ny * side + (ny - 1) * s.gapM)) / 2;
+  const nx = Math.max(0, Math.floor((spanX - 2 * TOWER_PODIUM_INSET_M + s.gapM) / (sx + s.gapM)));
+  const ny = Math.max(0, Math.floor((spanY - 2 * TOWER_PODIUM_INSET_M + s.gapM) / (sy + s.gapM)));
+  const x0 = frame.minX + (spanX - (nx * sx + (nx - 1) * s.gapM)) / 2;
+  const usedY = ny * sy + (ny - 1) * s.gapM;
+  const southFirst = frame.uy[1] >= 0 ? frame.minY + TOWER_PODIUM_INSET_M : frame.maxY - TOWER_PODIUM_INSET_M - usedY;
+  const y0 = variant.towersSouth ? southFirst : frame.minY + (spanY - usedY) / 2;
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
-      const rect = rectPolygon(frame, x0 + i * (side + s.gapM), y0 + j * (side + s.gapM), x0 + i * (side + s.gapM) + side, y0 + j * (side + s.gapM) + side);
+      const x = x0 + i * (sx + s.gapM);
+      const y = y0 + j * (sy + s.gapM);
+      const rect = rectPolygon(frame, x, y, x + sx, y + sy);
       const inside = clipIntersection(zone, rect);
-      if (Math.abs(multiAreaM2(inside) - side * side) < side * side * 0.02 && zoneArea > 0) out.push(rect);
+      if (Math.abs(multiAreaM2(inside) - sx * sy) < sx * sy * 0.02) out.push(rect);
     }
   }
   return out;
+}
+
+export function centroidOf(ring: Pt[]): Pt {
+  const open = openRing(ring);
+  let x = 0;
+  let y = 0;
+  for (const p of open) {
+    x += p[0];
+    y += p[1];
+  }
+  return [x / Math.max(1, open.length), y / Math.max(1, open.length)];
 }
 
 function building(polygon: Polygon, storeys: number, s: BlockSettings, role: ProposedBuilding["role"]): ProposedBuilding {
@@ -325,29 +407,63 @@ function emptyPlan(parcelId: string, parcelAreaM2: number, warning: string): Par
   };
 }
 
-export function generateParcelPlan(parcel: MasterPlanParcel): ParcelPlan {
+export function buildableArea(parcel: MasterPlanParcel): { area: MultiPolygon; parcelAreaM2: number; warning: string | null } {
   const s = sanitizeSettings(parcel.settings);
   const outer = closeRing(parcel.ring);
   const parcelAreaM2 = outer.length >= 4 ? ringAreaM2(outer) : 0;
   if (ringSelfIntersects(outer)) {
-    return emptyPlan(parcel.id, parcelAreaM2, "Parcel edges cross. Delete it and click the corners in order around the edge.");
+    return { area: [], parcelAreaM2, warning: "Parcel edges cross. Delete it and click the corners in order around the edge." };
   }
-  if (parcelAreaM2 < MIN_PIECE_AREA_M2) return emptyPlan(parcel.id, parcelAreaM2, "Parcel is too small.");
+  if (parcelAreaM2 < MIN_PIECE_AREA_M2) return { area: [], parcelAreaM2, warning: "Parcel is too small." };
   const area = s.setbackM > 0 ? offsetMultiPolygon([[outer]], -s.setbackM) : ([[outer]] as MultiPolygon);
-  const frame = alignedFrame(area);
-  if (area.length === 0 || !frame) return emptyPlan(parcel.id, parcelAreaM2, "Setback leaves no room to build.");
+  if (area.length === 0) return { area, parcelAreaM2, warning: "Setback leaves no room to build." };
+  return { area, parcelAreaM2, warning: null };
+}
+
+export function planStats(buildings: ProposedBuilding[], parcelAreaM2: number, podiumStoreys: number): ParcelStats {
+  let footprintM2 = 0;
+  let gfaM2 = 0;
+  for (const b of buildings) {
+    const a = polygonAreaM2([b.ring, ...b.holes]);
+    if (b.role === "tower") {
+      gfaM2 += a * Math.max(0, b.storeys - Math.min(podiumStoreys, b.storeys));
+    } else {
+      footprintM2 += a;
+      gfaM2 += a * b.storeys;
+    }
+  }
+  return {
+    parcelAreaM2,
+    footprintM2,
+    gfaM2,
+    coverage: parcelAreaM2 > 0 ? footprintM2 / parcelAreaM2 : 0,
+    fsr: parcelAreaM2 > 0 ? gfaM2 / parcelAreaM2 : 0,
+  };
+}
+
+export function layoutParcel(parcel: MasterPlanParcel, variant: LayoutVariant = {}): ParcelPlan {
+  const s = sanitizeSettings(parcel.settings);
+  const base = buildableArea(parcel);
+  if (base.warning) return emptyPlan(parcel.id, base.parcelAreaM2, base.warning);
+  const area = variant.shapeArea ? variant.shapeArea(base.area) : base.area;
+  const frame = area.length > 0 ? alignedFrame(area, variant.axis) : null;
+  if (!frame) return emptyPlan(parcel.id, base.parcelAreaM2, "Setback leaves no room to build.");
 
   const buildings: ProposedBuilding[] = [];
   const green: ProposedGreen[] = [];
   let warning: string | null = null;
+  const openSpace = () => {
+    if (buildings.length === 0) return;
+    for (const p of clipDifference(base.area, ...buildings.map((b) => [b.ring, ...b.holes] as Polygon))) green.push(polygonToParts(p));
+  };
 
   if (s.type === "townhouses") {
     for (const p of rows(area, frame, s, s.lotWidthM, 0)) buildings.push(building(p, s.storeys, s, "building"));
-    if (buildings.length > 0) for (const p of clipDifference(area, ...buildings.map((b) => [b.ring, ...b.holes] as Polygon))) green.push(polygonToParts(p));
+    openSpace();
     if (buildings.length === 0) warning = "Too narrow for a row of townhouses.";
   } else if (s.type === "slabs") {
     for (const p of rows(area, frame, s, null, 0)) buildings.push(building(p, s.storeys, s, "building"));
-    if (buildings.length > 0) for (const p of clipDifference(area, ...buildings.map((b) => [b.ring, ...b.holes] as Polygon))) green.push(polygonToParts(p));
+    openSpace();
     if (buildings.length === 0) warning = "Too narrow for a slab row.";
   } else if (s.type === "perimeter") {
     const { blocks, court } = perimeter(area, frame, s);
@@ -355,40 +471,27 @@ export function generateParcelPlan(parcel: MasterPlanParcel): ParcelPlan {
       warning = "Too narrow for a perimeter block.";
     } else {
       for (const p of blocks) buildings.push(building(p, s.storeys, s, "building"));
-      for (const p of court) green.push(polygonToParts(p));
+      openSpace();
     }
   } else {
     const podiumStoreys = Math.min(s.podiumStoreys, s.storeys);
-    for (const p of area) buildings.push(building(p, podiumStoreys, s, "podium"));
-    const placed = towers(area, frame, s);
+    for (const p of base.area) buildings.push(building(p, podiumStoreys, s, "podium"));
+    const placed = towers(base.area, frame, s, variant);
     for (const p of placed) buildings.push(building(p, s.storeys, s, "tower"));
     if (placed.length === 0) warning = "No room for a tower on this podium.";
   }
 
-  let footprintM2 = 0;
-  let gfaM2 = 0;
-  for (const b of buildings) {
-    const a = polygonAreaM2([b.ring, ...b.holes]);
-    if (b.role === "tower") {
-      gfaM2 += a * Math.max(0, b.storeys - Math.min(s.podiumStoreys, s.storeys));
-    } else {
-      footprintM2 += a;
-      gfaM2 += a * b.storeys;
-    }
-  }
   return {
     parcelId: parcel.id,
     buildings,
     green,
-    stats: {
-      parcelAreaM2,
-      footprintM2,
-      gfaM2,
-      coverage: footprintM2 / parcelAreaM2,
-      fsr: gfaM2 / parcelAreaM2,
-    },
+    stats: planStats(buildings, base.parcelAreaM2, s.podiumStoreys),
     warning,
   };
+}
+
+export function generateParcelPlan(parcel: MasterPlanParcel): ParcelPlan {
+  return layoutParcel(parcel);
 }
 
 export function totalStats(plans: ParcelPlan[]): ParcelStats {

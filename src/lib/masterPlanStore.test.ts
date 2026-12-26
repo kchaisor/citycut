@@ -99,3 +99,16 @@ describe("master plan store", () => {
     expect(names(true).has("Proposed::Parcel 1")).toBe(true);
   });
 });
+
+describe("planParcels cache", () => {
+  it("re-plans only the parcel that changed", () => {
+    const ctx = { lat: -37.81, lon: 144.96, roads: [], neighbours: [] };
+    const ring = (x: number): Pt[] => [[x, 0], [x + 60, 0], [x + 60, 60], [x, 60], [x, 0]];
+    const a: MasterPlanParcel = { id: "a", ring: ring(0), source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.slabs } };
+    const b: MasterPlanParcel = { id: "b", ring: ring(200), source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.slabs } };
+    const first = planParcels([a, b], ctx);
+    const second = planParcels([a, { ...b, settings: { ...b.settings, storeys: 9 } }], ctx);
+    expect(second[0]).toBe(first[0]);
+    expect(second[1]).not.toBe(first[1]);
+  });
+});
