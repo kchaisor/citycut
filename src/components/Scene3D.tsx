@@ -13,6 +13,7 @@ import {
 import * as THREE from "three";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
 import { addBuildingEdges } from "../lib/buildingEdges";
 import { attachScenePointPick } from "../lib/buildingPick";
 import { attachSceneInspectPick, type SceneInspectWorld, type SceneSelection } from "../lib/sceneInspectPick";
@@ -977,6 +978,30 @@ function HeightEditOverlayLayer({
     };
   }, [buildingIds, cityRoot, colourMode, model, invalidate]);
   return null;
+}
+
+function BlockDragLayer({ handles, onCommit }: { handles: BlockEditHandles; onCommit: (drag: BlockDrag) => void }) {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const get = useThree((state) => state.get);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(
+    () =>
+      attachBlockDrag(
+        gl.domElement,
+        camera,
+        handles,
+        (on) => {
+          const controls = get().controls as OrbitControlsImpl | null;
+          if (controls) controls.enabled = on;
+        },
+        onCommit,
+        invalidate,
+      ),
+    [gl.domElement, camera, handles, get, onCommit, invalidate],
+  );
+  useEffect(() => invalidate(), [handles.shape, invalidate]);
+  return <primitive object={handles.root} />;
 }
 
 function PlaybackTicker({ playback, playing }: { playback: { tick: (nowMs: number) => boolean }; playing: boolean }) {
@@ -3222,6 +3247,7 @@ export function Scene3D({
   walkLayer = null,
   masterPlanLayer = null,
   masterPlanPlayback = null,
+  masterPlanEdit = null,
   masterPlanPlaying = false,
   walkRippleLayer = null,
   walkRippleTint = null,
@@ -3285,6 +3311,7 @@ export function Scene3D({
   walkLayer?: THREE.Object3D | null;
   masterPlanLayer?: THREE.Object3D | null;
   masterPlanPlayback?: { root: THREE.Object3D; tick: (nowMs: number) => boolean } | null;
+  masterPlanEdit?: { handles: BlockEditHandles; onCommit: (drag: BlockDrag) => void } | null;
   masterPlanPlaying?: boolean;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
@@ -3556,6 +3583,7 @@ export function Scene3D({
       {masterPlanLayer ? <primitive object={masterPlanLayer} /> : null}
       {masterPlanPlayback ? <primitive object={masterPlanPlayback.root} /> : null}
       {masterPlanPlayback ? <PlaybackTicker playback={masterPlanPlayback} playing={masterPlanPlaying} /> : null}
+      {masterPlanEdit ? <BlockDragLayer handles={masterPlanEdit.handles} onCommit={masterPlanEdit.onCommit} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
       {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
       <SolarHeliodon

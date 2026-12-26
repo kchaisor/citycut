@@ -22,6 +22,7 @@ import {
 } from "./masterPlan";
 import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
+import { editedPlan } from "./masterPlanEdit";
 import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
 import { breakWidth, courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
@@ -720,6 +721,7 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
 }
 
 export function planParcel(parcel: MasterPlanParcel, ctx: SiteContext | null): ParcelPlan {
+  if (parcel.blocks) return editedPlan(parcel, parcel.blocks);
   if (parcel.settings.auto && ctx) return autoPlan(parcel, ctx);
   if (parcel.settings.layout) return applyLayout(parcel, parcel.settings.layout, ctx);
   return layoutParcel(parcel);

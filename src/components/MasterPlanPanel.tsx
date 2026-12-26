@@ -1,5 +1,16 @@
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { BLOCK_TYPES, BLOCK_TYPE_LABEL, type BlockSettings, type ParcelPlan, type ParcelStats } from "../lib/masterPlan";
+import {
+  BLOCK_TYPES,
+  BLOCK_TYPE_LABEL,
+  polygonAreaM2,
+  sanitizeSettings,
+  type BlockSettings,
+  type MasterPlanParcel,
+  type ParcelPlan,
+  type ParcelStats,
+} from "../lib/masterPlan";
+import { blockFrame, deleteBlock, inSetback, setBlockSize, setBlockStoreys } from "../lib/masterPlanEdit";
 import type { MasterPlan } from "./useMasterPlan";
 
 type NumericKey = Exclude<keyof BlockSettings, "type" | "auto" | "layout">;
@@ -74,9 +85,95 @@ function Stats({ stats }: { stats: ParcelStats }) {
   );
 }
 
+function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; parcel: MasterPlanParcel; parcelPlan: ParcelPlan; index: number }) {
+  const b = parcelPlan.buildings[index];
+  if (!b) return null;
+  const s = sanitizeSettings(parcel.settings);
+  const f = blockFrame(b.ring);
+  const length = Math.round((f.t1 - f.t0) * 10) / 10;
+  const depth = Math.round((f.w1 - f.w0) * 10) / 10;
+  const footprint = polygonAreaM2([b.ring, ...b.holes]);
+  const setback = inSetback(parcel, { ring: b.ring, storeys: b.storeys, role: b.role });
+  const edit = (fn: Parameters<MasterPlan["editBlocks"]>[1]) => plan.editBlocks(parcel.id, fn);
+  return (
+    <div className="massing-item master-plan-block" aria-label="Selected block">
+      <div className="massing-section-head">
+        <span className="massing-micro">Selected block</span>
+        <span className="massing-count">
+          {b.storeys} storeys · {Math.round(b.heightM * 10) / 10} m
+        </span>
+      </div>
+      <div className="panel-toolbar master-plan-storeys">
+        <button type="button" aria-label="One storey lower" disabled={b.storeys <= 1} onClick={() => edit((bl) => setBlockStoreys(bl, index, b.storeys - 1))}>
+          −
+        </button>
+        <span className="massing-count">{b.storeys} storeys</span>
+        <button type="button" aria-label="One storey higher" onClick={() => edit((bl) => setBlockStoreys(bl, index, b.storeys + 1))}>
+          +
+        </button>
+      </div>
+      <div className="massing-grid">
+        <NumberField key={`len-${length}`} label="Length (m)" value={length} step={0.5} onCommit={(v) => edit((bl, ring) => setBlockSize(bl, index, v, depth, ring))} />
+        <NumberField key={`dep-${depth}`} label="Depth (m)" value={depth} step={0.5} onCommit={(v) => edit((bl, ring) => setBlockSize(bl, index, length, v, ring))} />
+      </div>
+      <dl className="master-plan-stats">
+        <div>
+          <dt>Footprint</dt>
+          <dd>{m2(footprint)}</dd>
+        </div>
+        <div>
+          <dt>Floor area</dt>
+          <dd>{m2(footprint * (b.role === "tower" ? Math.max(0, b.storeys - Math.min(s.podiumStoreys, b.storeys)) : b.storeys))}</dd>
+        </div>
+      </dl>
+      {setback && (
+        <p className="massing-warning" role="status">
+          This block now sits inside the setback.
+        </p>
+      )}
+      <p className="massing-helper">Drag the block to move it, the roof arrow to change storeys, or a side handle to resize it.</p>
+      <div className="panel-toolbar">
+        <button
+          type="button"
+          onClick={() => {
+            edit((bl) => deleteBlock(bl, index));
+            plan.selectBlock(null);
+          }}
+        >
+          Delete block
+        </button>
+        <button type="button" disabled={!plan.canUndo} onClick={plan.undo}>
+          Undo
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
   const selected = plan.parcels.find((p) => p.id === plan.selectedId) ?? null;
   const selectedPlan = selected ? plan.plans.find((p) => p.parcelId === selected.id) ?? null : null;
+  const [confirmAuto, setConfirmAuto] = useState<string | null>(null);
+  const block = plan.selectedBlock;
+  const { editBlocks, selectBlock, undo } = plan;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (block && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        editBlocks(block.parcelId, (bl) => deleteBlock(bl, block.index));
+        selectBlock(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [block, editBlocks, selectBlock, undo]);
   return (
     <div className="import-massing-panel master-plan-panel">
       <p className="legend-note">
@@ -186,9 +283,31 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
               type="checkbox"
               role="switch"
               checked={selected.settings.auto}
-              onChange={(event) => plan.setAuto(selected.id, event.target.checked)}
+              onChange={(event) => {
+                if (event.target.checked && selected.blocks) setConfirmAuto(selected.id);
+                else plan.setAuto(selected.id, event.target.checked);
+              }}
             />
           </label>
+          {confirmAuto === selected.id && (
+            <div className="massing-warning master-plan-confirm" role="alertdialog" aria-label="Replace your edits?">
+              <span>Turning Auto on replaces your block edits.</span>
+              <div className="panel-toolbar">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmAuto(null);
+                    plan.setAuto(selected.id, true);
+                  }}
+                >
+                  Replace edits
+                </button>
+                <button type="button" onClick={() => setConfirmAuto(null)}>
+                  Keep edits
+                </button>
+              </div>
+            </div>
+          )}
           <p className="massing-helper">
             {selected.settings.auto
               ? "Tries several layouts and keeps the best for streets, neighbours and winter sun. Editing a value turns it off."
@@ -227,7 +346,24 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
               {selectedPlan.note}
             </p>
           )}
+          {selected.blocks ? (
+            <div className="panel-toolbar">
+              <button type="button" onClick={() => plan.resetEdits(selected.id)}>
+                Reset edits
+              </button>
+              <button type="button" disabled={!plan.canUndo} onClick={plan.undo}>
+                Undo
+              </button>
+            </div>
+          ) : (
+            selectedPlan &&
+            selectedPlan.buildings.length > 0 && <p className="massing-helper">Tap a block in 3D to change its height, move, resize or delete it.</p>
+          )}
         </div>
+      )}
+
+      {selected && selectedPlan && block && block.parcelId === selected.id && (
+        <SelectedBlock plan={plan} parcel={selected} parcelPlan={selectedPlan} index={block.index} />
       )}
 
       {plan.pickCredit && <p className="legend-note">{plan.pickCredit}</p>}

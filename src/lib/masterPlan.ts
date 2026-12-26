@@ -66,7 +66,10 @@ export type MasterPlanParcel = {
   ring: Ring;
   source: "drawn" | "site" | "lot";
   settings: BlockSettings;
+  blocks?: EditedBlock[] | null;
 };
+
+export type EditedBlock = { ring: Ring; storeys: number; role: ProposedBuilding["role"] };
 
 export type ProposedBuilding = {
   ring: Ring;

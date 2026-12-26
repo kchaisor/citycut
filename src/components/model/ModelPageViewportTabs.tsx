@@ -102,6 +102,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     walk,
     walkDrawing,
     masterPlanDrawing,
+    masterPlanPanelOpen,
     masterPlan,
     windMotion,
     windStreams,
@@ -114,12 +115,27 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     siteWind,
   } = vm;
   const viewSolar = solarSettingsForActiveAnalysis(solar, analyses);
+  const selectedBlock = masterPlan.selectedBlock;
+  const selectedBlockId = selectedBlock
+    ? (displayModel.buildings.find((b) => b.proposed?.parcelId === selectedBlock.parcelId && b.proposed.index === selectedBlock.index)?.id ?? null)
+    : null;
   const sunHoursOnPlan = Boolean(viewSolar.sunHours) && drawing === "site";
   const [keep3d, setKeep3d] = useState(tab === "3d");
   useEffect(() => {
     if (tab === "3d") setKeep3d(true);
   }, [tab]);
   useEffect(() => attachShiftPickPass(), []);
+  const pickMasterPlanBlock = (selection: { kind: string; buildingId?: number | string }): boolean => {
+    if (!masterPlanPanelOpen) return false;
+    const feat = selection.kind === "building" ? displayModel.buildings.find((item) => item.id === selection.buildingId) : undefined;
+    if (feat?.proposed) {
+      masterPlan.select(feat.proposed.parcelId);
+      masterPlan.selectBlock({ parcelId: feat.proposed.parcelId, index: feat.proposed.index ?? 0 });
+      return true;
+    }
+    masterPlan.selectBlock(null);
+    return false;
+  };
 
   const importedPopover = pickedImported ? (
     <ImportedBuildingPopover
@@ -178,6 +194,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 windPlan={windPlan.active ? windPlan : null}
                 onExportReady={onExportReady}
                 onSceneInspectPick={(selection) => {
+                  if (pickMasterPlanBlock(selection)) return;
                   setSceneSelection(selection);
                   setInspectHudScreen({ clientX: selection.clientX, clientY: selection.clientY, inView: true });
                   if (selection.kind === "building") {
@@ -197,7 +214,9 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 heightEditBuildingId={sceneSelectionBuildingId(sceneSelection)}
                 selectedTreeId={sceneSelection?.kind === "tree" ? sceneSelection.treeId : null}
                 selectedBuildingIds={
-                  hideSelection.length > 0
+                  selectedBlockId !== null
+                    ? [selectedBlockId]
+                    : hideSelection.length > 0
                     ? hideSelection
                     : sceneSelectionBuildingId(sceneSelection) != null
                       ? [sceneSelectionBuildingId(sceneSelection)!]
@@ -216,6 +235,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 masterPlanLayer={masterPlan.layer.root}
                 masterPlanPlayback={masterPlan.search.playback}
                 masterPlanPlaying={masterPlan.search.playingId !== null}
+                masterPlanEdit={masterPlanPanelOpen && masterPlan.selectedBlock ? { handles: masterPlan.handles, onCommit: masterPlan.commitDrag } : null}
                 quality={renderQuality}
                 sunHoursGroundGrid={viewSolar.sunHours ? sunHoursGround.grid : null}
                 sunHoursDirectOverlay={viewSolar.sunHours ? sunHoursGround.overlay : null}

@@ -6,6 +6,7 @@ import {
   totalStats,
   type BlockSettings,
   type BlockType,
+  type EditedBlock,
   type MasterPlanParcel,
   type ParcelPlan,
   type ParcelStats,
@@ -15,6 +16,10 @@ import { useMasterPlanPlayback, type MasterPlanPlaybackState } from "./useMaster
 import { NSW_LOTS_ATTRIBUTION, lotAtPoint } from "../lib/masterPlanPick";
 import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
 import { ruledSettings, type SiteContext } from "../lib/masterPlanAuto";
+import { BLOCK_EDIT, blocksFromPlan, moveBlock, resizeBlock, setBlockStoreys } from "../lib/masterPlanEdit";
+import { BlockEditHandles, type BlockDrag } from "../lib/masterPlanEditHandles";
+import { groundHeightAt } from "../lib/viewshed";
+import { sanitizeSettings } from "../lib/masterPlan";
 import {
   parcelsInCut,
   planParcels,
@@ -53,7 +58,17 @@ export type MasterPlan = {
   setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
   search: MasterPlanPlaybackState;
+  selectedBlock: BlockRef | null;
+  selectBlock: (ref: BlockRef | null) => void;
+  editBlocks: (id: string, fn: (blocks: EditedBlock[], parcelRing: Pt[]) => EditedBlock[]) => void;
+  undo: () => void;
+  canUndo: boolean;
+  resetEdits: (id: string) => void;
+  handles: BlockEditHandles;
+  commitDrag: (drag: BlockDrag) => void;
 };
+
+export type BlockRef = { parcelId: string; index: number };
 
 function newId(): string {
   return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -78,6 +93,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const [draft, setDraft] = useState<Pt[]>([]);
   const [picking, setPickingState] = useState(false);
   const [pickNote, setPickNote] = useState<string | null>(null);
+  const [selectedBlock, setSelectedBlock] = useState<BlockRef | null>(null);
+  const [history, setHistory] = useState<MasterPlanStore[]>([]);
   const layer = useMemo(() => new MasterPlanLayer(model), [model]);
 
   const parcels = useMemo(() => parcelsInCut(store, model.center, model.sideM), [store, model.center, model.sideM]);
@@ -105,6 +122,14 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     setStore(next);
     writeMasterPlanStore(window.localStorage, next);
   }, []);
+
+  const persistUndoable = useCallback(
+    (next: MasterPlanStore) => {
+      setHistory((prev) => [...prev.slice(-(BLOCK_EDIT.history - 1)), store]);
+      persist(next);
+    },
+    [persist, store],
+  );
 
   useEffect(() => {
     setDrawingState(false);
@@ -196,9 +221,11 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     (id: string, fn: (parcel: MasterPlanParcel) => MasterPlanParcel) => {
       const parcel = parcels.find((p) => p.id === id);
       if (!parcel) return;
-      persist(upsertStoredParcel(store, storedParcelFromLocal(fn(parcel), model.center)));
+      const next = fn(parcel);
+      const save = parcel.blocks && !next.blocks ? persistUndoable : persist;
+      save(upsertStoredParcel(store, storedParcelFromLocal(next, model.center)));
     },
-    [parcels, persist, store, model.center],
+    [parcels, persist, persistUndoable, store, model.center],
   );
 
   const setType = useCallback(
@@ -206,6 +233,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
       update(id, (p) => ({
         ...p,
         settings: { ...DEFAULT_BLOCK_SETTINGS[type], setbackM: p.settings.setbackM, storeyHeightM: p.settings.storeyHeightM, auto: p.settings.auto },
+        blocks: null,
       })),
     [update],
   );
@@ -220,14 +248,14 @@ export function useMasterPlan(model: CityModel): MasterPlan {
           ? { ...layout, rules: null, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}), ...(key === "storeys" ? { storeyMix: null } : {}) }
           : null;
         const fromLayout = layout ? { depthM: layout.depthM, gapM: layout.gapM, ...ruledSettings(p.settings, layout.rules) } : {};
-        return { ...p, settings: { ...p.settings, ...fromLayout, [key]: value, auto: false, layout: frozen } };
+        return { ...p, settings: { ...p.settings, ...fromLayout, [key]: value, auto: false, layout: frozen }, blocks: null };
       });
     },
     [update, plans],
   );
 
   const setAuto = useCallback(
-    (id: string, on: boolean) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: on, layout: null } })),
+    (id: string, on: boolean) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: on, layout: null }, blocks: null })),
     [update],
   );
 
@@ -239,7 +267,73 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     [persist, store],
   );
 
+  const editBlocks = useCallback(
+    (id: string, fn: (blocks: EditedBlock[], parcelRing: Pt[]) => EditedBlock[]) => {
+      const parcel = parcels.find((p) => p.id === id);
+      const plan = plans.find((p) => p.parcelId === id);
+      if (!parcel || !plan) return;
+      const current = parcel.blocks ?? blocksFromPlan(plan);
+      const blocks = fn(current, parcel.ring);
+      if (blocks === current) return;
+      const chosen = parcel.settings.auto ? (plan.layout ?? null) : (parcel.settings.layout ?? null);
+      const next: MasterPlanParcel = { ...parcel, settings: { ...parcel.settings, auto: false, layout: chosen }, blocks };
+      persistUndoable(upsertStoredParcel(store, storedParcelFromLocal(next, model.center)));
+      setSelectedBlock((prev) => (prev && prev.parcelId === id && prev.index >= blocks.length ? null : prev));
+    },
+    [parcels, plans, persistUndoable, store, model.center],
+  );
+
+  const undo = useCallback(() => {
+    const prev = history[history.length - 1];
+    if (!prev) return;
+    setHistory((h) => h.slice(0, -1));
+    persist(prev);
+    setSelectedBlock(null);
+  }, [history, persist]);
+
+  const handles = useMemo(() => new BlockEditHandles(), []);
+  useEffect(() => {
+    const plan = selectedBlock ? plans.find((p) => p.parcelId === selectedBlock.parcelId) : undefined;
+    const parcel = selectedBlock ? parcels.find((p) => p.id === selectedBlock.parcelId) : undefined;
+    const b = selectedBlock ? plan?.buildings[selectedBlock.index] : undefined;
+    if (!b || !parcel) {
+      handles.set(null);
+      return;
+    }
+    const ring = openRing(b.ring);
+    const baseM = Math.min(...ring.map(([x, y]) => groundHeightAt(model, x, y)));
+    handles.set({ ring, heightM: b.heightM, baseM, storeyHeightM: sanitizeSettings(parcel.settings).storeyHeightM });
+  }, [handles, selectedBlock, plans, parcels, model]);
+
+  const commitDrag = useCallback(
+    (drag: BlockDrag) => {
+      const ref = selectedBlock;
+      if (!ref) return;
+      editBlocks(ref.parcelId, (blocks, ring) =>
+        drag.kind === "move"
+          ? moveBlock(blocks, ref.index, drag.dx, drag.dy, ring)
+          : drag.kind === "resize"
+            ? resizeBlock(blocks, ref.index, drag.side, drag.delta, ring)
+            : setBlockStoreys(blocks, ref.index, drag.storeys),
+      );
+    },
+    [selectedBlock, editBlocks],
+  );
+
+  const resetEdits = useCallback(
+    (id: string) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: true, layout: null }, blocks: null })),
+    [update],
+  );
+
   return {
+    handles,
+    commitDrag,
+    selectedBlock,
+    selectBlock: setSelectedBlock,
+    editBlocks,
+    undo,
+    canUndo: history.length > 0,
+    resetEdits,
     parcels,
     plans,
     total,

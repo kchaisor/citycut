@@ -1402,7 +1402,12 @@ export function useModelPage({
   useEffect(() => {
     if (!viewAnalysisOpen && walkDrawingOn) setWalkDrawing(false);
   }, [viewAnalysisOpen, walkDrawingOn, setWalkDrawing]);
-  const masterPlanDrawing = leftOpen === "masterplan" && (masterPlan.drawing || masterPlan.picking);
+  const masterPlanPanelOpen = leftOpen === "masterplan";
+  const masterPlanDrawing = masterPlanPanelOpen && (masterPlan.drawing || masterPlan.picking);
+  const { selectBlock: selectMasterPlanBlock } = masterPlan;
+  useEffect(() => {
+    if (!masterPlanPanelOpen) selectMasterPlanBlock(null);
+  }, [masterPlanPanelOpen, selectMasterPlanBlock]);
   const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing, picking: masterPlanPickingOn, setPicking: setMasterPlanPicking } = masterPlan;
   useEffect(() => {
     if (leftOpen === "masterplan") return;
@@ -2759,6 +2764,7 @@ export function useModelPage({
     walkAt,
     walkDrawing,
     masterPlanDrawing,
+    masterPlanPanelOpen,
     wantWindTable,
     windMotion,
     windStreams,

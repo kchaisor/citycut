@@ -7,6 +7,7 @@ import {
   closeRing,
   type AutoLayout,
   type BlockSettings,
+  type EditedBlock,
   type MasterPlanParcel,
   type ParcelPlan,
   type StandardRules,
@@ -23,7 +24,10 @@ export type StoredParcel = {
   lonLat: [number, number][];
   source: MasterPlanParcel["source"];
   settings: BlockSettings;
+  blocks?: StoredBlock[];
 };
+
+export type StoredBlock = { lonLat: [number, number][]; storeys: number; role: EditedBlock["role"] };
 
 export type MasterPlanStore = { v: typeof MASTER_PLAN_VERSION; parcels: StoredParcel[] };
 
@@ -91,6 +95,18 @@ function validSettings(raw: unknown): BlockSettings | null {
   };
 }
 
+function validBlocks(raw: unknown): StoredBlock[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: StoredBlock[] = [];
+  for (const b of raw as Partial<StoredBlock>[]) {
+    if (!b || !Array.isArray(b.lonLat) || typeof b.storeys !== "number" || !Number.isFinite(b.storeys)) continue;
+    const ring = b.lonLat.filter((p): p is [number, number] => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    if (ring.length < 3) continue;
+    out.push({ lonLat: ring, storeys: Math.max(1, Math.round(b.storeys)), role: b.role === "podium" || b.role === "tower" ? b.role : "building" });
+  }
+  return out;
+}
+
 export function parseMasterPlanStore(raw: string | null): MasterPlanStore {
   if (!raw) return emptyMasterPlanStore();
   try {
@@ -104,7 +120,14 @@ export function parseMasterPlanStore(raw: string | null): MasterPlanStore {
       );
       const settings = validSettings(item.settings);
       if (ring.length < 3 || !settings) continue;
-      parcels.push({ id: item.id, lonLat: ring, source: item.source === "site" || item.source === "lot" ? item.source : "drawn", settings });
+      const blocks = validBlocks((item as { blocks?: unknown }).blocks);
+      parcels.push({
+        id: item.id,
+        lonLat: ring,
+        source: item.source === "site" || item.source === "lot" ? item.source : "drawn",
+        settings,
+        ...(blocks ? { blocks } : {}),
+      });
     }
     return { v: MASTER_PLAN_VERSION, parcels };
   } catch {
@@ -136,6 +159,18 @@ export function storedParcelFromLocal(parcel: MasterPlanParcel, origin: LonLat):
     }),
     source: parcel.source,
     settings: parcel.settings,
+    ...(parcel.blocks
+      ? {
+          blocks: parcel.blocks.map((b) => ({
+            lonLat: openRing(b.ring).map((p) => {
+              const ll = fromLocal(p, origin);
+              return [ll.lon, ll.lat] as [number, number];
+            }),
+            storeys: b.storeys,
+            role: b.role,
+          })),
+        }
+      : {}),
   };
 }
 
@@ -146,7 +181,12 @@ export function parcelsInCut(store: MasterPlanStore, origin: LonLat, sideM: numb
     const ring = item.lonLat.map(([lon, lat]) => toLocal(lat, lon, origin));
     const touches = ring.some(([x, y]) => Math.abs(x) <= half && Math.abs(y) <= half);
     if (!touches) continue;
-    out.push({ id: item.id, ring: closeRing(ring), source: item.source, settings: item.settings });
+    const blocks = item.blocks?.map((b) => ({
+      ring: closeRing(b.lonLat.map(([lon, lat]) => toLocal(lat, lon, origin))),
+      storeys: b.storeys,
+      role: b.role,
+    }));
+    out.push({ id: item.id, ring: closeRing(ring), source: item.source, settings: item.settings, ...(blocks ? { blocks } : {}) });
   }
   return out;
 }
@@ -171,7 +211,7 @@ export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null
   const cache = planCache.get(key) ?? new Map<string, ParcelPlan>();
   planCache.set(key, cache);
   return parcels.map((parcel) => {
-    const id = JSON.stringify([parcel.id, parcel.ring, parcel.settings]);
+    const id = JSON.stringify([parcel.id, parcel.ring, parcel.settings, parcel.blocks ?? null]);
     const hit = cache.get(id);
     if (hit) return hit;
     const plan = planParcel(parcel, ctx);
@@ -199,7 +239,7 @@ export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat
   const areas: AreaFeat[] = [];
   let next = PROPOSED_ID_BASE;
   for (const plan of plans) {
-    for (const b of plan.buildings) {
+    for (const [index, b] of plan.buildings.entries()) {
       buildings.push({
         id: next++,
         ring: b.ring,
@@ -208,7 +248,7 @@ export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat
         use: "residential",
         source: "none",
         numFloors: b.storeys,
-        proposed: { parcelId: plan.parcelId, role: b.role },
+        proposed: { parcelId: plan.parcelId, role: b.role, index },
       });
     }
     for (const g of plan.green) areas.push({ id: next++, ring: g.ring, holes: g.holes, kind: "green" });
