@@ -1,6 +1,5 @@
-import { Fragment, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useId, type KeyboardEvent, type ReactNode } from "react";
 import { Crop, MoveUpRight, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
-import { NARROW_PANEL_QUERY } from "../lib/panelCollapse";
 import { Mark } from "./Mark";
 
 export type SidebarItem = {
@@ -16,21 +15,6 @@ const SHORT_RAIL_LABELS: Record<string, string> = {
   "Model details": "Overview",
 };
 
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(NARROW_PANEL_QUERY).matches
-      : false,
-  );
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia(NARROW_PANEL_QUERY);
-    const onChange = () => setNarrow(media.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-  return narrow;
-}
 
 export function Sidebar({
   id,
@@ -96,13 +80,12 @@ export function Sidebar({
   rightChildren?: ReactNode;
   rightBelow?: ReactNode;
 }) {
-  const narrow = useNarrow();
   const titleId = useId();
   const rightTitleId = useId();
   const resolvedRightId = rightId ?? `${id}-right`;
   const inspectorFolded = siteIntel?.fold?.folded === true;
   const inspectorOn =
-    (siteIntel?.open ?? true) && ((!narrow && rightItems && rightItems.length > 0) || rightChildren !== undefined);
+    (siteIntel?.open ?? true) && ((rightItems && rightItems.length > 0) || rightChildren !== undefined);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[data-rail-item]")];
@@ -218,7 +201,6 @@ export function Sidebar({
           role="toolbar"
           aria-label="Model tools"
           aria-orientation="horizontal"
-          data-narrow={narrow ? "true" : undefined}
           onKeyDown={onKeyDown}
         >
           {newCutIcon ? (
@@ -280,9 +262,6 @@ export function Sidebar({
               renderRailButton(item, false)
             ),
           )}
-          {narrow && rightItems && rightItems.length > 0
-            ? rightItems.map((item) => renderRailButton(item, true))
-            : null}
           <span className="sidebar-rail-spacer sr-only" aria-hidden="true" />
           <button
             type="button"
@@ -344,7 +323,7 @@ export function Sidebar({
                     <span className="card-meta mono">{rightMeta}</span>
                   </div>
                 )}
-                {!inspectorFolded && !narrow && rightItems && rightItems.length > 0 ? (
+                {!inspectorFolded && rightItems && rightItems.length > 0 ? (
                   <nav
                     className="sidebar-rail icon-rail is-right-rail insp-tabs"
                     role="toolbar"
@@ -361,7 +340,6 @@ export function Sidebar({
                     className="sidebar-panel is-right"
                     data-panel-side="right"
                     aria-labelledby={rightTitleId}
-                    hidden={narrow ? collapsed : false}
                   >
                     <header className="sidebar-head sr-only">
                       <h2 id={rightTitleId}>{rightTitle}</h2>
