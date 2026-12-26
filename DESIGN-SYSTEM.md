@@ -174,7 +174,7 @@ Kelvin's go, 26 Dec 2026. All phone rules live in `src/phone.css`, inside one `@
 | Screen | Phone layout |
 |---|---|
 | Map | Row 1: logo mark only, search, Map / Satellite as two icons. Row 2: Recent places, one line, scrolls sideways. The map sits between row 2 and the bottom sheet, so the cut square is never covered. Bottom sheet (full width, top corners `--radius-lg`): Cut size, Shape and Included layers each on one row with an 80 label column, layers scroll sideways, then a full-width 44 (`--control-lg`) Create model. Zoom buttons are hidden (pinch instead). |
-| Model (3D and Drawing) | Row 1: logo mark, view and projection pickers with Reset view, status dot and icon-only Export. The compass is hidden. Row 2: the tools rail as one row that scrolls sideways. The left drawer sits full width under the rail; the right-hand cards sit full width above the Analysis bar; each takes at most half the free height and scrolls inside. The Analysis bar is full width at the bottom and scrolls sideways. |
+| Model (3D and Drawing) | Row 1: logo mark, view and projection pickers with Reset view, status dot and icon-only Export. The compass is hidden. Row 2: the tools rail as one row that scrolls sideways. The left drawer sits full width under the rail; the right-hand cards sit full width above the Analysis bar. Each takes at most half the free height; the card column scrolls as one, with the open analysis card moved to the top. The Analysis bar is full width at the bottom and scrolls sideways. |
 
 ## 9. Motion
 
