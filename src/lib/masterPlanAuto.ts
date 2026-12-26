@@ -1,6 +1,7 @@
 import { clipDifference, type MultiPolygon, type Polygon } from "./safePolygonClip";
 import { openRing } from "./geo";
 import {
+  buildingOnParcel,
   centroidOf,
   layoutParcel,
   planStats,
@@ -351,7 +352,7 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
   }
   if (layout.neighbourCap && ctx && s.type !== "townhouses") {
     const low = ctx.neighbours
-      .filter((n) => n.heightM < AUTO_DEFAULTS.lowNeighbourM && !pointInRing(centroidOf(n.ring), ring))
+      .filter((n) => n.heightM < AUTO_DEFAULTS.lowNeighbourM && !buildingOnParcel(n.ring, parcel.ring))
       .map((n) => openRing(n.ring));
     buildings = buildings.map((b) => {
       if (b.role === "podium") return b;
@@ -395,11 +396,10 @@ function facadeSamples(plan: ParcelPlan): { p: Pt; n: Pt; z: number }[] {
 
 function localObstacles(parcel: MasterPlanParcel, ctx: SiteContext): Obstacle[] {
   const c = centroidOf(parcel.ring);
-  const ring = openRing(parcel.ring);
   const out: Obstacle[] = [];
   for (const n of ctx.neighbours) {
     const nc = centroidOf(n.ring);
-    if (Math.hypot(nc[0] - c[0], nc[1] - c[1]) >= 250 || pointInRing(nc, ring)) continue;
+    if (Math.hypot(nc[0] - c[0], nc[1] - c[1]) >= 250 || buildingOnParcel(n.ring, parcel.ring)) continue;
     out.push(toObstacle(n.ring, n.heightM));
   }
   return out;
