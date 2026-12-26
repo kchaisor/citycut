@@ -97,7 +97,7 @@ export type BuildingFeat = {
   osmWayIds?: number[];
   extrusionParts?: BuildingExtrusionPart[];
   meshDrawnBy?: number;
-  proposed?: { parcelId: string; role: "building" | "podium" | "tower" };
+  proposed?: { parcelId: string; role: "building" | "podium" | "tower" | "core"; index?: number };
 };
 
 export type RoadGrade = "arterial" | "local" | "path";
@@ -224,6 +224,7 @@ export type CityModel = {
   sourceNote: string;
   terrain?: TerrainField | null;
   groundless?: boolean;
+  masterPlanBase?: CityModel;
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];

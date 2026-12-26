@@ -1,8 +1,20 @@
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { BLOCK_TYPES, BLOCK_TYPE_LABEL, type BlockSettings, type ParcelStats } from "../lib/masterPlan";
+import {
+  BLOCK_TYPES,
+  BLOCK_TYPE_LABEL,
+  polygonAreaM2,
+  sanitizeSettings,
+  type BlockSettings,
+  type MasterPlanParcel,
+  type ParcelPlan,
+  type ParcelStats,
+} from "../lib/masterPlan";
+import { blockFrame, deleteBlock, inSetback, setBlockSize, setBlockStoreys } from "../lib/masterPlanEdit";
+import { APARTMENTS, HOME_TYPES, homeMix, homesWords, type BlockHomes, type PlanHomes } from "../lib/masterPlanApartments";
 import type { MasterPlan } from "./useMasterPlan";
 
-type NumericKey = Exclude<keyof BlockSettings, "type">;
+type NumericKey = Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">;
 
 const FIELDS: { key: NumericKey; label: string; step: number; only?: BlockSettings["type"][] }[] = [
   { key: "storeys", label: "Storeys", step: 1 },
@@ -39,6 +51,16 @@ function NumberField({ label, value, step, onCommit }: { label: string; value: n
   );
 }
 
+function shownValue(settings: BlockSettings, parcelPlan: ParcelPlan | null, key: NumericKey): number {
+  const layout = parcelPlan?.layout;
+  if (layout && key === "depthM") return Math.round(layout.depthM * 10) / 10;
+  if (layout && key === "gapM") return Math.round(layout.gapM * 10) / 10;
+  const rules = layout?.rules;
+  if (rules && key === "storeys" && rules.maxStoreys !== null) return Math.min(settings.storeys, rules.maxStoreys);
+  if (rules && key === "setbackM") return Math.max(settings.setbackM, rules.sideM);
+  return settings[key];
+}
+
 const m2 = (value: number) => `${Math.round(value).toLocaleString()} m²`;
 
 function Stats({ stats }: { stats: ParcelStats }) {
@@ -64,25 +86,197 @@ function Stats({ stats }: { stats: ParcelStats }) {
   );
 }
 
+function Homes({ homes }: { homes: PlanHomes | BlockHomes }) {
+  const efficiency = homes.gfaM2 > 0 ? homes.netM2 / homes.gfaM2 : 0;
+  const thin = "loaded" in homes && homes.loaded === null && homes.gfaM2 > 0;
+  return (
+    <>
+      <dl className="master-plan-stats">
+        <div>
+          <dt>Homes</dt>
+          <dd>{homes.homes.toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt>Apartment %</dt>
+          <dd>{Math.round(efficiency * 100)}%</dd>
+        </div>
+      </dl>
+      <p className="massing-helper">
+        {thin
+          ? `Too thin for homes: under ${APARTMENTS.singleLoadedFromM} m deep.`
+          : `${homesWords(homes.counts)}. ${homes.lifts} ${homes.lifts === 1 ? "lift" : "lifts"}, ${homes.stairs} ${homes.stairs === 1 ? "stair" : "stairs"}. Sizes are estimates.`}
+      </p>
+    </>
+  );
+}
+
+function HomeSizes({ plan, parcel }: { plan: MasterPlan; parcel: MasterPlanParcel }) {
+  const mix = homeMix(parcel.settings);
+  const set = (key: "sizesM2" | "shares", i: number, v: number) => {
+    if (!Number.isFinite(v) || v < 0) return;
+    const next = { sizesM2: [...mix.sizesM2], shares: [...mix.shares] };
+    next[key][i] = key === "shares" ? v / 100 : v;
+    plan.setHomes(parcel.id, next);
+  };
+  const shareSum = mix.shares.reduce((a, b) => a + b, 0) || 1;
+  return (
+    <details className="source-notes">
+      <summary>Home sizes and mix (estimates)</summary>
+      <div className="massing-grid">
+        {HOME_TYPES.map((name, i) => (
+          <NumberField key={`size-${name}-${mix.sizesM2[i]}`} label={`${name} (m²)`} value={mix.sizesM2[i]!} step={1} onCommit={(v) => set("sizesM2", i, v)} />
+        ))}
+        {HOME_TYPES.map((name, i) => (
+          <NumberField
+            key={`share-${name}-${mix.shares[i]}`}
+            label={`${name} mix (%)`}
+            value={Math.round((mix.shares[i]! / shareSum) * 100)}
+            step={5}
+            onCommit={(v) => set("shares", i, v)}
+          />
+        ))}
+      </div>
+      <p className="massing-helper">Smallest sizes and wing depths follow the Parti app. Core sizes and stair distances are guesses until checked against the building code.</p>
+      {parcel.settings.homes && (
+        <div className="panel-toolbar">
+          <button type="button" onClick={() => plan.setHomes(parcel.id, null)}>
+            Default sizes
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
+
+function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; parcel: MasterPlanParcel; parcelPlan: ParcelPlan; index: number }) {
+  const b = parcelPlan.buildings[index];
+  if (!b) return null;
+  const s = sanitizeSettings(parcel.settings);
+  const f = blockFrame(b.ring);
+  const length = Math.round((f.t1 - f.t0) * 10) / 10;
+  const depth = Math.round((f.w1 - f.w0) * 10) / 10;
+  const footprint = polygonAreaM2([b.ring, ...b.holes]);
+  const setback = inSetback(parcel, { ring: b.ring, storeys: b.storeys, role: b.role });
+  const edit = (fn: Parameters<MasterPlan["editBlocks"]>[1]) => plan.editBlocks(parcel.id, fn);
+  return (
+    <div className="massing-item master-plan-block" aria-label="Selected block">
+      <div className="massing-section-head">
+        <span className="massing-micro">Selected block</span>
+        <span className="massing-count">
+          {b.storeys} storeys · {Math.round(b.heightM * 10) / 10} m
+        </span>
+      </div>
+      <div className="panel-toolbar master-plan-storeys">
+        <button type="button" aria-label="One storey lower" disabled={b.storeys <= 1} onClick={() => edit((bl) => setBlockStoreys(bl, index, b.storeys - 1))}>
+          −
+        </button>
+        <span className="massing-count">{b.storeys} storeys</span>
+        <button type="button" aria-label="One storey higher" onClick={() => edit((bl) => setBlockStoreys(bl, index, b.storeys + 1))}>
+          +
+        </button>
+      </div>
+      <div className="massing-grid">
+        <NumberField key={`len-${length}`} label="Length (m)" value={length} step={0.5} onCommit={(v) => edit((bl, ring) => setBlockSize(bl, index, v, depth, ring))} />
+        <NumberField key={`dep-${depth}`} label="Depth (m)" value={depth} step={0.5} onCommit={(v) => edit((bl, ring) => setBlockSize(bl, index, length, v, ring))} />
+      </div>
+      <dl className="master-plan-stats">
+        <div>
+          <dt>Footprint</dt>
+          <dd>{m2(footprint)}</dd>
+        </div>
+        <div>
+          <dt>Floor area</dt>
+          <dd>{m2(footprint * (b.role === "tower" ? Math.max(0, b.storeys - Math.min(s.podiumStoreys, b.storeys)) : b.storeys))}</dd>
+        </div>
+      </dl>
+      {parcelPlan.homes?.blocks[index] && <Homes homes={parcelPlan.homes.blocks[index]} />}
+      {setback && (
+        <p className="massing-warning" role="status">
+          This block now sits inside the setback.
+        </p>
+      )}
+      <p className="massing-helper">Drag the block to move it, the roof arrow to change storeys, or a side handle to resize it.</p>
+      <div className="panel-toolbar">
+        <button
+          type="button"
+          onClick={() => {
+            edit((bl) => deleteBlock(bl, index));
+            plan.selectBlock(null);
+          }}
+        >
+          Delete block
+        </button>
+        <button type="button" disabled={!plan.canUndo} onClick={plan.undo}>
+          Undo
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
   const selected = plan.parcels.find((p) => p.id === plan.selectedId) ?? null;
   const selectedPlan = selected ? plan.plans.find((p) => p.parcelId === selected.id) ?? null : null;
+  const [confirmAuto, setConfirmAuto] = useState<string | null>(null);
+  const block = plan.selectedBlock;
+  const fitted = plan.plans.flatMap((p) => (p.homes ? [p.homes] : []));
+  const sumOf = (pick: (h: PlanHomes) => number) => fitted.reduce((a, h) => a + pick(h), 0);
+  const allHomes: PlanHomes | null =
+    fitted.length > 0
+      ? {
+          blocks: [],
+          counts: [0, 1, 2, 3].map((i) => sumOf((h) => h.counts[i]!)),
+          homes: sumOf((h) => h.homes),
+          netM2: sumOf((h) => h.netM2),
+          gfaM2: sumOf((h) => h.gfaM2),
+          efficiency: 0,
+          coreCount: sumOf((h) => h.coreCount),
+          lifts: sumOf((h) => h.lifts),
+          stairs: sumOf((h) => h.stairs),
+        }
+      : null;
+  const { editBlocks, selectBlock, undo } = plan;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (block && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        editBlocks(block.parcelId, (bl) => deleteBlock(bl, block.index));
+        selectBlock(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [block, editBlocks, selectBlock, undo]);
   return (
     <div className="import-massing-panel master-plan-panel">
       <p className="legend-note">
-        Master plan blocks. Draw a parcel in the 3D view, pick a block type, and CityCut fills it with massing. Map buildings inside a
+        Master plan blocks. Pick a lot or draw a parcel in the 3D view, choose a block type, and CityCut fills it with massing. Map buildings inside a
         planned parcel are hidden.
       </p>
       <div className="panel-toolbar">
-        <button type="button" aria-pressed={plan.drawing} onClick={() => plan.setDrawing(!plan.drawing)}>
-          {plan.drawing ? "Cancel" : "Draw parcel"}
-        </button>
+        {!plan.drawing && (
+          <button type="button" aria-pressed={plan.picking} onClick={() => plan.setPicking(!plan.picking)}>
+            {plan.picking ? "Done picking" : "Pick parcel"}
+          </button>
+        )}
+        {!plan.picking && (
+          <button type="button" aria-pressed={plan.drawing} onClick={() => plan.setDrawing(!plan.drawing)}>
+            {plan.drawing ? "Cancel" : "Draw parcel"}
+          </button>
+        )}
         {plan.drawing && (
           <button type="button" disabled={plan.draft.length < 3} onClick={plan.finishDraft}>
             Finish parcel
           </button>
         )}
-        {!plan.drawing && plan.siteRing && (
+        {!plan.drawing && !plan.picking && plan.siteRing && (
           <button type="button" onClick={plan.addSiteParcel}>
             Use site parcel
           </button>
@@ -93,6 +287,17 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
           {plan.draft.length === 0
             ? "Click the ground in 3D to place the first corner."
             : `${plan.draft.length} corner${plan.draft.length === 1 ? "" : "s"}. Click the first corner or Finish parcel to close it.`}
+        </p>
+      )}
+
+      {plan.picking && (
+        <p className="massing-helper" role="status">
+          {plan.pickNote ?? "Click a lot in 3D to add its boundary. Each click adds one lot."}
+        </p>
+      )}
+      {!plan.picking && plan.pickNote && plan.pickNote !== "Finding the lot…" && (
+        <p className="massing-warning" role="status">
+          {plan.pickNote}
         </p>
       )}
 
@@ -152,12 +357,59 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
               </button>
             ))}
           </div>
+          <label className="massing-context-toggle master-plan-auto">
+            <span className="massing-context-label">Auto layout</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={selected.settings.auto}
+              onChange={(event) => {
+                if (event.target.checked && selected.blocks) setConfirmAuto(selected.id);
+                else plan.setAuto(selected.id, event.target.checked);
+              }}
+            />
+          </label>
+          {confirmAuto === selected.id && (
+            <div className="massing-warning master-plan-confirm" role="alertdialog" aria-label="Replace your edits?">
+              <span>Turning Auto on replaces your block edits.</span>
+              <div className="panel-toolbar">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmAuto(null);
+                    plan.setAuto(selected.id, true);
+                  }}
+                >
+                  Replace edits
+                </button>
+                <button type="button" onClick={() => setConfirmAuto(null)}>
+                  Keep edits
+                </button>
+              </div>
+            </div>
+          )}
+          <p className="massing-helper">
+            {selected.settings.auto
+              ? "Tries several layouts and keeps the best for streets, neighbours and winter sun. Editing a value turns it off."
+              : "Off: the layout uses the values below."}
+          </p>
+          {selected.settings.auto && (
+            <label className="massing-context-toggle master-plan-auto">
+              <span className="massing-context-label">Show the search</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={plan.search.showSearch}
+                onChange={(event) => plan.search.setShowSearch(event.target.checked)}
+              />
+            </label>
+          )}
           <div className="massing-grid">
             {FIELDS.filter((f) => !f.only || f.only.includes(selected.settings.type)).map((f) => (
               <NumberField
-                key={`${selected.id}-${f.key}`}
+                key={`${selected.id}-${f.key}-${shownValue(selected.settings, selectedPlan, f.key)}`}
                 label={f.key === "depthM" ? depthLabel(selected.settings.type) : f.label}
-                value={selected.settings[f.key]}
+                value={shownValue(selected.settings, selectedPlan, f.key)}
                 step={f.step}
                 onCommit={(v) => plan.setSetting(selected.id, f.key, v)}
               />
@@ -169,8 +421,34 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             </p>
           )}
           {selectedPlan && <Stats stats={selectedPlan.stats} />}
+          {selectedPlan?.homes && selectedPlan.buildings.length > 0 && <Homes homes={selectedPlan.homes} />}
+          {selectedPlan?.homes && <HomeSizes plan={plan} parcel={selected} />}
+          {selectedPlan?.note && (
+            <p className="massing-helper master-plan-note" role="status">
+              {selectedPlan.note}
+            </p>
+          )}
+          {selected.blocks ? (
+            <div className="panel-toolbar">
+              <button type="button" onClick={() => plan.resetEdits(selected.id)}>
+                Reset edits
+              </button>
+              <button type="button" disabled={!plan.canUndo} onClick={plan.undo}>
+                Undo
+              </button>
+            </div>
+          ) : (
+            selectedPlan &&
+            selectedPlan.buildings.length > 0 && <p className="massing-helper">Tap a block in 3D to change its height, move, resize or delete it.</p>
+          )}
         </div>
       )}
+
+      {selected && selectedPlan && block && block.parcelId === selected.id && (
+        <SelectedBlock plan={plan} parcel={selected} parcelPlan={selectedPlan} index={block.index} />
+      )}
+
+      {plan.pickCredit && <p className="legend-note">{plan.pickCredit}</p>}
 
       {plan.parcels.length > 1 && (
         <div className="massing-item">
@@ -178,6 +456,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             <span className="massing-micro">Whole plan</span>
           </div>
           <Stats stats={plan.total} />
+          {allHomes && <Homes homes={allHomes} />}
         </div>
       )}
     </div>
