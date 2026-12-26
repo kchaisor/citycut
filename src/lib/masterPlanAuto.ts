@@ -11,6 +11,7 @@ import {
   type BlockSettings,
   type AutoTry,
   type BlockType,
+  type HeightMix,
   type MasterPlanParcel,
   type ParcelPlan,
   type ProposedBuilding,
@@ -20,6 +21,7 @@ import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
 import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
+import { breakWidth, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
 import type { Pt } from "../types";
 
 export const AUTO_DEFAULTS = {
@@ -338,6 +340,18 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
   });
   if (plan.buildings.length === 0) return { ...plan, layout };
   let buildings = plan.buildings;
+  let green = plan.green;
+  let storeys = s.storeys;
+  if (layout.breakM && (s.type === "slabs" || s.type === "perimeter")) {
+    const before = plan.stats.footprintM2;
+    const split = splitBuildings(buildings, layout.breakM);
+    buildings = split.buildings;
+    green = [...green, ...split.gaps];
+    const after = planStats(buildings, plan.stats.parcelAreaM2, s.podiumStoreys).footprintM2;
+    const lift = after > 0 && !layout.northStep ? Math.ceil(storeys * (before / after) - storeys - 1e-6) : 0;
+    storeys = rules?.maxStoreys != null ? Math.min(rules.maxStoreys, storeys + lift) : storeys + lift;
+    if (storeys !== s.storeys) buildings = buildings.map((b) => withStoreys(b, storeys, s.storeyHeightM));
+  }
   if (layout.northStep && s.type === "perimeter") {
     const c = centroidOf(parcel.ring);
     const ys = buildings.map((b) => centroidOf(b.ring)[1]);
@@ -350,6 +364,9 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
       return b;
     });
   }
+  if (layout.storeyMix) buildings = withStoreyMix(buildings, layout.storeyMix, s.storeyHeightM);
+  else if (layout.heights && layout.heights !== "even" && s.type !== "townhouses" && !layout.northStep)
+    buildings = withStoreyMix(buildings, mixStoreys(buildings, storeys, layout.heights, rules?.maxStoreys ?? null), s.storeyHeightM);
   if (layout.neighbourCap && ctx && s.type !== "townhouses") {
     const low = ctx.neighbours
       .filter((n) => n.heightM < AUTO_DEFAULTS.lowNeighbourM && !buildingOnParcel(n.ring, parcel.ring))
@@ -364,7 +381,7 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
   }
   const cap = rules?.maxStoreys ?? null;
   if (cap !== null) buildings = buildings.map((b) => (b.role !== "podium" && b.storeys > cap ? withStoreys(b, cap, s.storeyHeightM) : b));
-  return { ...plan, buildings, stats: planStats(buildings, plan.stats.parcelAreaM2, s.podiumStoreys), layout };
+  return { ...plan, buildings, green, stats: planStats(buildings, plan.stats.parcelAreaM2, s.podiumStoreys), layout };
 }
 
 
@@ -444,6 +461,50 @@ function sunScores(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[]): { sun
   return { sun, facade, neighbours: total > 0 ? 1 - lost / total : 1 };
 }
 
+function shadeByBuilding(plan: ParcelPlan, ctx: SiteContext): number[] {
+  const steps = winterSun(ctx.lat, ctx.lon);
+  const samples = openSpaceSamples(plan);
+  return plan.buildings.map((b) => {
+    if (b.role === "podium") return 0;
+    const one = [toObstacle(b.ring, b.heightM)];
+    let n = 0;
+    for (const { p, z } of samples) for (const step of steps) if (shaded(p, z, step, one, 300)) n++;
+    return n;
+  });
+}
+
+function tunedMix(plan: ParcelPlan, ctx: SiteContext, storeys: number, cap: number | null): number[] | null {
+  const shade = shadeByBuilding(plan, ctx);
+  const idx = plan.buildings.map((b, i) => (b.role === "podium" ? -1 : i)).filter((i) => i >= 0);
+  if (idx.length < 2) return null;
+  const d = Math.max(1, Math.round(storeys * MASSING.varyShare));
+  const top = cap ?? mixRange(storeys, "stepped").high;
+  const floor = Math.max(1, ...plan.buildings.filter((b) => b.role === "podium").map((b) => b.storeys + 1));
+  const worst = idx.reduce((a, b) => (shade[b]! > shade[a]! ? b : a));
+  const least = idx.filter((i) => i !== worst).reduce((a, b) => (shade[b]! < shade[a]! ? b : a));
+  const mix = plan.buildings.map((b) => b.storeys);
+  const down = Math.min(d, mix[worst]! - floor);
+  const up = Math.min(down, top - mix[least]!);
+  if (down <= 0 || up <= 0 || shade[worst] === shade[least]) return null;
+  mix[worst] = mix[worst]! - down;
+  mix[least] = mix[least]! + up;
+  return mix;
+}
+
+function heightWords(plan: ParcelPlan, layout: AutoLayout): string | null {
+  const towers = plan.buildings.filter((b) => b.role !== "podium");
+  const parts: string[] = [];
+  if (layout.breakM) parts.push(`split into ${towers.length} buildings`);
+  const levels = towers.map((b) => b.storeys);
+  const [lo, hi] = [Math.min(...levels), Math.max(...levels)];
+  if (layout.heights && layout.heights !== "even" && !layout.northStep && hi > lo) {
+    if (layout.heights === "stepped") parts.push(`stepped from ${lo} storeys in the north to ${hi} in the south`);
+    else if (layout.heights === "varied") parts.push(`heights alternate between ${lo} and ${hi} storeys`);
+    else parts.push(`heights tuned for sun, ${lo} to ${hi} storeys`);
+  }
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 function axisWords(layout: AutoLayout, type: BlockType, street: boolean): string {
   const [things, run, follow] =
     type === "townhouses"
@@ -458,9 +519,11 @@ function axisWords(layout: AutoLayout, type: BlockType, street: boolean): string
   return `${things} ${follow} the parcel's long edge`;
 }
 
-export function autoNote(scored: Pick<Scored, "layout" | "sunShare">, type: BlockType, storeys: number, streetAxis: boolean): string {
+export function autoNote(scored: Pick<Scored, "layout" | "sunShare" | "plan">, type: BlockType, storeys: number, streetAxis: boolean): string {
   const { layout } = scored;
   const parts = [axisWords(layout, type, streetAxis && layout.axisDeg !== 0 && layout.axisDeg !== null)];
+  const massing = heightWords(scored.plan, layout);
+  if (massing) parts.push(massing);
   if (layout.northStep) {
     const { north, south } = steppedStoreys(storeys);
     parts.push(`north wing steps down to ${north} storeys and the south wing rises to ${south}`);
@@ -478,6 +541,9 @@ function tryLabel(layout: AutoLayout, type: BlockType): string {
   const parts = [axis];
   if (type === "slabs" || type === "townhouses") parts.push(`${Math.round(layout.depthM)} m deep`, `${Math.round(layout.gapM)} m gap`);
   if (layout.northStep) parts.push("stepped");
+  if (layout.breakM) parts.push("split");
+  if (layout.heights && layout.heights !== "even" && !layout.northStep)
+    parts.push(layout.heights === "stepped" ? "rising to the south" : layout.heights === "varied" ? "mixed heights" : "sun-tuned heights");
   if (layout.streetFront) parts.push("street edges");
   if (layout.towersSouth) parts.push("towers south");
   if (layout.neighbourCap) parts.push("lower by neighbours");
@@ -534,17 +600,61 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
   const w = AUTO_DEFAULTS.weights;
   let best: Scored | null = null;
   let bestScore = -Infinity;
-  const scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean }[] = [];
-  for (const r of usable) {
-    const { sun, facade, neighbours } = sunScores(r.plan, ctx, local);
-    const fit = maxGfa > 0 ? r.plan.stats.gfaM2 / maxGfa : 0;
+  const scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean; score: number }[] = [];
+  const judge = (plan: ParcelPlan, layout: AutoLayout) => {
+    const { sun, facade, neighbours } = sunScores(plan, ctx, local);
+    const fit = maxGfa > 0 ? Math.min(1, plan.stats.gfaM2 / (maxGfa * (1 - MASSING.gfaTolerance))) : 0;
     const score = w.fit * fit + w.sun * sun + w.facade * facade + w.neighbours * neighbours;
     const improved = score > bestScore + 1e-9;
     if (improved) {
       bestScore = score;
-      best = { plan: r.plan, layout: r.layout, fit, sun, facade, neighbours, sunShare: sun };
+      best = { plan, layout, fit, sun, facade, neighbours, sunShare: sun };
     }
-    scored.push({ plan: r.plan, layout: r.layout, sun, best: improved });
+    const entry = { plan, layout, sun, best: improved, score };
+    scored.push(entry);
+    return entry;
+  };
+  for (const r of usable) judge(r.plan, r.layout);
+  if (s.type !== "townhouses") {
+    const seen = new Set<string>();
+    const tops = [...scored]
+      .sort((a, b) => b.score - a.score)
+      .filter((e) => {
+        const key = `${Math.round(e.plan.stats.gfaM2)}:${e.score.toFixed(4)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, MASSING.refineTop);
+    const breaks = s.type === "podiumTower" ? [null] : [null, breakWidth(rules?.separationM)];
+    const mixes: HeightMix[] = ["even", "stepped", "varied"];
+    for (const top of tops) {
+      let local3: (typeof scored)[number] = top;
+      for (const breakM of breaks) {
+        let evenGfa = 0;
+        for (const heights of mixes) {
+          if (breakM === null && heights === "even") {
+            evenGfa = top.plan.stats.gfaM2;
+            continue;
+          }
+          if (top.layout.northStep && heights !== "even") continue;
+          const layout: AutoLayout = { ...top.layout, breakM, heights, storeyMix: null };
+          const plan = applyLayout(parcel, layout, ctx);
+          if (plan.buildings.length === 0 || plan.warning) continue;
+          if (cap !== null && plan.stats.coverage > cap + 1e-6 && !overCap) continue;
+          if (heights === "even") evenGfa = plan.stats.gfaM2;
+          else if (plan.stats.gfaM2 < evenGfa * (1 - MASSING.gfaTolerance)) continue;
+          const entry = judge(plan, layout);
+          if (entry.score > local3.score) local3 = entry;
+        }
+      }
+      if (top.layout.northStep) continue;
+      const mix = tunedMix(local3.plan, ctx, s.storeys, rules?.maxStoreys ?? null);
+      if (!mix) continue;
+      const layout: AutoLayout = { ...local3.layout, heights: "tuned", storeyMix: mix };
+      const plan = applyLayout(parcel, layout, ctx);
+      if (plan.buildings.length > 0 && plan.stats.gfaM2 >= local3.plan.stats.gfaM2 * (1 - MASSING.gfaTolerance)) judge(plan, layout);
+    }
   }
   const chosen = best!;
   const tries = sampleTries(scored, chosen.plan, s.type);

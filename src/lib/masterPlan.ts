@@ -38,7 +38,12 @@ export type AutoLayout = {
   streetFront: boolean;
   neighbourCap: boolean;
   rules?: StandardRules | null;
+  breakM?: number | null;
+  heights?: HeightMix;
+  storeyMix?: number[] | null;
 };
+
+export type HeightMix = "even" | "stepped" | "varied" | "tuned";
 
 export type StandardRules = {
   clause: 55 | 57 | 58;
@@ -195,7 +200,7 @@ export function polygonAreaM2(polygon: Polygon): number {
   return Math.max(0, area);
 }
 
-function multiAreaM2(multi: MultiPolygon): number {
+export function multiAreaM2(multi: MultiPolygon): number {
   return multi.reduce((sum, polygon) => sum + polygonAreaM2(polygon), 0);
 }
 
@@ -291,7 +296,7 @@ function rectPolygon(frame: Frame, x0: number, y0: number, x1: number, y1: numbe
   ];
 }
 
-function polygonToParts(polygon: Polygon): { ring: Ring; holes: Ring[] } {
+export function polygonToParts(polygon: Polygon): { ring: Ring; holes: Ring[] } {
   const [outer, ...holes] = polygon;
   return {
     ring: closeRing(outer as Pt[]),

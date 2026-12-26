@@ -217,7 +217,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
       update(id, (p) => {
         const layout = p.settings.auto ? chosen : (p.settings.layout ?? null);
         const frozen = layout
-          ? { ...layout, rules: null, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}) }
+          ? { ...layout, rules: null, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}), ...(key === "storeys" ? { storeyMix: null } : {}) }
           : null;
         const fromLayout = layout ? { depthM: layout.depthM, gapM: layout.gapM, ...ruledSettings(p.settings, layout.rules) } : {};
         return { ...p, settings: { ...p.settings, ...fromLayout, [key]: value, auto: false, layout: frozen } };
