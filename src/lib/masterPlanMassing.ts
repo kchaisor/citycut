@@ -37,6 +37,7 @@ export function breakWidth(separationM: number | null | undefined): number {
 export function splitBuildings(
   buildings: ProposedBuilding[],
   breakM: number,
+  moduleM: number | null = null,
 ): { buildings: ProposedBuilding[]; gaps: ProposedGreen[] } {
   const out: ProposedBuilding[] = [];
   const gaps: ProposedGreen[] = [];
@@ -55,12 +56,21 @@ export function splitBuildings(
       out.push(b);
       continue;
     }
-    const piece = (length - (n - 1) * breakM) / n;
+    let piece = (length - (n - 1) * breakM) / n;
+    let gapM = breakM;
+    if (moduleM) {
+      const whole = Math.max(1, Math.floor(piece / moduleM)) * moduleM;
+      const widened = (length - n * whole) / (n - 1);
+      if (widened <= MASSING.breakM.max + 1e-6) {
+        piece = whole;
+        gapM = widened;
+      }
+    }
     const at = (t: number, w: number): Pt => [u[0] * t + v[0] * w, u[1] * t + v[1] * w];
     const cutters: Polygon[] = [];
     for (let k = 1; k < n; k++) {
-      const a = t0 + k * piece + (k - 1) * breakM;
-      const c = a + breakM;
+      const a = t0 + k * piece + (k - 1) * gapM;
+      const c = a + gapM;
       const r = [at(a, w0), at(c, w0), at(c, w1), at(a, w1)];
       cutters.push([[...r, r[0]!]]);
     }

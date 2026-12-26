@@ -23,7 +23,7 @@ import {
 import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
 import { editedPlan } from "./masterPlanEdit";
-import { fitHomes, type PlanHomes } from "./masterPlanApartments";
+import { fitHomes, homeModuleM, type PlanHomes } from "./masterPlanApartments";
 import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
 import { breakWidth, courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
@@ -362,7 +362,7 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
   let storeys = s.storeys;
   if (layout.breakM && (s.type === "slabs" || s.type === "perimeter")) {
     const before = plan.stats.footprintM2;
-    const split = splitBuildings(buildings, layout.breakM);
+    const split = splitBuildings(buildings, layout.breakM, homeModuleM(s, layout.depthM));
     buildings = split.buildings;
     green = [...green, ...split.gaps];
     const after = planStats(buildings, plan.stats.parcelAreaM2, s.podiumStoreys).footprintM2;

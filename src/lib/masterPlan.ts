@@ -2,7 +2,7 @@ import { offsetMultiPolygon } from "./polygonOffset";
 import { clipDifference, clipIntersection, clipIntersectionRaw, type MultiPolygon, type Polygon } from "./safePolygonClip";
 import { openRing, signedArea } from "./geo";
 import { pointInRing } from "./useCascade";
-import type { PlanHomes } from "./masterPlanApartments";
+import { fitHomes, homeModuleM, type PlanHomes } from "./masterPlanApartments";
 import type { Pt, Ring } from "../types";
 
 export type BlockType = "townhouses" | "perimeter" | "slabs" | "podiumTower";
@@ -406,21 +406,24 @@ function courtCuts(frame: Frame, s: BlockSettings, courts: CourtCut): Polygon[] 
   return [right ? rectPolygon(frame, frame.maxX - d - 1, frame.minY + d, frame.maxX + 1, frame.maxY - d) : rectPolygon(frame, frame.minX - 1, frame.minY + d, frame.minX + d + 1, frame.maxY - d)];
 }
 
-function segments(pieces: MultiPolygon, frame: Frame, segmentM: number): Polygon[] {
-  const nx = Math.max(1, Math.round((frame.maxX - frame.minX) / segmentM));
-  const ny = Math.max(1, Math.round((frame.maxY - frame.minY) / segmentM));
-  const sx = (frame.maxX - frame.minX) / nx;
-  const sy = (frame.maxY - frame.minY) / ny;
+function cuts(min: number, max: number, segmentM: number, cornerM: number, moduleM: number | null): number[] {
+  const span = max - min;
+  const seg = moduleM ? Math.max(1, Math.round(segmentM / moduleM)) * moduleM : segmentM;
+  const inner = Math.floor((span - 2 * cornerM) / seg);
+  if (!moduleM || inner < 1) {
+    const n = Math.max(1, Math.round(span / segmentM));
+    return Array.from({ length: n + 1 }, (_, i) => (i === 0 ? min - 1 : i === n ? max + 1 : min + (i * span) / n));
+  }
+  const edge = cornerM + (span - 2 * cornerM - inner * seg) / 2;
+  return [min - 1, ...Array.from({ length: inner + 1 }, (_, i) => min + edge + i * seg), max + 1];
+}
+
+function segments(pieces: MultiPolygon, frame: Frame, segmentM: number, cornerM: number, moduleM: number | null): Polygon[] {
+  const xs = cuts(frame.minX, frame.maxX, segmentM, cornerM, moduleM);
+  const ys = cuts(frame.minY, frame.maxY, segmentM, cornerM, moduleM);
   const out: Polygon[] = [];
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < ny; j++) {
-      const x0 = i === 0 ? frame.minX - 1 : frame.minX + i * sx;
-      const x1 = i === nx - 1 ? frame.maxX + 1 : frame.minX + (i + 1) * sx;
-      const y0 = j === 0 ? frame.minY - 1 : frame.minY + j * sy;
-      const y1 = j === ny - 1 ? frame.maxY + 1 : frame.minY + (j + 1) * sy;
-      const cell = rectPolygon(frame, x0, y0, x1, y1);
-      out.push(...clipIntersectionRaw(pieces, cell));
-    }
+  for (let i = 0; i + 1 < xs.length; i++)
+    for (let j = 0; j + 1 < ys.length; j++) out.push(...clipIntersectionRaw(pieces, rectPolygon(frame, xs[i]!, ys[j]!, xs[i + 1]!, ys[j + 1]!)));
   return out;
 }
 
@@ -436,7 +439,9 @@ function perimeter(
   if (courts) {
     const cuts = courtCuts(frame, s, courts);
     const open = cuts.length > 0 ? clipDifference(band, ...cuts) : band;
-    const kept = segments(open, frame, COURTS.segmentM).filter((p) => polygonAreaM2(p) >= MIN_PIECE_AREA_M2);
+    const options = [homeModuleM(s, s.depthM), null].map((moduleM) => segments(open, frame, COURTS.segmentM, s.depthM, moduleM).filter((p) => polygonAreaM2(p) >= MIN_PIECE_AREA_M2));
+    const homesIn = (blocks: Polygon[]) => fitHomes(blocks.map((p) => building(p, s.storeys, s, "building")), s, false)?.homes ?? 0;
+    const kept = homesIn(options[0]!) >= homesIn(options[1]!) ? options[0]! : options[1]!;
     return { blocks: kept, court, footprint: open };
   }
   const cuts: Polygon[] = [];

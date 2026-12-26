@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel, type ProposedBuilding } from "./masterPlan";
-import { APARTMENTS, fitBlock, fitHomes, homeMix, homesWords } from "./masterPlanApartments";
+import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords } from "./masterPlanApartments";
+import { splitBuildings } from "./masterPlanMassing";
 import { autoPlan, planParcel } from "./masterPlanAuto";
 import { setBlockSize, setBlockStoreys } from "./masterPlanEdit";
 import type { Pt } from "../types";
@@ -59,5 +60,17 @@ describe("apartments and cores", () => {
     const ring = rect(-50, -50, 100, 100);
     const plan = autoPlan({ id: "p", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.slabs, auto: true } }, { lat: -37.81, lon: 144.96, roads: [], neighbours: [] });
     expect(plan.note).toMatch(/\d+% apartment space, \d+ cores? \(estimates\)/);
+  });
+
+  it("fills leftover frontage with homes and cuts split blocks to whole homes", () => {
+    const fit = fitBlock(slab(37, 18), 6, mix, false, 0);
+    expect(fit.netM2 / fit.gfaM2).toBeCloseTo((18 - APARTMENTS.corridorM) / 18, 2);
+    const moduleM = homeModuleM(DEFAULT_BLOCK_SETTINGS.slabs, 18)!;
+    const { buildings } = splitBuildings([slab(92, 18)], 7, moduleM);
+    expect(buildings.length).toBeGreaterThan(1);
+    for (const b of buildings) {
+      const len = Math.max(...b.ring.map((p) => p[0])) - Math.min(...b.ring.map((p) => p[0]));
+      expect(len / moduleM - Math.round(len / moduleM)).toBeCloseTo(0, 6);
+    }
   });
 });

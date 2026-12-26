@@ -185,6 +185,16 @@ function sharedCores(buildings: ProposedBuilding[]): number[] {
   return out;
 }
 
+export function homeModuleM(settings: BlockSettings, depthM: number): number | null {
+  if (settings.type === "townhouses" || depthM < APARTMENTS.singleLoadedFromM) return null;
+  const mix = homeMix(settings);
+  const sides = depthM >= APARTMENTS.doubleLoadedFromM ? 2 : 1;
+  const homeDepthM = Math.min(APARTMENTS.maxHomeDepthM, (depthM - APARTMENTS.corridorM) / sides);
+  const sum = mix.shares.reduce((a, b) => a + b, 0);
+  const meanBay = mix.sizesM2.reduce((acc, size, i) => acc + (mix.shares[i]! / sum) * Math.max(APARTMENTS.rooms[i]! * APARTMENTS.roomFrontageM, size / homeDepthM), 0);
+  return meanBay / sides;
+}
+
 export function fitBlock(b: ProposedBuilding, floors: number, mix: HomeMix, withCores = true, coresHere?: number): BlockHomes {
   const A = APARTMENTS;
   const { areaM2, depthM, lengthM, frame } = blockSize(b);
@@ -210,9 +220,20 @@ export function fitBlock(b: ProposedBuilding, floors: number, mix: HomeMix, with
     }
     perFloor = share(total, mix.shares);
   }
+  const used = () => perFloor.reduce((sum, n, i) => sum + n * bays[i]!, 0);
+  for (;;) {
+    const left = frontageM - used();
+    const placed = perFloor.reduce((a, n) => a + n, 0);
+    const fits = mix.shares
+      .map((share, i) => ({ i, deficit: (share / shareSum) * (placed + 1) - perFloor[i]! }))
+      .filter(({ i }) => mix.shares[i]! > 0 && bays[i]! <= left + 1e-6)
+      .sort((a, b) => b.deficit - a.deficit);
+    if (fits.length === 0) break;
+    perFloor[fits[0]!.i]! += 1;
+  }
   const counts = perFloor.map((n) => n * floors);
   const homes = counts.reduce((a, n) => a + n, 0);
-  const netM2 = Math.min(gfaM2, perFloor.reduce((sum, n, i) => sum + n * bays[i]! * homeDepthM, 0) * floors);
+  const netM2 = homes > 0 ? Math.min(gfaM2, frontageM * homeDepthM * floors) : 0;
   const lifts = coreCount > 0 ? Math.min(A.maxLiftsPerCore, Math.max(1, Math.ceil(homes / A.homesPerLift))) : 0;
   const cores: Ring[] = [];
   if (withCores && coreCount > 0) {
