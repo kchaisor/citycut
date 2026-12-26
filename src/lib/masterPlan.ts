@@ -92,7 +92,22 @@ export type ParcelPlan = {
   tries?: AutoTry[];
 };
 
-export type AutoTry = { buildings: ProposedBuilding[]; index: number; total: number; label: string; sun: number; best: boolean };
+export type SunCell = [x: number, y: number, z: number, hours: number];
+
+export type SunPathStep = { dir: Pt; tanAlt: number };
+
+export type AutoTry = {
+  buildings: ProposedBuilding[];
+  index: number;
+  total: number;
+  label: string;
+  sun: number;
+  best: boolean;
+  sunCells?: SunCell[];
+  cellM?: number;
+  sunPath?: SunPathStep[];
+  maxHours?: number;
+};
 
 export type LayoutVariant = {
   axis?: Pt;

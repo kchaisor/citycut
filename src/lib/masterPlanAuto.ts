@@ -16,6 +16,8 @@ import {
   type ParcelPlan,
   type ProposedBuilding,
   type StandardRules,
+  type SunCell,
+  type SunPathStep,
 } from "./masterPlan";
 import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
@@ -56,7 +58,7 @@ export type SiteContext = {
   zoned?: { ring: Pt[]; zoneCode: string }[];
 };
 
-type SunStep = { dir: Pt; tanAlt: number };
+type SunStep = SunPathStep;
 
 type Scored = { plan: ParcelPlan; layout: AutoLayout; fit: number; sun: number; facade: number; neighbours: number; sunShare: number };
 
@@ -142,11 +144,15 @@ function openPatches(plan: ParcelPlan): OpenPatch[] {
   return patches;
 }
 
-function openSpaceSamples(plan: ParcelPlan): { p: Pt; z: number }[] {
-  const patches = openPatches(plan);
+function sampleSpacing(patches: OpenPatch[]): number {
   const area = patches.reduce((sum, g) => sum + polygonAreaM2([g.ring, ...g.holes]), 0);
-  if (area <= 0) return [];
-  const spacing = Math.max(3, Math.sqrt(area / AUTO_DEFAULTS.maxSunSamples));
+  return area > 0 ? Math.max(3, Math.sqrt(area / AUTO_DEFAULTS.maxSunSamples)) : 0;
+}
+
+function openSpaceSamples(plan: ParcelPlan, spacingM?: number): { p: Pt; z: number }[] {
+  const patches = openPatches(plan);
+  const spacing = spacingM ?? sampleSpacing(patches);
+  if (spacing <= 0) return [];
   const out: { p: Pt; z: number }[] = [];
   for (const g of patches) {
     const ring = openRing(g.ring);
@@ -461,6 +467,19 @@ function sunScores(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[]): { sun
   return { sun, facade, neighbours: total > 0 ? 1 - lost / total : 1 };
 }
 
+export const SUN_GLOW_CELL_M = 3;
+
+export function sunCells(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[]): SunCell[] {
+  const steps = winterSun(ctx.lat, ctx.lon);
+  const all = [...plan.buildings.map((b) => toObstacle(b.ring, b.heightM)), ...local];
+  const stepHours = AUTO_DEFAULTS.sunStepMinutes / 60;
+  return openSpaceSamples(plan, SUN_GLOW_CELL_M).map(({ p, z }) => {
+    let hours = 0;
+    for (const step of steps) if (!shaded(p, z, step, all, 300)) hours += stepHours;
+    return [p[0], p[1], z, hours];
+  });
+}
+
 function shadeByBuilding(plan: ParcelPlan, ctx: SiteContext): number[] {
   const steps = winterSun(ctx.lat, ctx.lon);
   const samples = openSpaceSamples(plan);
@@ -554,7 +573,10 @@ export function sampleTries(
   scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean }[],
   winner: ParcelPlan,
   type: BlockType,
+  glow?: { ctx: SiteContext; local: Obstacle[] },
 ): AutoTry[] {
+  const path = glow ? winterSun(glow.ctx.lat, glow.ctx.lon) : undefined;
+  const maxHours = path ? path.length * (AUTO_DEFAULTS.sunStepMinutes / 60) : undefined;
   const total = scored.length;
   const at = scored.findIndex((s) => s.plan === winner);
   const others = scored.map((s, i) => ({ ...s, i })).filter((s) => s.i !== at);
@@ -569,6 +591,7 @@ export function sampleTries(
     label: tryLabel(s.layout, type),
     sun: s.sun,
     best,
+    ...(glow ? { sunCells: sunCells(s.plan, glow.ctx, glow.local), cellM: SUN_GLOW_CELL_M, sunPath: path, maxHours } : {}),
   });
   const out = picked.map((s) => toTry(s, false));
   if (at >= 0) out.push(toTry({ ...scored[at]!, i: at }, true));
@@ -657,7 +680,7 @@ export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan
     }
   }
   const chosen = best!;
-  const tries = sampleTries(scored, chosen.plan, s.type);
+  const tries = sampleTries(scored, chosen.plan, s.type, { ctx, local });
   const streetAxis = streetAxisDeg(parcel, ctx.roads) !== null;
   const why = autoNote(chosen, s.type, s.storeys, streetAxis);
   const standard = rules

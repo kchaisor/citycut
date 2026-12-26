@@ -29,3 +29,7 @@ Screen this touches: the 3D view during the search playback, plus the status pil
 ## Estimated runs
 
 - About 2.
+
+## Status
+
+Built on 26 Dec 2026 on PR 335. Each sampled try keeps its sun hours on a 3 m grid, which are the same numbers that feed its score.
