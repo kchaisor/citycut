@@ -85,6 +85,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--lh-title` | Title step of the type scale: Site Intelligence Overview KPI values. | `20px` |
 | `--control-sm` | 28 px control: the Set use select in the imported building popover. Also: Control heights: date options and the time readout (24), mode and overlay chips and the play button (28). | `28px` |
 | `--control-md` | 32 px control: eye toggles in Buildings › Import, the imported-building checkbox row. | `32px` |
+| `--control-lg` | 44 px control: the full-width Create model button on a phone (640 px wide or less). | `44px` |
 | `--row-imported-building` | Height of one imported building row in Buildings › Import. | `48px` |
 | `--hud-card-head` | Height of the header row on every right-hand analysis card (Solar Study, Wind Rose, Viewshed Walk) and of folded Site Intelligence; the row is also the card's fold toggle. | `48px` |
 | `--radius-xs` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. | `4px` |
@@ -429,6 +430,31 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--view-blocked` | `#28282E` | View tab: ground inside the radius that is not visible (~27% opacity). |
 | `--view-path` | `#000000` | View tab: drawn walk path ribbon and its clicked points. |
 | `--view-walker` | `#FFF500` | View tab: walker marker (eye ball on a black pole). |
+| `--walk-reach-0` | `#7FD1C4` | Walkability: land reached in the first quarter of the walk (plan tint, 50 m either side of the streets reached) and its legend swatch. |
+| `--walk-reach-1` | `#6FB3C9` | Walkability: land reached in the second quarter of the walk. |
+| `--walk-reach-2` | `#7C8FCB` | Walkability: land reached in the third quarter of the walk. |
+| `--walk-reach-3` | `#8E6CC4` | Walkability: land reached in the last quarter of the walk. |
+| `--walk-street` | `#1E8A7A` | Walkability: streets reached on the plan, and the meter fill on the card. |
+| `--walk-junction-3` | `#2B9E8C` | Walkability: 3-way junction dots on the plan. |
+| `--walk-junction-4` | `#C2185B` | Walkability: 4+ way junction dots on the plan. |
+| `--walk-circle` | `#24221C` | Walkability: dashed walk circle and the draggable site marker on the plan. |
+| `--walk-dial-track` | `#3A3A3A` | Walkability: unfilled track of the pedshed half-dial on the card. |
+| `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
+| `--needs-health` | `#D7263D` | 15-min needs: health places. |
+| `--needs-school` | `#2E6FD8` | 15-min needs: schools. |
+| `--needs-childcare` | `#9B5DE5` | 15-min needs: childcare. |
+| `--needs-park` | `#3A9A4A` | 15-min needs: parks and playgrounds. |
+| `--needs-transport` | `#0F7C9E` | 15-min needs: stations and stops. |
+| `--needs-shops` | `#B8860B` | 15-min needs: everyday shops. |
+| `--needs-band-0` | `#FFD166` | 15-min needs: streets within a 5 minute walk (plan tint) and its legend swatch. |
+| `--needs-band-1` | `#F4A261` | 15-min needs: streets within 10 minutes. |
+| `--needs-band-2` | `#E76F51` | 15-min needs: streets within 15 minutes. |
+| `--bike-path` | `#2E8B57` | Bike links: off-road bike paths on the plan and the card bar. |
+| `--bike-protected` | `#1565C0` | Bike links: protected lanes. |
+| `--bike-painted` | `#42A5F5` | Bike links: painted lanes. |
+| `--bike-shared` | `#9E9D24` | Bike links: shared or quiet streets. |
+| `--bike-gap` | `#E53935` | Bike links: breaks between bike routes, drawn as short lines with their length. |
+| `--bike-road-missing` | `#FF8F00` | Bike links: main roads with no bike lane (dashed). |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |

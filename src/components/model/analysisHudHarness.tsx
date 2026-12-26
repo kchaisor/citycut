@@ -19,6 +19,9 @@ import { initialSolarSettings } from "./initialSolarSettings";
 import { ModelPageViewportFooter } from "./ModelPageViewportFooter";
 import { SolarStudyHudCard } from "./SolarStudyHudCard";
 import { ViewshedHudCard } from "./ViewshedHudCard";
+import { WalkHudCard } from "./WalkHudCard";
+import { NeedsHudCard } from "./NeedsHudCard";
+import { BikeHudCard } from "./BikeHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -173,6 +176,9 @@ export function AnalysisHudHarness({
         {cards.solar ? <SolarStudyHudCard vm={vm} /> : null}
         {cards.wind ? <WindRoseHudCard vm={vm} /> : null}
         {cards.view ? <ViewshedHudCard vm={vm} /> : null}
+        {cards.walk ? <WalkHudCard vm={vm} /> : null}
+        {cards.needs ? <NeedsHudCard vm={vm} /> : null}
+        {cards.bike ? <BikeHudCard vm={vm} /> : null}
       </div>
       <ModelPageViewportFooter vm={vm} />
     </>

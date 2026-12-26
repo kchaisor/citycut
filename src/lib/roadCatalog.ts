@@ -67,6 +67,10 @@ export const ROAD_WIDTH: Record<string, number> = {
   tertiary_link: 4.5,
 };
 
+export function isMotorwayHighway(highway: string | undefined): boolean {
+  return highway === "motorway" || highway === "motorway_link";
+}
+
 export function roadGrade(highway: string): RoadGrade {
   const base = highway.split(";")[0];
   if (PATH.has(base)) return "path";

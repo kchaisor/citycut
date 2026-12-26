@@ -213,7 +213,7 @@ function intersectSegmentCircle(a: Pt, b: Pt, radius: number): number[] {
   return [...new Set(ts.map((t) => Math.min(1, Math.max(0, t))))];
 }
 
-function pointOnSegment(a: Pt, b: Pt, t: number): Pt {
+export function pointOnSegment(a: Pt, b: Pt, t: number): Pt {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 

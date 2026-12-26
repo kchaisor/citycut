@@ -2,6 +2,7 @@ import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import { PMTiles } from "pmtiles";
 import { dedupeRoads } from "./footprints";
+import { isMotorwayHighway } from "./roadCatalog";
 import { polylineLength, toLocal } from "./geo";
 import { overtureMaxRoadJumpM, sanitizeRoadFeatures } from "./roadLineValidation";
 import { EnrichmentPmtilesSource } from "./enrichmentPmtilesSource";
@@ -158,6 +159,7 @@ export async function fetchOvertureTransportationForCut(
         kind: part.spec.kind,
         ...(part.spec.grade ? { grade: part.spec.grade } : {}),
         ...(part.service && part.spec.kind === "road" ? { service: part.service } : {}),
+        ...(isMotorwayHighway(part.spec.highway) ? { motorway: true as const } : {}),
       });
     }
   }

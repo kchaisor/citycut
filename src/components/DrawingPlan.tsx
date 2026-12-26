@@ -11,7 +11,7 @@ import {
   type StrokeStyle,
 } from "../lib/drawingStyle";
 import { figureGroundModelPaths, scaleBarMetres } from "../lib/figureGround";
-import { circleRing, DEFAULT_SITE_FRAME_SHAPE } from "../lib/siteFrame";
+import { circleRing, DEFAULT_SITE_FRAME_SHAPE, pointInSiteFrame } from "../lib/siteFrame";
 import { openRing } from "../lib/geo";
 import { LINE_MM, screenPx } from "../lib/lineweights";
 import {
@@ -23,10 +23,16 @@ import { planPaths, svgPolyline, svgRings } from "../lib/svgPlan";
 import { getColour } from "../lib/colours";
 import { themeColor } from "../lib/themeColor";
 import { useColourRevision } from "../lib/useColourRevision";
-import type { CityModel, ImportedBuildingRef } from "../types";
+import type { BuildingFeat, CityModel, ImportedBuildingRef } from "../types";
 import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
+import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
+import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
+import { BikePlanOverlay } from "./BikePlanOverlay";
+import type { BikeLoad } from "./model/useBikeLinks";
+import type { NeedsResult } from "../lib/needs";
+import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
 import { modelFrameSize } from "../lib/modelFrame";
@@ -107,6 +113,12 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster = null,
   landmarkLabels = NO_LANDMARKS,
   diagramArrows = null,
+  walk = null,
+  onWalkPick,
+  onWalkMove,
+  needs = null,
+  onNeedsPick,
+  bike = null,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -134,6 +146,12 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster?: SunHoursGroundRaster | null;
   landmarkLabels?: readonly LandmarkLabelSource[];
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
+  walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
+  onWalkPick?: ((building: BuildingFeat) => void) | null;
+  onWalkMove?: ((at: Pt) => void) | null;
+  needs?: Extract<NeedsResult, { status: "ready" }> | null;
+  onNeedsPick?: ((building: BuildingFeat) => void) | null;
+  bike?: Extract<BikeLoad, { state: "ready" }> | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -446,7 +464,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick) return;
+        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -462,6 +480,16 @@ export function DrawingPlan({
         }
         if (onViewportChange) onViewportChange(start.view);
         else setInternalView(start.view);
+        if (onWalkPick) {
+          const walkHit = pickBuilding(model.buildings, [x, -y]);
+          if (walkHit) onWalkPick(walkHit);
+          return;
+        }
+        if (onNeedsPick) {
+          const needsHit = pickBuilding(model.buildings, [x, -y]);
+          if (needsHit) onNeedsPick(needsHit);
+          return;
+        }
         if (!pickSunStudy) {
           const importedHit = pickBuilding(
             model.buildings.filter((building) => building.importedBuilding && !building.importedMassingShadowCaster),
@@ -596,6 +624,8 @@ export function DrawingPlan({
                 scaleMaxHours={sunHoursGroundScaleMax || sunHoursGroundGrid.maxSunHours}
               />
             )}
+            {walk ? <WalkPlanReach result={walk} /> : null}
+            {needs ? <NeedsPlanReach result={needs} framePathD={framePathD} /> : null}
             {plan.buildings.map((building, index) => (
               <path
                 key={`b${index}`}
@@ -676,7 +706,17 @@ export function DrawingPlan({
                 viewWidthM={view.w}
               />
             ) : null}
+            {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
+            {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
+            {needs ? (
+              <NeedsPlanMarks
+                result={needs}
+                framePathD={framePathD}
+                planScale={planScale}
+                inCut={(place) => pointInSiteFrame(place.at, model.sideM, frameShape, frameSize)}
+              />
+            ) : null}
             {heliodon && (
               <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
             )}
