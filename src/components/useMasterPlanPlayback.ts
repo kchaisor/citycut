@@ -9,7 +9,6 @@ export type MasterPlanPlaybackState = {
   playback: MasterPlanPlayback;
   playingId: string | null;
   pill: string | null;
-  skip: () => void;
   showSearch: boolean;
   setShowSearch: (on: boolean) => void;
 };
@@ -58,8 +57,6 @@ export function useMasterPlanPlayback(
     }
   }, [plans, parcels, playback, showSearch]);
 
-  const skip = useCallback(() => playback.stop(), [playback]);
-
   useEffect(() => {
     if (!playingId) return;
     const onKey = (event: KeyboardEvent) => {
@@ -83,5 +80,5 @@ export function useMasterPlanPlayback(
     [playback],
   );
 
-  return { playback, playingId, pill, skip, showSearch, setShowSearch };
+  return { playback, playingId, pill, showSearch, setShowSearch };
 }
