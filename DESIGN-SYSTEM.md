@@ -1,6 +1,6 @@
 # CityCut design system
 
-Version 1, 17 Nov 2026. Built from `main` @ `e9e4b35` and the live site at 1440×900 and 1280×800. Desktop only.
+Version 1, 17 Nov 2026. Built from `main` @ `e9e4b35` and the live site at 1440×900 and 1280×800. Desktop first; phone layout in §8a.
 Source token files: `src/theme.css` (all chrome, including the Studio HUD), `src/colours.css` (fills), `src/drawing-style.css` (site-plan lines). Each token name lives in one file only. THEME.md lists every value and `src/lib/themeDoc.test.ts` keeps it in step with the files. Proposed consolidated block: `docs/tokens-proposed.css`.
 
 ## 1. The rule
@@ -166,6 +166,15 @@ Control heights: `--control-xs` 24 · `--control-sm` 28 · `--control-md` 32 · 
 | Accent | Only the sun: 14 px `--accent` dot (was 10 px; about 1.4×, Kelvin 22 Nov 2026), 1 px `--ink` edge, and a 1 px `--ink` dashed 4/3 line from the sun to the dome centre (not a vertical drop to the ground). No yellow lines, no rayed sun. |
 | Visibility | Only while Solar Study is on and the Sun dome chip on its card is on. |
 | Key | None. The inline 21 Jun / 22 Dec / Equinox / Hours / Sun legend that sat beside the dome chip is removed; it is not moved elsewhere. The High / Fast quality switch stays at the right of the top row (Kelvin, 22 Nov 2026). |
+
+## 8a. Phone (640 px wide or less)
+
+Kelvin's go, 26 Dec 2026. All phone rules live in `src/phone.css`, inside one `@media (max-width: 640px)` block, so desktop never changes. Reference: iPhone 15, 393 wide, portrait. Edges are 12 (`--space-3`) plus the iPhone safe areas.
+
+| Screen | Phone layout |
+|---|---|
+| Map | Row 1: logo mark only, search, Map / Satellite as two icons. Row 2: Recent places, one line, scrolls sideways. The map sits between row 2 and the bottom sheet, so the cut square is never covered. Bottom sheet (full width, top corners `--radius-lg`): Cut size, Shape and Included layers each on one row with an 80 label column, layers scroll sideways, then a full-width 44 (`--control-lg`) Create model. Zoom buttons are hidden (pinch instead). |
+| Model (3D and Drawing) | Row 1: logo mark, view and projection pickers with Reset view, status dot and icon-only Export. The compass is hidden. Row 2: the tools rail as one row that scrolls sideways. The left drawer sits full width under the rail; the right-hand cards sit full width above the Analysis bar. Each takes at most half the free height; the card column scrolls as one, with the open analysis card moved to the top. The Analysis bar is full width at the bottom and scrolls sideways. |
 
 ## 9. Motion
 
