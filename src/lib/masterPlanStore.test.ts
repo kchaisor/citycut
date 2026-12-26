@@ -8,7 +8,9 @@ import {
   planParcels,
   storedParcelFromLocal,
   upsertStoredParcel,
+  plannedParcelRings,
   withMasterPlan,
+  withoutParcels,
 } from "./masterPlanStore";
 import type { AreaFeat, BuildingFeat, CityModel, Pt } from "../types";
 
@@ -110,5 +112,28 @@ describe("planParcels cache", () => {
     const second = planParcels([a, { ...b, settings: { ...b.settings, storeys: 9 } }], ctx);
     expect(second[0]).toBe(first[0]);
     expect(second[1]).not.toBe(first[1]);
+  });
+});
+
+describe("clearing a parcel", () => {
+  const square = (x: number, y: number, s: number): Pt[] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
+  const building = (id: number, ring: Pt[]): BuildingFeat => ({ id, ring, height: 10, use: "residential", source: "none" }) as BuildingFeat;
+
+  it("removes buildings mostly on the lot, even with no blocks yet, and keeps neighbours that only touch it", () => {
+    const lot = square(0, 0, 40);
+    const model = {
+      buildings: [
+        building(1, square(5, 5, 10)),
+        building(2, square(30, 10, 16)),
+        building(3, square(36, 10, 16)),
+        building(4, square(100, 100, 10)),
+      ],
+      areas: [] as AreaFeat[],
+    };
+    const ids = withoutParcels(model, [lot]).buildings.map((b) => b.id);
+    expect(ids).toEqual([3, 4]);
+    const parcel: MasterPlanParcel = { id: "x", ring: lot, source: "lot", settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter } };
+    const empty = { parcelId: "x", buildings: [], green: [], stats: { parcelAreaM2: 1600, footprintM2: 0, gfaM2: 0, coverage: 0, fsr: 0 }, warning: "Too narrow" };
+    expect(plannedParcelRings([parcel], [empty])).toHaveLength(1);
   });
 });

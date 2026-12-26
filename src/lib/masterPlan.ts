@@ -1,6 +1,7 @@
 import { offsetMultiPolygon } from "./polygonOffset";
 import { clipDifference, clipIntersection, type MultiPolygon, type Polygon } from "./safePolygonClip";
 import { openRing, signedArea } from "./geo";
+import { pointInRing } from "./useCascade";
 import type { Pt, Ring } from "../types";
 
 export type BlockType = "townhouses" | "perimeter" | "slabs" | "podiumTower";
@@ -153,6 +154,33 @@ export function closeRing(ring: Pt[]): Ring {
   const open = openRing(ring);
   if (open.length === 0) return [];
   return [...open.map((p) => [p[0], p[1]] as Pt), [open[0]![0], open[0]![1]]];
+}
+
+export const ON_PARCEL_SHARE = 0.5;
+
+function ringBox(ring: Pt[]): [number, number, number, number] {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of ring) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return [minX, minY, maxX, maxY];
+}
+
+export function buildingOnParcel(building: Pt[], parcel: Pt[]): boolean {
+  const [ax, ay, bx, by] = ringBox(building);
+  const [px, py, qx, qy] = ringBox(parcel);
+  if (bx < px || ax > qx || by < py || ay > qy) return false;
+  if (pointInRing(centroidOf(building), openRing(parcel))) return true;
+  const area = ringAreaM2(building);
+  if (area <= 0) return false;
+  const shared = multiAreaM2(clipIntersection([closeRing(building)] as Polygon, [closeRing(parcel)] as Polygon));
+  return shared >= area * ON_PARCEL_SHARE;
 }
 
 export function ringAreaM2(ring: Pt[]): number {

@@ -3,7 +3,7 @@ import type { KeyValueStore } from "./heightOverrides";
 import {
   BLOCK_TYPES,
   DEFAULT_BLOCK_SETTINGS,
-  centroidOf,
+  buildingOnParcel,
   closeRing,
   type AutoLayout,
   type BlockSettings,
@@ -179,13 +179,13 @@ export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null
 type PlanModel = { buildings: BuildingFeat[]; areas: AreaFeat[]; trees?: { at: Pt }[] };
 
 export function plannedParcelRings(parcels: MasterPlanParcel[], plans: ParcelPlan[]): Pt[][] {
-  return parcels.filter((parcel) => plans.some((plan) => plan.parcelId === parcel.id && plan.buildings.length > 0)).map((parcel) => parcel.ring);
+  return parcels.filter((parcel) => plans.some((plan) => plan.parcelId === parcel.id)).map((parcel) => parcel.ring);
 }
 
 export function withoutParcels<M extends PlanModel>(model: M, rings: Pt[][]): M {
   if (rings.length === 0) return model;
   const inside = (p: Pt) => rings.some((ring) => pointInPolygon(p, ring));
-  const kept = model.buildings.filter((building) => !inside(centroidOf(building.ring)));
+  const kept = model.buildings.filter((building) => !rings.some((ring) => buildingOnParcel(building.ring, ring)));
   const trees = model.trees?.filter((tree) => !inside(tree.at));
   return { ...model, buildings: kept, ...(trees ? { trees } : {}) };
 }

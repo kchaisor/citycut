@@ -1,7 +1,5 @@
 import { normaliseZoneCode } from "./buildingUse";
-import { centroidOf, type StandardRules } from "./masterPlan";
-import { pointInRing } from "./useCascade";
-import { openRing } from "./geo";
+import { buildingOnParcel, type StandardRules } from "./masterPlan";
 import type { Pt } from "../types";
 
 export const VIC_STANDARDS = {
@@ -38,10 +36,9 @@ export const VIC_STANDARDS = {
 };
 
 export function parcelZone(ring: Pt[], zoned: { ring: Pt[]; zoneCode: string }[]): string | null {
-  const open = openRing(ring);
   const counts = new Map<string, number>();
   for (const z of zoned) {
-    if (!pointInRing(centroidOf(z.ring), open)) continue;
+    if (!buildingOnParcel(z.ring, ring)) continue;
     const code = z.zoneCode.trim().toUpperCase();
     counts.set(code, (counts.get(code) ?? 0) + 1);
   }
