@@ -56,6 +56,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     walkability,
     needs,
     bikeLinks,
+    windowGaps,
     lineStyles,
     massing,
     model,
@@ -365,6 +366,9 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 needs={analyses.needs && needs.result?.status === "ready" ? needs.result : null}
                 onNeedsPick={analyses.needs && needs.picking ? needs.pickBuilding : null}
                 bike={analyses.bike && bikeLinks.load.state === "ready" ? bikeLinks.load : null}
+                windowGaps={analyses.gaps && drawing === "site" && windowGaps.result ? windowGaps.result : null}
+                windowGapsPicked={windowGaps.picked}
+                onGapPick={analyses.gaps && drawing === "site" ? windowGaps.pickAt : null}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

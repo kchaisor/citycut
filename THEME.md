@@ -455,6 +455,13 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--bike-shared` | `#9E9D24` | Bike links: shared or quiet streets. |
 | `--bike-gap` | `#E53935` | Bike links: breaks between bike routes, drawn as short lines with their length. |
 | `--bike-road-missing` | `#FF8F00` | Bike links: main roads with no bike lane (dashed). |
+| `--gap-band-0` | `#D7263D` | Window gaps: walls under 9 m from the wall opposite (inside Victoria's 9 m overlooking distance), or below the NSW ADG separation. Plan wall line, gap line and legend swatch. |
+| `--gap-band-1` | `#F46036` | Window gaps: walls 9 to 12 m from the wall opposite. |
+| `--gap-band-2` | `#F2C14E` | Window gaps: walls 12 to 18 m from the wall opposite. |
+| `--gap-band-3` | `#5FAD8E` | Window gaps: walls 18 to 24 m from the wall opposite. |
+| `--gap-band-4` | `#3A7CA5` | Window gaps: walls over 24 m from the wall opposite, or meeting the NSW ADG separation. |
+| `--gap-open` | `#B8B4AA` | Window gaps: walls with no facing wall within 40 m (thin plan line and legend swatch). |
+| `--gap-pick` | `#24221C` | Window gaps: picked wall outline, gap labels and their halo text on the plan. |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |

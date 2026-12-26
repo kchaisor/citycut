@@ -38,11 +38,11 @@ describe("initialSolarSettings", () => {
 
 describe("analysis defaults for a new cut", () => {
   it("selects no analysis, so Solar Study, Wind Rose and Viewshed Walk all start off", () => {
-    expect(initialAnalyses("")).toEqual({ solar: false, wind: false, view: false, walk: false, needs: false, bike: false });
+    expect(initialAnalyses("")).toEqual({ solar: false, wind: false, view: false, walk: false, needs: false, bike: false, gaps: false });
   });
 
   it("opens Solar Study only for the solar=path capture preset", () => {
-    expect(initialAnalyses("?solar=path")).toEqual({ solar: true, wind: false, view: false, walk: false, needs: false, bike: false });
+    expect(initialAnalyses("?solar=path")).toEqual({ solar: true, wind: false, view: false, walk: false, needs: false, bike: false, gaps: false });
   });
 
   it("keeps wind off for a new cut even after a visit that left wind on", () => {
