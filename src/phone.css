@@ -7,7 +7,7 @@
   --phone-row2-top: calc(var(--phone-safe-top) + var(--phone-edge) + var(--phone-bar-h) + var(--space-2));
   --phone-dock-h: calc(244px + var(--phone-safe-bottom));
   --phone-console-h: 46px;
-  --phone-panel-h: calc((100dvh - var(--phone-row2-top) - 46px - var(--phone-console-h) - var(--phone-edge) - var(--phone-safe-bottom) - 3 * var(--space-2)) / 2);
+  --phone-panel-h: calc((100dvh - var(--phone-row2-top) - 46px - var(--phone-console-h) - var(--phone-edge) - var(--phone-safe-bottom) - 3 * var(--space-2)) * 0.5);
 }
 
 @media (max-width: 640px) {
@@ -456,5 +456,44 @@
     white-space: normal;
     text-align: center;
     font-size: var(--fs-caption);
+  }
+
+  .model .top-bar-left.studio-header-left {
+    display: none !important;
+  }
+
+  .model .sidebar-brand-bar {
+    top: calc(var(--phone-safe-top) + var(--phone-edge)) !important;
+    left: var(--phone-edge) !important;
+    right: var(--phone-edge) !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    column-gap: var(--space-2) !important;
+  }
+
+  .model .top-bar-center.studio-header-center,
+  .model .top-bar-right.studio-header-right {
+    min-width: 0;
+    max-width: none !important;
+  }
+
+  .model:has(.viewport:not(.sidebar-collapsed)) .right-hud-stack {
+    display: none;
+  }
+
+  .model .left-outliner .master-plan-panel:has(> .panel-toolbar > [aria-pressed="true"]) > :not(.panel-toolbar) {
+    display: none;
+  }
+
+  .model .left-outliner:has(.master-plan-panel > .panel-toolbar > [aria-pressed="true"]) .sidebar-head {
+    display: none;
+  }
+
+  .model .left-outliner .drawer-section {
+    padding-top: var(--space-2) !important;
+  }
+
+  .model .left-outliner .drawer-section > :first-child {
+    margin-top: 0;
   }
 }
