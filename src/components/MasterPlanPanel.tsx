@@ -136,7 +136,7 @@ function HomeSizes({ plan, parcel }: { plan: MasterPlan; parcel: MasterPlanParce
           />
         ))}
       </div>
-      <p className="massing-helper">Smallest sizes and wing depths follow the Parti app. Core sizes and stair distances are guesses until checked against the building code.</p>
+      <p className="massing-helper">Room widths follow Victoria&apos;s Clause 58, stairs follow the 2025 building code, and homes per lift from 10 storeys follow the NSW guide. Home, wing and core sizes are estimates.</p>
       {parcel.settings.homes && (
         <div className="panel-toolbar">
           <button type="button" onClick={() => plan.setHomes(parcel.id, null)}>

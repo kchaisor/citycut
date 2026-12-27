@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel, type ProposedBuilding } from "./masterPlan";
-import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords } from "./masterPlanApartments";
+import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords, windowWallM } from "./masterPlanApartments";
 import { splitBuildings } from "./masterPlanMassing";
 import { autoPlan, planParcel } from "./masterPlanAuto";
 import { setBlockSize, setBlockStoreys } from "./masterPlanEdit";
@@ -24,13 +24,32 @@ describe("apartments and cores", () => {
   });
 
   it("adds stairs until every front door is in reach, with a core that rises above the roof", () => {
-    const short = fitBlock(slab(40, 18), 6, mix);
+    const short = fitBlock(slab(30, 18), 6, mix);
     const long = fitBlock(slab(120, 18), 6, mix);
     expect(short.coreCount).toBe(1);
-    expect(long.coreCount).toBe(Math.ceil((120 - APARTMENTS.liftCore.lengthM) / (2 * APARTMENTS.doorToStairM)));
+    expect(long.coreCount).toBe(3);
     expect(long.cores).toHaveLength(long.coreCount);
     expect(long.coreHeightM).toBeCloseTo(18 + APARTMENTS.coreRiseM);
     expect(long.lifts).toBeGreaterThanOrEqual(1);
+  });
+
+  it("gives every floor two stairs once the top floor is more than 25 m up", () => {
+    expect(fitBlock(slab(30, 18, 9), 9, mix).stairs).toBe(1);
+    expect(fitBlock(slab(30, 18, 10), 10, mix).stairs).toBe(2);
+    const joined = [slab(20, 14, 6), { ...slab(20, 14, 12), ring: rect(20, 0, 20, 14) }, { ...slab(20, 14, 6), ring: rect(40, 0, 20, 14) }];
+    const plan = fitHomes(joined, DEFAULT_BLOCK_SETTINGS.perimeter)!;
+    expect(plan.blocks[1]!.stairs).toBe(2);
+  });
+
+  it("gives enough window wall to the living room and every bedroom", () => {
+    expect([0, 1, 2, 3].map((i) => Math.round(windowWallM(i) * 10) / 10)).toEqual([3.7, 6.9, 10.4, 13.6]);
+  });
+
+  it("shares a lift between 40 homes from 10 storeys and 80 below", () => {
+    const low = fitBlock(slab(60, 18, 9), 9, mix);
+    const high = fitBlock(slab(60, 18, 10), 10, mix);
+    expect(low.lifts).toBe(Math.ceil(low.homes / 80));
+    expect(high.lifts).toBe(Math.min(APARTMENTS.maxLiftsPerCore, Math.ceil(high.homes / 40)));
   });
 
   it("counts homes per floor and follows the chosen sizes", () => {
@@ -63,7 +82,7 @@ describe("apartments and cores", () => {
   });
 
   it("fills leftover frontage with homes and cuts split blocks to whole homes", () => {
-    const fit = fitBlock(slab(37, 18), 6, mix, false, 0);
+    const fit = fitBlock(slab(37, 18), 6, mix, false, []);
     expect(fit.netM2 / fit.gfaM2).toBeCloseTo((18 - APARTMENTS.corridorM) / 18, 2);
     const moduleM = homeModuleM(DEFAULT_BLOCK_SETTINGS.slabs, 18)!;
     const { buildings } = splitBuildings([slab(92, 18)], 7, moduleM);

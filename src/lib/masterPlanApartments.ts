@@ -3,6 +3,7 @@ import { openRing } from "./geo";
 import { offsetMultiPolygon } from "./polygonOffset";
 import { pointInRing } from "./useCascade";
 import { closeRing, polygonAreaM2, type BlockSettings, type HomeMix, type ProposedBuilding } from "./masterPlan";
+import { CORE_RULES, homesPerLift, placeCores } from "./masterPlanCores";
 import { blockFrame } from "./masterPlanEdit";
 import type { Pt, Ring } from "../types";
 
@@ -12,19 +13,17 @@ export const APARTMENTS = {
   guesses: true,
   sizesM2: [37, 50, 70, 90],
   shares: [0.1, 0.4, 0.4, 0.1],
-  rooms: [1, 2, 3, 4],
-  roomFrontageM: 3,
+  bedrooms: [0, 1, 2, 3],
+  livingWidthM: [3.3, 3.3, 3.6, 3.6],
+  bedroomWidthM: 3,
+  wallM: 0.2,
   doubleLoadedFromM: 12.5,
   singleLoadedFromM: 7,
   corridorM: 1.5,
   maxHomeDepthM: 10,
-  doorToStairM: 20,
-  liftCore: { lengthM: 8, depthM: 6 },
-  stairCore: { lengthM: 6, depthM: 3.5 },
-  homesPerLift: 80,
+  doorZoneM: 1,
   maxLiftsPerCore: 4,
   coreRiseM: 2.7,
-  minStoreysForCore: 2,
 };
 
 export type BlockHomes = {
@@ -58,6 +57,27 @@ export function homeMix(settings: BlockSettings): HomeMix {
   const sizesM2 = mix && ok(mix.sizesM2, 4) ? mix.sizesM2.map((v) => Math.max(20, v)) : APARTMENTS.sizesM2;
   const shares = mix && ok(mix.shares, 4) && mix.shares.some((v) => v > 0) ? mix.shares : APARTMENTS.shares;
   return { sizesM2, shares };
+}
+
+export function windowWallM(type: number): number {
+  const A = APARTMENTS;
+  return A.livingWidthM[type]! + A.bedrooms[type]! * A.bedroomWidthM + (A.bedrooms[type]! + 1) * A.wallM;
+}
+
+function homeBays(mix: HomeMix, homeDepthM: number): number[] {
+  return mix.sizesM2.map((size, i) => Math.max(windowWallM(i), size / homeDepthM));
+}
+
+function homeDepth(depthM: number): { sides: number; homeDepthM: number } {
+  const A = APARTMENTS;
+  const sides = depthM >= A.doubleLoadedFromM - 1e-6 ? 2 : 1;
+  return { sides, homeDepthM: Math.min(A.maxHomeDepthM, (depthM - A.corridorM) / sides) };
+}
+
+function endHomeM(depthM: number, mix: HomeMix): number {
+  if (depthM < APARTMENTS.singleLoadedFromM - 1e-6) return 0;
+  const bays = homeBays(mix, homeDepth(depthM).homeDepthM).filter((_, i) => mix.shares[i]! > 0);
+  return Math.max(0, Math.min(...bays) - APARTMENTS.doorZoneM);
 }
 
 function stripDepth(areaM2: number, perimeterM: number, boxWidthM: number): number {
@@ -99,51 +119,86 @@ function coreRect(centre: Pt, u: Pt, v: Pt, lengthM: number, depthM: number): Ri
   return closeRing([at(-hl, -hd), at(hl, -hd), at(hl, hd), at(-hl, hd)]);
 }
 
-function coreSpots(b: ProposedBuilding, frame: ReturnType<typeof blockFrame>, depthM: number, count: number): { at: Pt; u: Pt }[] {
-  const boxArea = (frame.t1 - frame.t0) * (frame.w1 - frame.w0);
-  const area = polygonAreaM2([b.ring, ...b.holes]);
-  if (b.holes.length === 0 && area >= boxArea * 0.85) {
-    const step = (frame.t1 - frame.t0) / count;
-    const wm = (frame.w0 + frame.w1) / 2;
-    return Array.from({ length: count }, (_, k) => {
-      const t = frame.t0 + step * (k + 0.5);
-      return { at: [frame.u[0] * t + frame.v[0] * wm, frame.u[1] * t + frame.v[1] * wm] as Pt, u: frame.u };
-    });
-  }
-  const inset = offsetMultiPolygon([[closeRing(b.ring), ...b.holes]], -Math.max(0.5, depthM / 2 - 0.5));
-  const line = inset.reduce<Pt[] | null>((acc, poly) => (poly[0] && (!acc || polygonAreaM2([poly[0]]) > polygonAreaM2([acc])) ? poly[0] : acc), null);
-  if (!line) return [];
-  const open = openRing(line);
+type Spot = { at: Pt; u: Pt };
+
+function walkRing(ring: Pt[]): { total: number; at: (d: number) => Spot } {
+  const open = openRing(ring);
   const edges = open.map((a, i) => {
     const c = open[(i + 1) % open.length]!;
     return { a, len: Math.hypot(c[0] - a[0], c[1] - a[1]), u: [c[0] - a[0], c[1] - a[1]] as Pt };
   });
   const total = edges.reduce((sum, e) => sum + e.len, 0);
-  const out: { at: Pt; u: Pt }[] = [];
-  for (let k = 0; k < count; k++) {
-    let d = (total * (k + 0.5)) / count;
+  const at = (distance: number): Spot => {
+    let d = total > 0 ? ((distance % total) + total) % total : 0;
     for (const e of edges) {
-      if (d > e.len) {
-        d -= e.len;
-        continue;
-      }
-      const f = e.len > 0 ? d / e.len : 0;
-      out.push({ at: [e.a[0] + e.u[0] * f, e.a[1] + e.u[1] * f], u: e.len > 0 ? [e.u[0] / e.len, e.u[1] / e.len] : [1, 0] });
-      break;
+      if (d <= e.len && e.len > 0) return { at: [e.a[0] + (e.u[0] * d) / e.len, e.a[1] + (e.u[1] * d) / e.len], u: [e.u[0] / e.len, e.u[1] / e.len] };
+      d -= e.len;
     }
-  }
-  return out;
+    return { at: open[0]!, u: [1, 0] };
+  };
+  return { total, at };
 }
 
-function blockSize(b: ProposedBuilding): { areaM2: number; depthM: number; lengthM: number; frame: ReturnType<typeof blockFrame> } {
+const apart = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function wingTip(walk: ReturnType<typeof walkRing>): number {
+  const steps = 48;
+  let best = 0;
+  let bestSum = Infinity;
+  for (let i = 0; i < steps; i++) {
+    const from = (walk.total * i) / steps;
+    let sum = 0;
+    for (let k = 1; k < steps / 2; k += 3) sum += apart(walk.at(from + (walk.total * k) / steps).at, walk.at(from - (walk.total * k) / steps).at);
+    if (sum < bestSum) {
+      bestSum = sum;
+      best = from;
+    }
+  }
+  return best;
+}
+
+function coreSpots(b: ProposedBuilding, size: BlockSize, alongM: number[], startNear: Pt | null): Spot[] {
+  const { frame, areaM2, depthM, lengthM } = size;
+  const boxLengthM = frame.t1 - frame.t0;
+  if (b.holes.length === 0 && areaM2 >= boxLengthM * (frame.w1 - frame.w0) * 0.85) {
+    const wm = (frame.w0 + frame.w1) / 2;
+    const spot = (t: number): Spot => ({ at: [frame.u[0] * t + frame.v[0] * wm, frame.u[1] * t + frame.v[1] * wm], u: frame.u });
+    const flip = startNear !== null && apart(spot(frame.t1).at, startNear) < apart(spot(frame.t0).at, startNear);
+    return alongM.map((m) => {
+      const t = (boxLengthM * m) / lengthM;
+      return spot(flip ? frame.t1 - t : frame.t0 + t);
+    });
+  }
+  const inset = offsetMultiPolygon([[closeRing(b.ring), ...b.holes]], -Math.max(0.5, depthM / 2 - 0.5));
+  const line = inset.reduce<Pt[] | null>((acc, poly) => (poly[0] && (!acc || polygonAreaM2([poly[0]]) > polygonAreaM2([acc])) ? poly[0] : acc), null);
+  if (!line) return [];
+  const walk = walkRing(line);
+  if (b.holes.length > 0) return alongM.map((m) => walk.at((walk.total * m) / lengthM));
+  const pathM = walk.total / 2;
+  const tip = wingTip(walk);
+  const flip = startNear !== null && apart(walk.at(tip + pathM).at, startNear) < apart(walk.at(tip).at, startNear);
+  return alongM.map((m) => {
+    const d = Math.max(0, Math.min(pathM, m - (lengthM - pathM) / 2));
+    return walk.at(tip + (flip ? pathM - d : d));
+  });
+}
+
+type BlockSize = { areaM2: number; depthM: number; lengthM: number; frame: ReturnType<typeof blockFrame> };
+
+function blockSize(b: ProposedBuilding): BlockSize {
   const areaM2 = polygonAreaM2([b.ring, ...b.holes]);
   const frame = blockFrame(b.ring);
   const depthM = stripDepth(areaM2, perimeter(b.ring), frame.w1 - frame.w0);
   return { areaM2, depthM, lengthM: depthM > 0 ? areaM2 / depthM : 0, frame };
 }
 
-function coresFor(lengthM: number): number {
-  return Math.max(1, Math.ceil((lengthM - APARTMENTS.liftCore.lengthM) / (2 * APARTMENTS.doorToStairM)));
+function topFloorM(b: ProposedBuilding): number {
+  return b.storeys > 0 ? (b.heightM * (b.storeys - 1)) / b.storeys : 0;
+}
+
+function ringCentre(ring: Pt[]): Pt {
+  const open = openRing(ring);
+  return [open.reduce((a, p) => a + p[0], 0) / open.length, open.reduce((a, p) => a + p[1], 0) / open.length];
 }
 
 function touches(a: Pt[], b: Pt[], tolM = 0.1): boolean {
@@ -165,50 +220,67 @@ function touches(a: Pt[], b: Pt[], tolM = 0.1): boolean {
   return openRing(a).some((p) => near(p, b)) || openRing(b).some((p) => near(p, a));
 }
 
-function sharedCores(buildings: ProposedBuilding[]): number[] {
-  const group = buildings.map((_, i) => i);
-  const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i]!)));
-  for (let i = 0; i < buildings.length; i++) {
-    for (let j = i + 1; j < buildings.length; j++) {
-      if (buildings[i]!.role === buildings[j]!.role && touches(buildings[i]!.ring, buildings[j]!.ring)) group[root(i)] = root(j);
-    }
+type SharedCores = { members: number[]; storeys: number; alongM: number[][]; startNear: (Pt | null)[] };
+
+function sharedCores(buildings: ProposedBuilding[], mix: HomeMix): SharedCores[] {
+  const joined = buildings.map((a, i) => buildings.flatMap((b, j) => (i !== j && a.role === b.role && touches(a.ring, b.ring) ? [j] : [])));
+  const sizes = buildings.map(blockSize);
+  const centres = buildings.map((b) => ringCentre(b.ring));
+  const towers = buildings.filter((b) => b.role === "tower");
+  const above = (i: number) => (buildings[i]!.role === "podium" ? towers.filter((t) => pointInRing(ringCentre(t.ring), buildings[i]!.ring)) : []);
+  const seen = new Set<number>();
+  const groups: SharedCores[] = [];
+  const order = buildings.map((_, i) => i).sort((a, b) => joined[a]!.length - joined[b]!.length || a - b);
+  for (const first of order) {
+    if (seen.has(first)) continue;
+    const members: number[] = [];
+    const walk = (i: number) => {
+      seen.add(i);
+      members.push(i);
+      for (const j of joined[i]!) if (!seen.has(j)) walk(j);
+    };
+    walk(first);
+    const whole = members.flatMap((i) => [buildings[i]!, ...above(i)]);
+    const parts = members.map((i) => ({ lengthM: sizes[i]!.lengthM, storeys: buildings[i]!.storeys }));
+    const startNear = members.map((i, k): Pt | null => {
+      if (k > 0) return centres[members[k - 1]!]!;
+      const next = members[1];
+      return next === undefined ? null : [2 * centres[i]![0] - centres[next]![0], 2 * centres[i]![1] - centres[next]![1]];
+    });
+    groups.push({
+      members,
+      storeys: Math.max(...whole.map((b) => b.storeys)),
+      alongM: placeCores(parts, Math.max(...whole.map(topFloorM)), Math.min(...members.map((i) => endHomeM(sizes[i]!.depthM, mix)))),
+      startNear,
+    });
   }
-  const lengths = buildings.map((b) => blockSize(b).lengthM);
-  const out = buildings.map(() => 0);
-  const members = new Map<number, number[]>();
-  buildings.forEach((_, i) => members.set(root(i), [...(members.get(root(i)) ?? []), i]));
-  for (const list of members.values()) {
-    const ordered = [...list].sort((x, y) => lengths[y]! - lengths[x]!);
-    let left = coresFor(list.reduce((sum, i) => sum + lengths[i]!, 0));
-    for (let k = 0; left > 0; k = (k + 1) % ordered.length, left--) out[ordered[k]!]! += 1;
-  }
-  return out;
+  return groups;
 }
 
 export function homeModuleM(settings: BlockSettings, depthM: number): number | null {
   if (settings.type === "townhouses" || depthM < APARTMENTS.singleLoadedFromM) return null;
   const mix = homeMix(settings);
-  const sides = depthM >= APARTMENTS.doubleLoadedFromM ? 2 : 1;
-  const homeDepthM = Math.min(APARTMENTS.maxHomeDepthM, (depthM - APARTMENTS.corridorM) / sides);
+  const { sides, homeDepthM } = homeDepth(depthM);
   const sum = mix.shares.reduce((a, b) => a + b, 0);
-  const meanBay = mix.sizesM2.reduce((acc, size, i) => acc + (mix.shares[i]! / sum) * Math.max(APARTMENTS.rooms[i]! * APARTMENTS.roomFrontageM, size / homeDepthM), 0);
+  const meanBay = homeBays(mix, homeDepthM).reduce((acc, bay, i) => acc + (mix.shares[i]! / sum) * bay, 0);
   return meanBay / sides;
 }
 
-export function fitBlock(b: ProposedBuilding, floors: number, mix: HomeMix, withCores = true, coresHere?: number): BlockHomes {
+export function fitBlock(b: ProposedBuilding, floors: number, mix: HomeMix, withCores = true, coresAlongM?: number[], startNear: Pt | null = null): BlockHomes {
   const A = APARTMENTS;
-  const { areaM2, depthM, lengthM, frame } = blockSize(b);
+  const { liftCore, stairCore } = CORE_RULES;
+  const block = blockSize(b);
+  const { areaM2, depthM, lengthM } = block;
   const gfaM2 = areaM2 * floors;
   const empty: BlockHomes = { counts: [0, 0, 0, 0], homes: 0, netM2: 0, gfaM2, loaded: null, cores: [], coreCount: 0, lifts: 0, stairs: 0, coreHeightM: b.heightM + A.coreRiseM };
   if (floors <= 0 || depthM < A.singleLoadedFromM - 1e-6) return empty;
-  const loaded = depthM >= A.doubleLoadedFromM - 1e-6 ? "double" : "single";
-  const sides = loaded === "double" ? 2 : 1;
-  const homeDepthM = Math.min(A.maxHomeDepthM, (depthM - A.corridorM) / sides);
-  const needsCore = b.storeys >= A.minStoreysForCore;
-  const coreCount = needsCore ? (coresHere ?? coresFor(lengthM)) : 0;
-  const coreLenM = coreCount > 0 ? A.liftCore.lengthM + (coreCount - 1) * A.stairCore.lengthM : 0;
+  const { sides, homeDepthM } = homeDepth(depthM);
+  const loaded = sides === 2 ? "double" : "single";
+  const alongM = coresAlongM ?? placeCores([{ lengthM, storeys: b.storeys }], topFloorM(b), endHomeM(depthM, mix))[0]!;
+  const coreCount = alongM.length;
+  const coreLenM = coreCount > 0 ? liftCore.lengthM + (coreCount - 1) * stairCore.lengthM : 0;
   const frontageM = Math.max(0, lengthM * sides - (sides === 2 ? coreLenM : 0));
-  const bays = mix.sizesM2.map((size, i) => Math.max(A.rooms[i]! * A.roomFrontageM, size / homeDepthM));
+  const bays = homeBays(mix, homeDepthM);
   const shareSum = mix.shares.reduce((a, s) => a + s, 0);
   const meanBay = mix.shares.reduce((sum, s, i) => sum + (s / shareSum) * bays[i]!, 0);
   let perFloor = share(Math.floor(frontageM / meanBay), mix.shares);
@@ -234,12 +306,12 @@ export function fitBlock(b: ProposedBuilding, floors: number, mix: HomeMix, with
   const counts = perFloor.map((n) => n * floors);
   const homes = counts.reduce((a, n) => a + n, 0);
   const netM2 = homes > 0 ? Math.min(gfaM2, frontageM * homeDepthM * floors) : 0;
-  const lifts = coreCount > 0 ? Math.min(A.maxLiftsPerCore, Math.max(1, Math.ceil(homes / A.homesPerLift))) : 0;
+  const lifts = coreCount > 0 ? Math.min(A.maxLiftsPerCore, Math.max(1, Math.ceil(homes / homesPerLift(b.storeys)))) : 0;
   const cores: Ring[] = [];
   if (withCores && coreCount > 0) {
     const liftAt = Math.floor(coreCount / 2);
-    for (const [k, spot] of coreSpots(b, frame, depthM, coreCount).entries()) {
-      const size = k === liftAt ? A.liftCore : A.stairCore;
+    for (const [k, spot] of coreSpots(b, block, alongM, startNear).entries()) {
+      const size = k === liftAt ? liftCore : stairCore;
       const rect = coreRect(spot.at, spot.u, [-spot.u[1], spot.u[0]], size.lengthM, Math.min(size.depthM, depthM));
       const clipped = clipIntersectionRaw([[closeRing(b.ring), ...b.holes]], [[rect]]);
       const best = clipped.reduce<Ring | null>((acc, poly) => {
@@ -257,18 +329,29 @@ export function fitHomes(buildings: ProposedBuilding[], settings: BlockSettings,
   if (settings.type === "townhouses") return null;
   const mix = homeMix(settings);
   const towers = buildings.filter((b) => b.role === "tower");
-  const shared = sharedCores(buildings);
+  const groups = sharedCores(buildings, mix);
   const blocks = buildings.map((b, i) => {
+    const group = groups.find((g) => g.members.includes(i))!;
+    const k = group.members.indexOf(i);
     const floors = b.role === "tower" ? Math.max(0, b.storeys - Math.min(settings.podiumStoreys, b.storeys)) : b.storeys;
-    const fit = fitBlock(b, floors, mix, withCores, shared[i]);
+    const fit = fitBlock(b, floors, mix, withCores, group.alongM[k], group.startNear[k]);
     if (b.role !== "podium" || towers.length === 0) return fit;
     const cores = fit.cores.filter((core) => {
-      const open = openRing(core);
-      const c: Pt = [open.reduce((a, p) => a + p[0], 0) / open.length, open.reduce((a, p) => a + p[1], 0) / open.length];
+      const c = ringCentre(core);
       return !towers.some((t) => pointInRing(c, t.ring));
     });
     return { ...fit, cores };
   });
+  for (const group of groups) {
+    const served = group.members.map((i) => blocks[i]!).filter((b) => b.lifts > 0);
+    let missing = Math.ceil(group.members.reduce((sum, i) => sum + blocks[i]!.homes, 0) / homesPerLift(group.storeys)) - served.reduce((sum, b) => sum + b.lifts, 0);
+    while (missing > 0) {
+      const next = served.filter((b) => b.lifts < APARTMENTS.maxLiftsPerCore).sort((a, b) => a.lifts - b.lifts)[0];
+      if (!next) break;
+      next.lifts += 1;
+      missing -= 1;
+    }
+  }
   const sum = (pick: (b: BlockHomes) => number) => blocks.reduce((a, b) => a + pick(b), 0);
   const gfaM2 = sum((b) => b.gfaM2);
   const netM2 = sum((b) => b.netM2);
