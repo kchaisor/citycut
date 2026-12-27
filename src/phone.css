@@ -449,6 +449,15 @@
     padding: var(--space-3);
   }
 
+  .model .master-plan-pill {
+    bottom: calc(var(--phone-edge) + var(--phone-console-h) + var(--space-2) + var(--phone-safe-bottom));
+    max-width: calc(100vw - 2 * var(--phone-edge));
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: center;
+    font-size: var(--fs-caption);
+  }
+
   .model .top-bar-left.studio-header-left {
     display: none !important;
   }

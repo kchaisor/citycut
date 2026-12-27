@@ -24,6 +24,7 @@ import type { AreaFeat, BuildingFeat, BuildingUse, CityModel, Pt, Ring, RoadGrad
 
 export const PROPOSED_LAYER = "Proposed";
 export const PROPOSED_BUCKET = "Buildings::Proposed";
+export const PROPOSED_CORE_BUCKET = "Buildings::Proposed cores";
 
 export function proposedParcelOrder(buildings: readonly BuildingFeat[]): Map<string, number> {
   const order = new Map<string, number>();
@@ -633,6 +634,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
   const byHeight = Boolean(options.colourByHeight) && !bySource && !options.splitBuildings;
   const uniform = Boolean(options.uniformBuildings) && !bySource && !byHeight && !options.splitBuildings;
   const proposedFill = getColour("--proposed-building");
+  const coreFill = getColour("--proposed-core");
   const parcelOrder = proposedParcelOrder(model.buildings);
   if (options.splitBuildings) {
     for (const building of model.buildings) {
@@ -642,7 +644,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
       const proposedParcel = building.proposed ? parcelOrder.get(building.proposed.parcelId) : undefined;
       const name =
         proposedParcel !== undefined ? `${PROPOSED_LAYER}::Parcel ${proposedParcel}` : onSite ? siteLayerName : buildingLayerName(building.use);
-      const color = proposedParcel !== undefined ? proposedFill : onSite ? siteFill : BUILDING_USE_META[building.use].color;
+      const color = proposedParcel !== undefined ? (building.proposed?.role === "core" ? coreFill : proposedFill) : onSite ? siteFill : BUILDING_USE_META[building.use].color;
       const material = paint(matteStandardMaterial({ color }), SURFACE.building);
       material.name = name;
       for (const geometry of geometries) {
@@ -660,7 +662,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
     const buckets = new Map<string, MergeEntry[]>();
     const bucketMinBaseY = new Map<string, number>();
     const bucketName = (building: BuildingFeat) => {
-      if (building.proposed) return PROPOSED_BUCKET;
+      if (building.proposed) return building.proposed.role === "core" ? PROPOSED_CORE_BUCKET : PROPOSED_BUCKET;
       if (bySource) return `source:${building.source}`;
       if (byHeight) return heightBandLayerName(heightBandIndex(building));
       if (uniform) return "Buildings";
@@ -727,10 +729,11 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
       const use = (Object.keys(BUILDING_USE_META) as BuildingUse[]).find(
         (key) => buildingLayerName(key) === name,
       );
-      const proposedBucket = name === PROPOSED_BUCKET;
+      const proposedBucket = name === PROPOSED_BUCKET || name === PROPOSED_CORE_BUCKET;
+      const bucketFill = name === PROPOSED_CORE_BUCKET ? coreFill : proposedFill;
       const heightBand = byHeight ? heightBandFromLayerName(name) : undefined;
       const color = proposedBucket
-        ? proposedFill
+        ? bucketFill
         : (sourceMeta?.color ??
           (heightBand !== undefined
             ? heightBandColour(heightBand)
@@ -749,7 +752,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
         buildings.userData.introBuildingBucket = radialBucket;
         buildings.userData.introBaseY = bucketMinBaseY.get(bucketKey) ?? 0;
       }
-      const layerColor = proposedBucket ? hexRgb(proposedFill) : use && !uniform ? hexRgb(BUILDING_USE_META[use].color) : undefined;
+      const layerColor = proposedBucket ? hexRgb(bucketFill) : use && !uniform ? hexRgb(BUILDING_USE_META[use].color) : undefined;
       if (layerColor) {
         buildings.traverse((child) => {
           child.userData.layerColor = layerColor;

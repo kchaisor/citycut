@@ -218,6 +218,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--height-band-6` | `#243B52` | 3D Height view style and its key: buildings 51+ storeys (recorded storeys, else height ÷ 3 m). |
 | `--site-building` | `#FFF500` | Buildings on the searched property: site plan, 3D, Rhino `Buildings::Site`, and Illustrator Site buildings layer. Manual-height amber and uniform colour apply to non-site buildings only; site buildings stay yellow unless manual-height tint is on for that building (manual wins in 3D). |
 | `--proposed-building` | `#DCE6F2` | Master plan buildings generated in a parcel: 3D, site plan, Rhino `Proposed` layer and the Illustrator Proposed layer. |
+| `--proposed-core` | `#8A97A8` | Lift and stair cores in master plan blocks, rising above the roof in 3D, the site plan and exports. |
 | `--masterplan-parcel` | `#2F7DE1` | Master plan parcel outlines and the corners of a parcel being drawn, in 3D and on the site plan. |
 | `--imported-massing` | `#FFFFFF` | Fallback fill for imported .3dm massing in 3D, Drawing (site plan, figure-ground, exploded axo, isometric), .ai and .3dm, used only when a building has no colour set. Imported buildings normally take their use colour (`--use-unclassified` with no use), or the file colour from the Colour picker in Import (stored with the model). |
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
