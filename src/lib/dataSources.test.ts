@@ -58,6 +58,20 @@ describe("buildDataSources", () => {
     expect(rows.find((row) => row.id === "com-heights")?.detail).toContain("1,210 buildings measured");
   });
 
+  it("marks live zones partial when the tiles covered the cut, failed when they did not", () => {
+    const rowFor = (coveredByTiles: boolean) =>
+      buildDataSources({
+        model: model({
+          useTierFailures: [{ id: "zone", tier: "zone", message: "zones unavailable", ...(coveredByTiles ? { coveredByTiles } : {}) }],
+        }),
+        comHeights: "on",
+        comMeasuredCount: 0,
+        comError: null,
+      }).find((row) => row.id === "zones")!;
+    expect(rowFor(true)).toMatchObject({ status: "partial", detail: "Zones from the building use tiles" });
+    expect(rowFor(false)).toMatchObject({ status: "failed", detail: "Some buildings may show as unclassified" });
+  });
+
   it("offers Retry on failed CoM heights and keeps the error", () => {
     const rows = buildDataSources({
       model: model(),

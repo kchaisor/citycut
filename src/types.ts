@@ -42,6 +42,7 @@ export type UseTierFailure = {
   tier: "zone" | "enrichment_tiles" | "enrichment_coverage";
   id: string;
   message: string;
+  coveredByTiles?: boolean;
 };
 
 export type BuildingHeightTier =
