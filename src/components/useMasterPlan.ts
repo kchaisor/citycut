@@ -14,7 +14,7 @@ import {
 } from "../lib/masterPlan";
 import { MasterPlanLayer } from "../lib/masterPlanLayer";
 import { useMasterPlanPlayback, type MasterPlanPlaybackState } from "./useMasterPlanPlayback";
-import { NSW_LOTS_ATTRIBUTION, lotAtPoint } from "../lib/masterPlanPick";
+import { NSW_LOTS_ATTRIBUTION, lotAtPoint, siteParcelRing } from "../lib/masterPlanPick";
 import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
 import { ruledSettings, type SiteContext } from "../lib/masterPlanAuto";
 import { BLOCK_EDIT, blocksFromPlan, moveBlock, resizeBlock, setBlockStoreys } from "../lib/masterPlanEdit";
@@ -74,18 +74,6 @@ export type BlockRef = { parcelId: string; index: number };
 
 function newId(): string {
   return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
-export function siteParcelRing(model: Pick<CityModel, "siteBoundaryLines">): Pt[] | null {
-  let best: Pt[] | null = null;
-  for (const line of model.siteBoundaryLines ?? []) {
-    if (line.length < 4) continue;
-    const a = line[0]!;
-    const b = line[line.length - 1]!;
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5) continue;
-    if (!best || line.length > best.length) best = line;
-  }
-  return best ? closeRing(best) : null;
 }
 
 export function useMasterPlan(model: CityModel): MasterPlan {

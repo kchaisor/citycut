@@ -934,6 +934,7 @@ export default function App() {
       let siteParcelPfi: string | null = null;
       let siteParcelSpi: string | null = null;
       let siteBoundaryLines: CityModel["siteBoundaryLines"];
+      let siteParcelRings: CityModel["siteParcelRings"];
       let siteBuildingIds: number[] | undefined;
       let siteNote: string | null = null;
       let siteBuildingQa: CityModel["siteBuildingQa"];
@@ -957,6 +958,7 @@ export default function App() {
         siteParcelPfi = site.parcel?.parcelPfi ?? null;
         siteParcelSpi = site.parcel?.parcelSpi ?? null;
         siteBoundaryLines = site.parcel?.boundaryLines;
+        siteParcelRings = site.parcel?.polygons.map((poly) => poly.outer);
         siteBuildingIds = site.siteBuildingIds;
         siteNote = site.note;
         const attribution = siteAttributionNote(site);
@@ -1030,6 +1032,7 @@ export default function App() {
         siteParcelPfi,
         siteParcelSpi,
         siteBoundaryLines,
+        siteParcelRings,
         siteBuildingIds,
         siteNote,
         siteBuildingQa,

@@ -6,8 +6,9 @@ export const CORE_RULES = {
   betweenStairsM: { sprinklered: 60, other: 45 },
   minApartM: 9,
   tallStairsPerFloor: 2,
-  liftCore: { lengthM: 8, depthM: 6 },
-  stairCore: { lengthM: 6, depthM: 3.5 },
+  liftCore: { lengthsM: [5.5, 8, 10, 12], depthM: 6 },
+  stairCore: { lengthM: 5, depthM: 3 },
+  endInsetM: 4,
   homesPerLift: { from10Storeys: 40, lower: 80 },
   fewerHomesPerLiftFrom: 10,
 };
@@ -20,6 +21,11 @@ export function stairRule(storeys: number, topFloorM: number): StairRule {
   const tall = topFloorM > R.tallAboveM + 1e-6;
   const kind = !tall && storeys >= R.sprinkleredFromStoreys ? "sprinklered" : "other";
   return { doorM: R.doorToStairM[kind], apartM: R.betweenStairsM[kind], perFloor: tall ? R.tallStairsPerFloor : 1 };
+}
+
+export function liftCoreLengthM(lifts: number): number {
+  const lengths = CORE_RULES.liftCore.lengthsM;
+  return lengths[Math.max(1, Math.min(lengths.length, lifts)) - 1]!;
 }
 
 export function homesPerLift(storeys: number): number {
@@ -37,7 +43,7 @@ export function placeCores(parts: WingPart[], topFloorM: number, endHomeM = 0): 
   }
   const out: number[][] = parts.map(() => []);
   const halfStair = R.stairCore.lengthM / 2;
-  const edge = (i: number) => Math.min(R.liftCore.lengthM / 2, parts[i]!.lengthM / 2);
+  const edge = (i: number) => Math.min(R.endInsetM, parts[i]!.lengthM / 2);
   const add = (atM: number, first: number, last: number) => {
     let i = first;
     while (i < last && atM >= starts[i]! + parts[i]!.lengthM) i++;
@@ -61,7 +67,7 @@ export function placeCores(parts: WingPart[], topFloorM: number, endHomeM = 0): 
     const to = starts[last]! + parts[last]!.lengthM;
     const length = to - from;
     const reach = rule.doorM + halfStair + endHomeM;
-    const apart = first === last ? rule.apartM : rule.apartM - R.liftCore.lengthM / 2;
+    const apart = first === last ? rule.apartM : rule.apartM - R.endInsetM;
     const placed = () =>
       out
         .flatMap((cores, i) => (i >= first && i <= last ? cores.map((c) => starts[i]! + c) : []))
