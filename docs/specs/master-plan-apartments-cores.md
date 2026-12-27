@@ -19,7 +19,7 @@ These figures come from Parti's reports, as relayed on 26 Dec 2026. I couldn't r
 - Front door to stair (NCC 2025 D2D5, Specification 18): 12 m from 4 storeys up to 25 m effective height, where sprinklers are required (E1D6). 6 m in lower and taller buildings. The last door is taken as 1 m inside the near edge of the narrowest home.
 - Stairs on every floor (D2D3): at least two once the top floor is more than 25 m above the ground floor. In stepped blocks each run of floors is checked at its own height.
 - Between stairs (D2D6): at most 60 m where the 12 m distance applies, otherwise 45 m, and at least 9 m where the length allows.
-- Window wall (VPP Clause 58.07 Standard D26): living room 3.3 m, or 3.6 m with two or more bedrooms, plus 3 m a bedroom and 0.2 m a wall (*guess*). That gives 3.7, 6.9, 10.4 and 13.6 m.
+- Window wall (VPP Clause 58.07 Standard D26): living room 3.3 m, or 3.6 m with two or more bedrooms, plus 3 m a bedroom and 0.2 m a wall (*guess*), with party walls shared between neighbours. That gives 3.5, 6.7, 10.2 and 13.4 m.
 - Homes per lift: 40 from 10 storeys (NSW Apartment Design Guide 4F-1), 80 below (*guess*). No Victorian figure was found.
 - Still estimates: home sizes, home depth, corridor, wing depths, lift core 8 × 6 m, stair core 6 × 3.5 m, 4 lifts at most, and the 2.7 m rise.
 

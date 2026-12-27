@@ -42,7 +42,7 @@ describe("apartments and cores", () => {
   });
 
   it("gives enough window wall to the living room and every bedroom", () => {
-    expect([0, 1, 2, 3].map((i) => Math.round(windowWallM(i) * 10) / 10)).toEqual([3.7, 6.9, 10.4, 13.6]);
+    expect([0, 1, 2, 3].map((i) => Math.round(windowWallM(i) * 10) / 10)).toEqual([3.5, 6.7, 10.2, 13.4]);
   });
 
   it("shares a lift between 40 homes from 10 storeys and 80 below", () => {
@@ -85,7 +85,7 @@ describe("apartments and cores", () => {
     const fit = fitBlock(slab(37, 18), 6, mix, false, []);
     expect(fit.netM2 / fit.gfaM2).toBeCloseTo((18 - APARTMENTS.corridorM) / 18, 2);
     const moduleM = homeModuleM(DEFAULT_BLOCK_SETTINGS.slabs, 18)!;
-    const { buildings } = splitBuildings([slab(92, 18)], 7, moduleM);
+    const { buildings } = splitBuildings([slab(93, 18)], 7, moduleM);
     expect(buildings.length).toBeGreaterThan(1);
     for (const b of buildings) {
       const len = Math.max(...b.ring.map((p) => p[0])) - Math.min(...b.ring.map((p) => p[0]));
