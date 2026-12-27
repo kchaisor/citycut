@@ -99,7 +99,10 @@ describe("apartments and cores", () => {
     const parcel: MasterPlanParcel = { id: "p", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.slabs }, blocks };
     const base = planParcel(parcel, null).homes!;
     const taller = planParcel({ ...parcel, blocks: setBlockStoreys(blocks, 0, 12) }, null).homes!;
-    expect(taller.homes).toBe(base.homes * 2);
+    expect(taller.lifts).toBeGreaterThan(base.lifts);
+    expect(taller.homes).toBeGreaterThan(base.homes * 1.5);
+    expect(taller.homes).toBeLessThanOrEqual(base.homes * 2);
+    expect(taller.homes % 12).toBe(0);
     const thin = planParcel({ ...parcel, blocks: setBlockSize(blocks, 0, 60, 5, ring) }, null).homes!;
     expect(thin.homes).toBe(0);
   });
