@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MasterPlanParcel, ParcelPlan } from "../lib/masterPlan";
+import { BLOCK_TYPE_LABEL, type MasterPlanParcel, type ParcelPlan } from "../lib/masterPlan";
 import { MasterPlanPlayback } from "../lib/masterPlanPlayback";
 import type { CityModel } from "../types";
 
@@ -16,7 +16,7 @@ export type MasterPlanPlaybackState = {
 function finalLabel(plan: ParcelPlan): string {
   const rules = plan.layout?.rules;
   const storeys = Math.max(0, ...plan.buildings.map((b) => b.storeys));
-  return `Massing updated · ${rules ? `Clause ${rules.clause}` : "typical sizes"} · ${storeys} storeys`;
+  return `Massing updated · ${plan.built ? `${BLOCK_TYPE_LABEL[plan.built.type]} · ` : ""}${rules ? `Clause ${rules.clause}` : "typical sizes"} · ${storeys} storeys`;
 }
 
 export function useMasterPlanPlayback(
@@ -29,9 +29,11 @@ export function useMasterPlanPlayback(
   const [pill, setPill] = useState<string | null>(null);
   const [showSearch, setShowSearchState] = useState(() => window.localStorage.getItem(PLAYBACK_KEY) !== "off");
   const seen = useRef<WeakSet<ParcelPlan> | null>(null);
+  const opening = useRef(new Set<string>());
 
   useEffect(() => {
     seen.current = null;
+    opening.current.clear();
     return () => playback.stop();
   }, [playback]);
 
@@ -42,6 +44,11 @@ export function useMasterPlanPlayback(
     for (const plan of plans) {
       if (known.has(plan)) continue;
       known.add(plan);
+      if (plan.compare && plan.compare.done < plan.compare.total) {
+        if (first) opening.current.add(plan.parcelId);
+        continue;
+      }
+      if (opening.current.delete(plan.parcelId)) continue;
       if (first || !showSearch || !plan.tries || plan.tries.length < 2) continue;
       const parcel = parcels.find((p) => p.id === plan.parcelId);
       if (!parcel?.settings.auto) continue;

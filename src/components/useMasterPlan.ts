@@ -2,9 +2,10 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import { openRing } from "../lib/geo";
 import {
   DEFAULT_BLOCK_SETTINGS,
+  FLOOR_RATIO,
   closeRing,
   totalStats,
-  type BlockSettings,
+  type BlockNumberKey,
   type HomeMix,
   type BlockType,
   type EditedBlock,
@@ -17,6 +18,7 @@ import { useMasterPlanPlayback, type MasterPlanPlaybackState } from "./useMaster
 import { NSW_LOTS_ATTRIBUTION, lotAtPoint, siteParcelRing } from "../lib/masterPlanPick";
 import { VICMAP_PROPERTY_ATTRIBUTION } from "../lib/vicmapSiteParcel";
 import { ruledSettings, type SiteContext } from "../lib/masterPlanAuto";
+import { builtSettings, comparesTypes, runCompare } from "../lib/masterPlanCompare";
 import { BLOCK_EDIT, blocksFromPlan, moveBlock, resizeBlock, setBlockStoreys } from "../lib/masterPlanEdit";
 import { BlockEditHandles, type BlockDrag } from "../lib/masterPlanEditHandles";
 import { groundHeightAt } from "../lib/viewshed";
@@ -34,6 +36,7 @@ import {
 import type { CityModel, Pt } from "../types";
 
 export const CLOSE_SNAP_M = 6;
+const COMPARE_SLICE_MS = 12;
 
 export type MasterPlan = {
   parcels: MasterPlanParcel[];
@@ -55,7 +58,10 @@ export type MasterPlan = {
   finishDraft: () => void;
   addSiteParcel: () => void;
   setType: (id: string, type: BlockType) => void;
-  setSetting: (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">, value: number) => void;
+  setBestType: (id: string) => void;
+  setFloorRatio: (id: string, ratio: number) => void;
+  pickOption: (id: string, key: string) => void;
+  setSetting: (id: string, key: BlockNumberKey, value: number) => void;
   setHomes: (id: string, homes: HomeMix | null) => void;
   setAuto: (id: string, on: boolean) => void;
   remove: (id: string) => void;
@@ -98,9 +104,24 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     };
   }, [model.center.lat, model.center.lon, model.roads, model.buildings]);
   const plannedParcels = useDeferredValue(parcels);
-  const plans = useMemo(() => planParcels(plannedParcels, siteContext), [plannedParcels, siteContext]);
+  const [compared, setCompared] = useState(0);
+  const plans = useMemo(() => planParcels(plannedParcels, siteContext, compared), [plannedParcels, siteContext, compared]);
+  const comparing = plans.find((plan) => plan.compare && plan.compare.done < plan.compare.total) ?? null;
+  const comparingId = comparing?.parcelId ?? null;
+  useEffect(() => {
+    const parcel = plannedParcels.find((p) => p.id === comparingId);
+    if (!parcel || !comparesTypes(parcel)) return;
+    let timer = 0;
+    const slice = () => {
+      if (runCompare(parcel, siteContext, COMPARE_SLICE_MS)) setCompared((n) => n + 1);
+      else timer = window.setTimeout(slice, 0);
+    };
+    timer = window.setTimeout(slice, 0);
+    return () => window.clearTimeout(timer);
+  }, [comparingId, plannedParcels, siteContext]);
   const total = useMemo(() => totalStats(plans), [plans]);
-  const search = useMasterPlanPlayback(model, parcels, plans);
+  const playback = useMasterPlanPlayback(model, parcels, plans);
+  const search = useMemo(() => (comparingId ? { ...playback, pill: "Comparing block types" } : playback), [playback, comparingId]);
   const siteRing = useMemo(() => siteParcelRing(model), [model]);
   const hasNswLots = (model.nsw?.lots?.length ?? 0) > 0;
   const pickCredit = useMemo(
@@ -138,7 +159,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
         id: newId(),
         ring: closeRing(ring),
         source,
-        settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter },
+        settings: { ...DEFAULT_BLOCK_SETTINGS.perimeter, anyType: true },
       };
       const stored = storedParcelFromLocal(parcel, model.center);
       setStore((prev) => {
@@ -228,11 +249,31 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     [update],
   );
 
+  const setBestType = useCallback(
+    (id: string) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: true, anyType: true, layout: null, choice: null }, blocks: null })),
+    [update],
+  );
+
+  const setFloorRatio = useCallback(
+    (id: string, ratio: number) => {
+      if (!Number.isFinite(ratio) || ratio <= 0) return;
+      update(id, (p) => ({ ...p, settings: { ...p.settings, floorRatio: Math.min(FLOOR_RATIO.max, Math.max(FLOOR_RATIO.min, ratio)), choice: null } }));
+    },
+    [update],
+  );
+
+  const pickOption = useCallback(
+    (id: string, choice: string) => update(id, (p) => ({ ...p, settings: { ...p.settings, choice } })),
+    [update],
+  );
+
   const setSetting = useCallback(
-    (id: string, key: Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">, value: number) => {
+    (id: string, key: BlockNumberKey, value: number) => {
       if (!Number.isFinite(value)) return;
-      const chosen = plans.find((plan) => plan.parcelId === id)?.layout ?? null;
-      update(id, (p) => {
+      const current = plans.find((plan) => plan.parcelId === id) ?? null;
+      const chosen = current?.layout ?? null;
+      update(id, (was) => {
+        const p = { ...was, settings: builtSettings(was.settings, was.settings.auto ? current : null) };
         const layout = p.settings.auto ? chosen : (p.settings.layout ?? null);
         const frozen = layout
           ? { ...layout, rules: null, ...(key === "depthM" ? { depthM: value } : {}), ...(key === "gapM" ? { gapM: value } : {}), ...(key === "storeys" ? { storeyMix: null } : {}) }
@@ -250,8 +291,12 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   );
 
   const setAuto = useCallback(
-    (id: string, on: boolean) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: on, layout: null }, blocks: null })),
-    [update],
+    (id: string, on: boolean) =>
+      update(id, (p) => {
+        const settings = on ? p.settings : builtSettings(p.settings, plans.find((plan) => plan.parcelId === id));
+        return { ...p, settings: { ...settings, auto: on, layout: null, choice: null }, blocks: null };
+      }),
+    [update, plans],
   );
 
   const remove = useCallback(
@@ -271,7 +316,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
       const blocks = fn(current, parcel.ring);
       if (blocks === current) return;
       const chosen = parcel.settings.auto ? (plan.layout ?? null) : (parcel.settings.layout ?? null);
-      const next: MasterPlanParcel = { ...parcel, settings: { ...parcel.settings, auto: false, layout: chosen }, blocks };
+      const settings = builtSettings(parcel.settings, parcel.settings.auto ? plan : null);
+      const next: MasterPlanParcel = { ...parcel, settings: { ...settings, auto: false, layout: chosen }, blocks };
       persistUndoable(upsertStoredParcel(store, storedParcelFromLocal(next, model.center)));
       setSelectedBlock((prev) => (prev && prev.parcelId === id && prev.index >= blocks.length ? null : prev));
     },
@@ -316,7 +362,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   );
 
   const resetEdits = useCallback(
-    (id: string) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: true, layout: null }, blocks: null })),
+    (id: string) => update(id, (p) => ({ ...p, settings: { ...p.settings, auto: true, layout: null, choice: null }, blocks: null })),
     [update],
   );
 
@@ -348,6 +394,9 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     finishDraft,
     addSiteParcel,
     setType,
+    setBestType,
+    setFloorRatio,
+    pickOption,
     setSetting,
     setHomes,
     setAuto,

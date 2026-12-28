@@ -5,6 +5,7 @@ import {
   DEFAULT_BLOCK_SETTINGS,
   buildingOnParcel,
   closeRing,
+  ringAreaM2,
   type AutoLayout,
   type BlockSettings,
   type EditedBlock,
@@ -14,7 +15,8 @@ import {
   type StandardRules,
 } from "./masterPlan";
 import { pointInPolygon } from "./useCascade";
-import { planParcel, type SiteContext } from "./masterPlanAuto";
+import type { SiteContext } from "./masterPlanAuto";
+import { compareProgress, comparesTypes, planParcel } from "./masterPlanCompare";
 import type { AreaFeat, BuildingFeat, LonLat, Pt } from "../types";
 
 export const MASTER_PLAN_STORAGE_KEY = "citycut.masterPlan";
@@ -94,6 +96,9 @@ function validSettings(raw: unknown): BlockSettings | null {
     auto: typeof s.auto === "boolean" ? s.auto : false,
     layout: validLayout(s.layout),
     homes: validHomes(s.homes),
+    anyType: s.anyType === true,
+    floorRatio: typeof s.floorRatio === "number" && Number.isFinite(s.floorRatio) && s.floorRatio > 0 ? s.floorRatio : null,
+    choice: typeof s.choice === "string" ? s.choice : null,
   };
 }
 
@@ -214,17 +219,43 @@ export const PROPOSED_ID_BASE = 900_000_000;
 
 const NO_CONTEXT = {} as SiteContext;
 const planCache = new WeakMap<SiteContext, Map<string, ParcelPlan>>();
+const lastPlans = new WeakMap<SiteContext, Map<string, ParcelPlan>>();
 
-export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null = null): ParcelPlan[] {
+function cached<T>(caches: WeakMap<SiteContext, Map<string, T>>, ctx: SiteContext): Map<string, T> {
+  const hit = caches.get(ctx) ?? new Map<string, T>();
+  caches.set(ctx, hit);
+  return hit;
+}
+
+function heldPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan | null {
+  const { done, total } = compareProgress(parcel, ctx);
+  if (done >= total) return null;
+  const last = cached(lastPlans, ctx).get(parcel.id);
+  const { tries: _tries, ...held } = last ?? {
+    parcelId: parcel.id,
+    buildings: [],
+    green: [],
+    stats: { parcelAreaM2: ringAreaM2(parcel.ring), footprintM2: 0, gfaM2: 0, coverage: 0, fsr: 0 },
+    warning: null,
+  };
+  return { ...held, compare: { ratio: parcel.settings.floorRatio ?? held.compare?.ratio ?? null, options: held.compare?.options ?? [], picked: held.compare?.picked ?? null, done, total } };
+}
+
+export function planParcels(parcels: MasterPlanParcel[], ctx: SiteContext | null = null, comparePass: number | null = null): ParcelPlan[] {
   const key = ctx ?? NO_CONTEXT;
-  const cache = planCache.get(key) ?? new Map<string, ParcelPlan>();
-  planCache.set(key, cache);
+  const cache = cached(planCache, key);
   return parcels.map((parcel) => {
     const id = JSON.stringify([parcel.id, parcel.ring, parcel.settings, parcel.blocks ?? null]);
     const hit = cache.get(id);
-    if (hit) return hit;
+    if (hit) {
+      cached(lastPlans, key).set(parcel.id, hit);
+      return hit;
+    }
+    const held = comparePass !== null && ctx && comparesTypes(parcel) ? heldPlan(parcel, ctx) : null;
+    if (held) return held;
     const plan = planParcel(parcel, ctx);
     cache.set(id, plan);
+    cached(lastPlans, key).set(parcel.id, plan);
     return plan;
   });
 }

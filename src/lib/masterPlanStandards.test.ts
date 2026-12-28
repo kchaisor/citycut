@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, type BlockType, type MasterPlanParcel } from "./masterPlan";
-import { autoPlan, type SiteContext } from "./masterPlanAuto";
+import type { SiteContext } from "./masterPlanAuto";
+import { autoPlan } from "./masterPlanSearch";
 import { parcelZone, standardRules } from "./masterPlanStandards";
 import type { Pt } from "../types";
 

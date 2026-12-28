@@ -5,18 +5,19 @@ import {
   BLOCK_TYPE_LABEL,
   polygonAreaM2,
   sanitizeSettings,
+  type BlockNumberKey,
   type BlockSettings,
   type MasterPlanParcel,
   type ParcelPlan,
   type ParcelStats,
+  type PlanOption,
 } from "../lib/masterPlan";
 import { blockFrame, deleteBlock, inSetback, setBlockSize, setBlockStoreys } from "../lib/masterPlanEdit";
+import { builtSettings } from "../lib/masterPlanCompare";
 import { APARTMENTS, HOME_TYPES, homeMix, homesWords, type BlockHomes, type PlanHomes } from "../lib/masterPlanApartments";
 import type { MasterPlan } from "./useMasterPlan";
 
-type NumericKey = Exclude<keyof BlockSettings, "type" | "auto" | "layout" | "homes">;
-
-const FIELDS: { key: NumericKey; label: string; step: number; only?: BlockSettings["type"][] }[] = [
+const FIELDS: { key: BlockNumberKey; label: string; step: number; only?: BlockSettings["type"][] }[] = [
   { key: "storeys", label: "Storeys", step: 1 },
   { key: "podiumStoreys", label: "Podium storeys", step: 1, only: ["podiumTower"] },
   { key: "storeyHeightM", label: "Storey height (m)", step: 0.1 },
@@ -51,7 +52,7 @@ function NumberField({ label, value, step, onCommit }: { label: string; value: n
   );
 }
 
-function shownValue(settings: BlockSettings, parcelPlan: ParcelPlan | null, key: NumericKey): number {
+function shownValue(settings: BlockSettings, parcelPlan: ParcelPlan | null, key: BlockNumberKey): number {
   const layout = parcelPlan?.layout;
   if (layout && key === "depthM") return Math.round(layout.depthM * 10) / 10;
   if (layout && key === "gapM") return Math.round(layout.gapM * 10) / 10;
@@ -107,6 +108,56 @@ function Homes({ homes }: { homes: PlanHomes | BlockHomes }) {
           : `${homesWords(homes.counts)}. ${homes.lifts === 0 && homes.stairs > 0 ? "Shares a joined block's lift" : `${homes.lifts} ${homes.lifts === 1 ? "lift" : "lifts"}`}, ${homes.stairs} ${homes.stairs === 1 ? "stair" : "stairs"}. Sizes are estimates.`}
       </p>
     </>
+  );
+}
+
+function optionTitle(option: PlanOption): string {
+  return option.form ? `${BLOCK_TYPE_LABEL[option.type]}, ${option.form}` : BLOCK_TYPE_LABEL[option.type];
+}
+
+function optionFacts(option: PlanOption): string {
+  const storeys = option.lowStoreys === option.highStoreys ? `${option.highStoreys} storeys` : `${option.lowStoreys} to ${option.highStoreys} storeys`;
+  return `${storeys} · ${option.homes.toLocaleString("en-AU")} homes · ${Math.round(option.sunnyWalls * 100)}% sunny walls`;
+}
+
+function optionRatio(option: PlanOption): string {
+  const ratio = `${option.fsr.toFixed(1)}:1`;
+  return option.reach === "under" ? `${ratio} at most` : option.reach === "over" ? `${ratio} at least` : ratio;
+}
+
+function CompareTypes({ plan, parcel, parcelPlan }: { plan: MasterPlan; parcel: MasterPlanParcel; parcelPlan: ParcelPlan }) {
+  const compare = parcelPlan.compare;
+  if (!compare) return null;
+  const lotM2 = parcelPlan.stats.parcelAreaM2;
+  const working = compare.done < compare.total;
+  return (
+    <div className="master-plan-compare" aria-busy={working}>
+      {compare.ratio !== null && (
+        <div className="massing-grid">
+          <NumberField label="Floor space ratio" value={Math.round(compare.ratio * 100) / 100} step={0.1} onCommit={(v) => plan.setFloorRatio(parcel.id, v)} />
+          <NumberField label="Floor area (m²)" value={Math.round(compare.ratio * lotM2)} step={100} onCommit={(v) => plan.setFloorRatio(parcel.id, v / Math.max(1, lotM2))} />
+        </div>
+      )}
+      {working ? (
+        <p className="massing-helper" role="status">
+          Comparing block types…
+        </p>
+      ) : (
+        compare.options.length > 0 && (
+          <ul className="master-plan-parcels" aria-label="Best block types at this floor area">
+            {compare.options.map((option) => (
+              <li key={option.key}>
+                <button type="button" className="master-plan-parcel master-plan-option" aria-pressed={option.key === compare.picked} onClick={() => plan.pickOption(parcel.id, option.key)}>
+                  <span>{optionTitle(option)}</span>
+                  <span className="massing-count">{optionRatio(option)}</span>
+                  <span className="massing-count">{optionFacts(option)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </div>
   );
 }
 
@@ -217,7 +268,14 @@ function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; 
 export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
   const selected = plan.parcels.find((p) => p.id === plan.selectedId) ?? null;
   const selectedPlan = selected ? plan.plans.find((p) => p.parcelId === selected.id) ?? null : null;
+  const settings = selected ? builtSettings(selected.settings, selected.settings.auto ? selectedPlan : null) : null;
+  const bestType = Boolean(selected?.settings.auto && selected.settings.anyType);
   const [confirmAuto, setConfirmAuto] = useState<string | null>(null);
+  const [confirmBest, setConfirmBest] = useState(false);
+  const askReplace = (id: string, best: boolean) => {
+    setConfirmBest(best);
+    setConfirmAuto(id);
+  };
   const block = plan.selectedBlock;
   const fitted = plan.plans.flatMap((p) => (p.homes ? [p.homes] : []));
   const sumOf = (pick: (h: PlanHomes) => number) => fitted.reduce((a, h) => a + pick(h), 0);
@@ -320,7 +378,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
                     onClick={() => plan.select(on ? null : parcel.id)}
                   >
                     <span>
-                      Parcel {index + 1} · {BLOCK_TYPE_LABEL[parcel.settings.type]}
+                      Parcel {index + 1} · {BLOCK_TYPE_LABEL[(parcel.settings.auto && parcelPlan?.built?.type) || parcel.settings.type]}
                     </span>
                     <span className="massing-count">{m2(parcelPlan?.stats.parcelAreaM2 ?? 0)}</span>
                   </button>
@@ -340,17 +398,20 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
         </>
       )}
 
-      {selected && (
+      {selected && settings && (
         <div className="massing-item">
           <div className="massing-section-head">
             <span className="massing-micro">Block type</span>
           </div>
           <div className="panel-toolbar master-plan-types">
+            <button type="button" aria-pressed={bestType} onClick={() => (selected.blocks ? askReplace(selected.id, true) : plan.setBestType(selected.id))}>
+              Best type
+            </button>
             {BLOCK_TYPES.map((type) => (
               <button
                 key={type}
                 type="button"
-                aria-pressed={selected.settings.type === type}
+                aria-pressed={!bestType && settings.type === type}
                 onClick={() => plan.setType(selected.id, type)}
               >
                 {BLOCK_TYPE_LABEL[type]}
@@ -364,7 +425,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
               role="switch"
               checked={selected.settings.auto}
               onChange={(event) => {
-                if (event.target.checked && selected.blocks) setConfirmAuto(selected.id);
+                if (event.target.checked && selected.blocks) askReplace(selected.id, false);
                 else plan.setAuto(selected.id, event.target.checked);
               }}
             />
@@ -377,7 +438,8 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
                   type="button"
                   onClick={() => {
                     setConfirmAuto(null);
-                    plan.setAuto(selected.id, true);
+                    if (confirmBest) plan.setBestType(selected.id);
+                    else plan.setAuto(selected.id, true);
                   }}
                 >
                   Replace edits
@@ -389,10 +451,13 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             </div>
           )}
           <p className="massing-helper">
-            {selected.settings.auto
-              ? "Tries several layouts and keeps the best for streets, neighbours and winter sun. Editing a value turns it off."
-              : "Off: the layout uses the values below."}
+            {bestType
+              ? "Grows every block type to the floor area below and builds the best. Tap another to swap it in. Editing any other value turns Auto off."
+              : selected.settings.auto
+                ? "Tries several layouts and keeps the best for streets, neighbours and winter sun. Editing a value turns it off."
+                : "Off: the layout uses the values below."}
           </p>
+          {bestType && selectedPlan && <CompareTypes plan={plan} parcel={selected} parcelPlan={selectedPlan} />}
           {selected.settings.auto && (
             <label className="massing-context-toggle master-plan-auto">
               <span className="massing-context-label">Show the search</span>
@@ -405,11 +470,11 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             </label>
           )}
           <div className="massing-grid">
-            {FIELDS.filter((f) => !f.only || f.only.includes(selected.settings.type)).map((f) => (
+            {FIELDS.filter((f) => !f.only || f.only.includes(settings.type)).map((f) => (
               <NumberField
-                key={`${selected.id}-${f.key}-${shownValue(selected.settings, selectedPlan, f.key)}`}
-                label={f.key === "depthM" ? depthLabel(selected.settings.type) : f.label}
-                value={shownValue(selected.settings, selectedPlan, f.key)}
+                key={`${selected.id}-${f.key}-${shownValue(settings, selectedPlan, f.key)}`}
+                label={f.key === "depthM" ? depthLabel(settings.type) : f.label}
+                value={shownValue(settings, selectedPlan, f.key)}
                 step={f.step}
                 onCommit={(v) => plan.setSetting(selected.id, f.key, v)}
               />

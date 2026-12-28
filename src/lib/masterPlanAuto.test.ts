@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, centroidOf, type BlockType, type MasterPlanParcel } from "./masterPlan";
-import { applyLayout, autoPlan, candidateLayouts, planParcel, streetEdges, type SiteContext } from "./masterPlanAuto";
+import { applyLayout, candidateLayouts, streetEdges, type SiteContext } from "./masterPlanAuto";
+import { planParcel } from "./masterPlanCompare";
+import { autoPlan } from "./masterPlanSearch";
 import type { Pt } from "../types";
 
 const ctx: SiteContext = { lat: -37.81, lon: 144.96, roads: [], neighbours: [] };

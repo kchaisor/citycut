@@ -3,7 +3,8 @@ import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel, type ProposedBuilding } 
 import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords, liftPerHighPart, windowWallM } from "./masterPlanApartments";
 import { CORE_RULES, homesPerLift, liftCoreLengthM } from "./masterPlanCores";
 import { splitBuildings } from "./masterPlanMassing";
-import { autoPlan, planParcel } from "./masterPlanAuto";
+import { planParcel } from "./masterPlanCompare";
+import { autoPlan } from "./masterPlanSearch";
 import { setBlockSize, setBlockStoreys } from "./masterPlanEdit";
 import type { Pt } from "../types";
 
