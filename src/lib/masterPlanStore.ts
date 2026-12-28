@@ -243,12 +243,13 @@ export function withoutParcels<M extends PlanModel>(model: M, rings: Pt[][]): M 
   return { ...model, buildings: kept, ...(trees ? { trees } : {}) };
 }
 
-export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat[]; areas: AreaFeat[] } {
+export function proposedFeatures(plans: ParcelPlan[], searchingId: string | null = null): { buildings: BuildingFeat[]; areas: AreaFeat[] } {
   const buildings: BuildingFeat[] = [];
   const areas: AreaFeat[] = [];
   let next = PROPOSED_ID_BASE;
   for (const plan of plans) {
-    for (const [index, b] of plan.buildings.entries()) {
+    const searching = plan.parcelId === searchingId;
+    for (const [index, b] of (searching ? [] : plan.buildings).entries()) {
       buildings.push({
         id: next++,
         ring: b.ring,
@@ -260,7 +261,7 @@ export function proposedFeatures(plans: ParcelPlan[]): { buildings: BuildingFeat
         proposed: { parcelId: plan.parcelId, role: b.role, index },
       });
     }
-    for (const [index, block] of (plan.homes?.blocks ?? []).entries()) {
+    for (const [index, block] of (searching ? [] : (plan.homes?.blocks ?? [])).entries()) {
       const storeys = plan.buildings[index]?.storeys;
       for (const core of block.cores) {
         buildings.push({

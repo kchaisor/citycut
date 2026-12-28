@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel, type ProposedBuilding } from "./masterPlan";
-import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords, windowWallM } from "./masterPlanApartments";
+import { APARTMENTS, fitBlock, fitHomes, homeMix, homeModuleM, homesWords, liftPerHighPart, windowWallM } from "./masterPlanApartments";
+import { CORE_RULES, homesPerLift, liftCoreLengthM } from "./masterPlanCores";
 import { splitBuildings } from "./masterPlanMassing";
 import { autoPlan, planParcel } from "./masterPlanAuto";
 import { setBlockSize, setBlockStoreys } from "./masterPlanEdit";
@@ -52,6 +53,34 @@ describe("apartments and cores", () => {
     expect(high.lifts).toBe(Math.min(APARTMENTS.maxLiftsPerCore, Math.ceil(high.homes / 40)));
   });
 
+  const row = (storeys: number[], lengthM = 25): ProposedBuilding[] => storeys.map((n, i) => ({ ...slab(lengthM, 16, n), ring: rect(i * lengthM, 0, lengthM, 16) }));
+
+  it("shares lifts along joined segments instead of one per segment", () => {
+    for (const storeys of [[4, 6, 8, 8, 6, 4], [6, 6, 6, 6]]) {
+      const plan = fitHomes(row(storeys), DEFAULT_BLOCK_SETTINGS.perimeter)!;
+      expect(plan.stairs).toBeGreaterThan(plan.lifts);
+      expect(plan.lifts).toBe(Math.ceil(plan.homes / homesPerLift(Math.max(...storeys))));
+      expect(plan.blocks.every((b) => b.lifts <= b.stairs)).toBe(true);
+    }
+  });
+
+  it("gives every separate high part its own lift", () => {
+    const line = [[1], [0, 2], [1, 3], [2, 4], [3]];
+    expect(liftPerHighPart([12, 6, 4, 6, 12], [1, 1, 1, 1, 1], line)).toEqual([1, 0, 0, 0, 1]);
+    expect(liftPerHighPart([4, 6, 8, 6, 4], [1, 1, 1, 1, 1], line)).toEqual([0, 0, 1, 0, 0]);
+    expect(liftPerHighPart([8, 6, 6, 6, 8], [1, 1, 1, 1, 1], [[1, 4], [0, 2], [1, 3], [2, 4], [3, 0]])).toEqual([0, 0, 0, 0, 1]);
+    expect(liftPerHighPart([1, 1], [0, 0], [[1], [0]])).toEqual([0, 0]);
+  });
+
+  it("draws the lift core longer for more lifts and keeps it inside the block", () => {
+    expect([1, 2, 3, 4, 9].map(liftCoreLengthM)).toEqual([5.5, 8, 10, 12, 12]);
+    for (const lifts of [0, 1, 2, 4]) {
+      const fit = fitBlock(slab(30, 18), 6, mix, true, [4], null, lifts);
+      const xs = fit.cores[0]!.map((p) => p[0]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(lifts > 0 ? liftCoreLengthM(lifts) : CORE_RULES.stairCore.lengthM);
+    }
+  });
+
   it("counts homes per floor and follows the chosen sizes", () => {
     const six = fitBlock(slab(60, 18), 6, mix);
     const three = fitBlock(slab(60, 18), 3, mix);
@@ -70,7 +99,10 @@ describe("apartments and cores", () => {
     const parcel: MasterPlanParcel = { id: "p", ring, source: "drawn", settings: { ...DEFAULT_BLOCK_SETTINGS.slabs }, blocks };
     const base = planParcel(parcel, null).homes!;
     const taller = planParcel({ ...parcel, blocks: setBlockStoreys(blocks, 0, 12) }, null).homes!;
-    expect(taller.homes).toBe(base.homes * 2);
+    expect(taller.lifts).toBeGreaterThan(base.lifts);
+    expect(taller.homes).toBeGreaterThan(base.homes * 1.5);
+    expect(taller.homes).toBeLessThanOrEqual(base.homes * 2);
+    expect(taller.homes % 12).toBe(0);
     const thin = planParcel({ ...parcel, blocks: setBlockSize(blocks, 0, 60, 5, ring) }, null).homes!;
     expect(thin.homes).toBe(0);
   });

@@ -9,6 +9,7 @@ import {
   storedParcelFromLocal,
   upsertStoredParcel,
   plannedParcelRings,
+  proposedFeatures,
   withMasterPlan,
   withoutParcels,
 } from "./masterPlanStore";
@@ -81,6 +82,15 @@ describe("master plan store", () => {
     expect(cores[0]!.height).toBeCloseTo(18 + 2.7);
     expect(out.areas.filter((a) => a.kind === "green").length).toBeGreaterThan(0);
     expect(out.trees).toEqual([{ at: [200, 10] }]);
+  });
+
+  it("hides a parcel's blocks and cores while its search plays, and shows both once it stops", () => {
+    const plans = planParcels([parcel(), { ...parcel(), id: "other" }]);
+    const [first, other] = plans.map((plan) => plan.parcelId);
+    const drawn = (searchingId: string | null) => proposedFeatures(plans, searchingId).buildings.map((b) => b.proposed!);
+    expect(drawn(first!).every((b) => b.parcelId === other)).toBe(true);
+    expect(drawn(first!).some((b) => b.role === "core")).toBe(true);
+    expect(drawn(null).filter((b) => b.parcelId === first && b.role === "core").length).toBe(plans[0]!.homes!.coreCount);
   });
 
   it("puts proposed buildings on their own bucket in 3D and a per-parcel Proposed layer for Rhino", () => {

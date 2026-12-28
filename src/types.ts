@@ -239,6 +239,7 @@ export type CityModel = {
   siteParcelPfi?: string | null;
   siteParcelSpi?: string | null;
   siteBoundaryLines?: Pt[][];
+  siteParcelRings?: Pt[][];
   siteBuildingIds?: number[];
   siteNote?: string | null;
   siteBuildingQa?: import("./lib/siteBuildings").SiteBuildingOverlap[];

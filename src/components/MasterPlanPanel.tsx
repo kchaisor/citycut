@@ -104,7 +104,7 @@ function Homes({ homes }: { homes: PlanHomes | BlockHomes }) {
       <p className="massing-helper">
         {thin
           ? `Too thin for homes: under ${APARTMENTS.singleLoadedFromM} m deep.`
-          : `${homesWords(homes.counts)}. ${homes.lifts} ${homes.lifts === 1 ? "lift" : "lifts"}, ${homes.stairs} ${homes.stairs === 1 ? "stair" : "stairs"}. Sizes are estimates.`}
+          : `${homesWords(homes.counts)}. ${homes.lifts === 0 && homes.stairs > 0 ? "Shares a joined block's lift" : `${homes.lifts} ${homes.lifts === 1 ? "lift" : "lifts"}`}, ${homes.stairs} ${homes.stairs === 1 ? "stair" : "stairs"}. Sizes are estimates.`}
       </p>
     </>
   );

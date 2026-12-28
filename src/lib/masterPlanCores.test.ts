@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeCores, stairRule, type WingPart } from "./masterPlanCores";
+import { CORE_RULES, placeCores, stairRule, type WingPart } from "./masterPlanCores";
 
 const topFloor = (parts: WingPart[]) => (Math.max(...parts.map((p) => p.storeys)) - 1) * 3;
 
@@ -7,7 +7,7 @@ function floorsMissingStairs(parts: WingPart[], endHomeM: number): number[] {
   const cores = placeCores(parts, topFloor(parts), endHomeM);
   const rule = stairRule(Math.max(...parts.map((p) => p.storeys)), topFloor(parts));
   const starts = parts.map((_, i) => parts.slice(0, i).reduce((sum, p) => sum + p.lengthM, 0));
-  const reach = rule.doorM + endHomeM + 3 + 1e-6;
+  const reach = rule.doorM + endHomeM + CORE_RULES.stairCore.lengthM / 2 + 1e-6;
   const missing: number[] = [];
   for (let level = 2; level <= Math.max(...parts.map((p) => p.storeys)); level++) {
     for (let i = 0; i < parts.length; i++) {
@@ -32,7 +32,7 @@ describe("stair and lift core placing", () => {
   });
 
   it("puts one core in the middle of a short block and none in a single storey", () => {
-    expect(placeCores([{ lengthM: 30, storeys: 6 }], 15)).toEqual([[15]]);
+    expect(placeCores([{ lengthM: 29, storeys: 6 }], 15)).toEqual([[14.5]]);
     expect(placeCores([{ lengthM: 30, storeys: 1 }], 0)).toEqual([[]]);
   });
 

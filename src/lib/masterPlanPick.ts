@@ -8,6 +8,18 @@ export const NSW_LOTS_ATTRIBUTION = "NSW cadastre lots © Spatial Services NSW."
 
 export type PickedLot = { ring: Pt[] } | { ring: null; note: string };
 
+function largestRing(rings: Pt[][]): Pt[] | null {
+  let best: Pt[] | null = null;
+  for (const ring of rings) {
+    if (!best || ringAreaM2(openRing(ring)) > ringAreaM2(openRing(best))) best = ring;
+  }
+  return best ? closeRing(best) : null;
+}
+
+export function siteParcelRing(model: Pick<CityModel, "siteParcelRings">): Pt[] | null {
+  return largestRing(model.siteParcelRings ?? []);
+}
+
 export async function lotAtPoint(
   model: Pick<CityModel, "center" | "sideM" | "nsw">,
   at: Pt,
@@ -27,7 +39,5 @@ export async function lotAtPoint(
     };
   }
   const containing = parcel.polygons.find((poly) => pointInPolygon(at, poly.outer, poly.holes));
-  const best =
-    containing ?? parcel.polygons.reduce((a, b) => (ringAreaM2(openRing(b.outer)) > ringAreaM2(openRing(a.outer)) ? b : a));
-  return { ring: closeRing(best.outer) };
+  return { ring: containing ? closeRing(containing.outer) : largestRing(parcel.polygons.map((poly) => poly.outer))! };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lotAtPoint } from "./masterPlanPick";
+import { lotAtPoint, siteParcelRing } from "./masterPlanPick";
+import { parseSiteParcelFeature } from "./vicmapSiteParcel";
 import type { CityModel, Pt } from "../types";
 
 const center = { lat: -37.8105, lon: 144.952 };
@@ -10,6 +11,27 @@ function feature(ring: [number, number][]) {
     features: [{ type: "Feature", properties: { parcel_pfi: "123", parcel_spi: "1\\PS1" }, geometry: { type: "Polygon", coordinates: [ring] } }],
   };
 }
+
+describe("siteParcelRing", () => {
+  const square = (x: number, y: number, half: number): Pt[] => [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half], [x - half, y - half]];
+  const round: Pt[] = Array.from({ length: 25 }, (_, i) => [90 + 20 * Math.cos((i * Math.PI) / 12), 20 * Math.sin((i * Math.PI) / 12)]);
+
+  it("takes the largest piece of a lot, not the one with the most corners", () => {
+    expect(siteParcelRing({ siteParcelRings: [round, square(0, 0, 60)] })).toEqual(square(0, 0, 60));
+    expect(siteParcelRing({ siteParcelRings: [] })).toBeNull();
+    expect(siteParcelRing({})).toBeNull();
+  });
+
+  it("keeps the largest piece whole when it crosses the edge of the cut", () => {
+    const lonLat = (ring: Pt[]) => ring.map(([x, y]) => [center.lon + x / 88000, center.lat + y / 111000]);
+    const json = {
+      features: [{ properties: { parcel_pfi: "1" }, geometry: { type: "MultiPolygon", coordinates: [[lonLat(square(0, 0, 60))], [lonLat(square(20, 80, 10))]] } }],
+    };
+    const parcel = parseSiteParcelFeature(json, center, center, 40)!;
+    const ring = siteParcelRing({ siteParcelRings: parcel.polygons.map((poly) => poly.outer) })!;
+    expect(Math.max(...ring.map((p) => p[0])) - Math.min(...ring.map((p) => p[0]))).toBeGreaterThan(110);
+  });
+});
 
 describe("lotAtPoint", () => {
   it("uses the NSW lot under the click when the cut has cadastre lots", async () => {
