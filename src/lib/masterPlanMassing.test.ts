@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BLOCK_SETTINGS, centroidOf, type MasterPlanParcel } from "./masterPlan";
-import { applyLayout, autoPlan } from "./masterPlanAuto";
+import { applyLayout } from "./masterPlanAuto";
+import { autoPlan } from "./masterPlanSearch";
 import { mixStoreys, splitBuildings } from "./masterPlanMassing";
 import type { Pt } from "../types";
 

@@ -9,9 +9,7 @@ import {
   sanitizeSettings,
   type AutoLayout,
   type BlockSettings,
-  type AutoTry,
   type BlockType,
-  type HeightMix,
   COURTS,
   type MasterPlanParcel,
   type ParcelPlan,
@@ -22,11 +20,10 @@ import {
 } from "./masterPlan";
 import { sunAtMelbourneLocal, SOLAR_WINTER } from "./solar";
 import { pointInRing } from "./useCascade";
-import { editedPlan } from "./masterPlanEdit";
-import { fitHomes, homeModuleM, type PlanHomes } from "./masterPlanApartments";
-import { parcelZone, rulesWords, standardRules } from "./masterPlanStandards";
+import { homeModuleM } from "./masterPlanApartments";
+import { nearbyZone, parcelZone, standardRules } from "./masterPlanStandards";
 import { segmentDistance } from "./windObstacleModel";
-import { breakWidth, courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
+import { courtHeights, isCornerPiece, MASSING, mixRange, mixStoreys, splitBuildings, withStoreyMix } from "./masterPlanMassing";
 import type { Pt } from "../types";
 
 export const AUTO_DEFAULTS = {
@@ -49,6 +46,7 @@ export const AUTO_DEFAULTS = {
   facadeSampleHeightM: 4.5,
   weights: { fit: 0.27, sun: 0.15, facade: 0.23, neighbours: 0.12, apartments: 0.23 },
   playbackTries: 11,
+  lowRiseCoverage: 0.5,
 };
 
 export type SiteObstacle = { ring: Pt[]; heightM: number };
@@ -63,11 +61,9 @@ export type SiteContext = {
 
 type SunStep = SunPathStep;
 
-type Scored = { plan: ParcelPlan; layout: AutoLayout; fit: number; sun: number; facade: number; neighbours: number; sunShare: number; apartments: PlanHomes | null };
-
 const sunCache = new Map<string, SunStep[]>();
 
-function winterSun(lat: number, lon: number): SunStep[] {
+export function winterSun(lat: number, lon: number): SunStep[] {
   const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   const hit = sunCache.get(key);
   if (hit) return hit;
@@ -86,9 +82,9 @@ function winterSun(lat: number, lon: number): SunStep[] {
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
-type Obstacle = { ring: Pt[]; heightM: number; box: Box };
+export type Obstacle = { ring: Pt[]; heightM: number; box: Box };
 
-function toObstacle(ring: Pt[], heightM: number): Obstacle {
+export function toObstacle(ring: Pt[], heightM: number): Obstacle {
   const open = openRing(ring);
   let minX = Infinity;
   let minY = Infinity;
@@ -121,7 +117,7 @@ function rayEntry(p: Pt, d: Pt, ring: Pt[]): number | null {
   return best;
 }
 
-function shaded(p: Pt, z: number, step: SunStep, obstacles: Obstacle[], reachM: number): boolean {
+export function shaded(p: Pt, z: number, step: SunStep, obstacles: Obstacle[], reachM: number): boolean {
   const end: Pt = [p[0] + step.dir[0] * reachM, p[1] + step.dir[1] * reachM];
   const lo = [Math.min(p[0], end[0]), Math.min(p[1], end[1])];
   const hi = [Math.max(p[0], end[0]), Math.max(p[1], end[1])];
@@ -152,7 +148,7 @@ function sampleSpacing(patches: OpenPatch[]): number {
   return area > 0 ? Math.max(3, Math.sqrt(area / AUTO_DEFAULTS.maxSunSamples)) : 0;
 }
 
-function openSpaceSamples(plan: ParcelPlan, spacingM?: number): { p: Pt; z: number }[] {
+export function openSpaceSamples(plan: ParcelPlan, spacingM?: number): { p: Pt; z: number }[] {
   const patches = openPatches(plan);
   const spacing = spacingM ?? sampleSpacing(patches);
   if (spacing <= 0) return [];
@@ -216,7 +212,7 @@ function sideGap(gapM: number): number {
   return Math.min(AUTO_DEFAULTS.sideGapM.max, Math.max(AUTO_DEFAULTS.sideGapM.min, gapM / 2));
 }
 
-function streetAxisDeg(parcel: MasterPlanParcel, roads: Pt[][]): number | null {
+export function streetAxisDeg(parcel: MasterPlanParcel, roads: Pt[][]): number | null {
   const c = centroidOf(parcel.ring);
   let best = Infinity;
   let deg: number | null = null;
@@ -324,6 +320,27 @@ function withStoreys(b: ProposedBuilding, storeys: number, storeyHeightM: number
   return { ...b, storeys, heightM: storeys * storeyHeightM };
 }
 
+const lowCache = new WeakMap<SiteContext, WeakMap<Pt[], Pt[][]>>();
+
+function lowNeighbours(parcel: MasterPlanParcel, ctx: SiteContext): Pt[][] {
+  const byLot = lowCache.get(ctx) ?? new WeakMap<Pt[], Pt[][]>();
+  lowCache.set(ctx, byLot);
+  const hit = byLot.get(parcel.ring);
+  if (hit) return hit;
+  const lot = toObstacle(parcel.ring, 0).box;
+  const reach = AUTO_DEFAULTS.nearNeighbourM;
+  const out = ctx.neighbours
+    .filter((n) => n.heightM < AUTO_DEFAULTS.lowNeighbourM)
+    .filter((n) => {
+      const b = toObstacle(n.ring, 0).box;
+      return b.minX <= lot.maxX + reach && b.maxX >= lot.minX - reach && b.minY <= lot.maxY + reach && b.maxY >= lot.minY - reach;
+    })
+    .filter((n) => !buildingOnParcel(n.ring, parcel.ring))
+    .map((n) => openRing(n.ring));
+  byLot.set(parcel.ring, out);
+  return out;
+}
+
 export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: SiteContext | null): ParcelPlan {
   const rules = layout.rules ?? null;
   const s = { ...sanitizeSettings(parcel.settings), ...ruledSettings(sanitizeSettings(parcel.settings), rules) };
@@ -391,9 +408,7 @@ export function applyLayout(parcel: MasterPlanParcel, layout: AutoLayout, ctx: S
   else if (layout.heights && layout.heights !== "even" && s.type !== "townhouses" && !layout.northStep && !courts)
     buildings = withStoreyMix(buildings, mixStoreys(buildings, storeys, layout.heights, rules?.maxStoreys ?? null), s.storeyHeightM);
   if (layout.neighbourCap && ctx && s.type !== "townhouses") {
-    const low = ctx.neighbours
-      .filter((n) => n.heightM < AUTO_DEFAULTS.lowNeighbourM && !buildingOnParcel(n.ring, parcel.ring))
-      .map((n) => openRing(n.ring));
+    const low = lowNeighbours(parcel, ctx);
     buildings = buildings.map((b) => {
       if (b.role === "podium") return b;
       const near = low.some((n) =>
@@ -434,7 +449,7 @@ function facadeSamples(plan: ParcelPlan): { p: Pt; n: Pt; z: number }[] {
   return out;
 }
 
-function localObstacles(parcel: MasterPlanParcel, ctx: SiteContext): Obstacle[] {
+export function localObstacles(parcel: MasterPlanParcel, ctx: SiteContext): Obstacle[] {
   const c = centroidOf(parcel.ring);
   const out: Obstacle[] = [];
   for (const n of ctx.neighbours) {
@@ -445,13 +460,33 @@ function localObstacles(parcel: MasterPlanParcel, ctx: SiteContext): Obstacle[] 
   return out;
 }
 
-function sunScores(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[]): { sun: number; facade: number; neighbours: number } {
+const blockerCache = new WeakMap<Obstacle[], Map<string, Obstacle[]>>();
+
+export function blockersFor(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[], lot: Pt[]): Obstacle[] {
+  const steps = winterSun(ctx.lat, ctx.lon);
+  const lowest = steps.reduce((least, step) => Math.min(least, step.tanAlt), Infinity);
+  const key = plan.parcelId;
+  const byLot = blockerCache.get(local) ?? new Map<string, Obstacle[]>();
+  blockerCache.set(local, byLot);
+  const hit = byLot.get(key);
+  if (hit) return hit;
+  const box = toObstacle(lot, 0).box;
+  const out = local.filter((o) => {
+    const dx = Math.max(0, box.minX - o.box.maxX, o.box.minX - box.maxX);
+    const dy = Math.max(0, box.minY - o.box.maxY, o.box.minY - box.maxY);
+    return Math.hypot(dx, dy) * lowest <= o.heightM;
+  });
+  byLot.set(key, out);
+  return out;
+}
+
+export function sunScores(plan: ParcelPlan, ctx: SiteContext, local: Obstacle[], blockers: Obstacle[] = local): { sun: number; facade: number; neighbours: number } {
   const steps = winterSun(ctx.lat, ctx.lon);
   if (steps.length === 0) return { sun: 0, facade: 0, neighbours: 1 };
   const stepHours = AUTO_DEFAULTS.sunStepMinutes / 60;
   const proposed = plan.buildings.map((b) => toObstacle(b.ring, b.heightM));
   const c = centroidOf(plan.buildings[0]!.ring);
-  const all = [...proposed, ...local];
+  const all = [...proposed, ...blockers];
   const samples = openSpaceSamples(plan);
   let sunny = 0;
   for (const { p, z } of samples) {
@@ -509,7 +544,7 @@ function shadeByBuilding(plan: ParcelPlan, ctx: SiteContext): number[] {
   });
 }
 
-function tunedMix(plan: ParcelPlan, ctx: SiteContext, storeys: number, cap: number | null): number[] | null {
+export function tunedMix(plan: ParcelPlan, ctx: SiteContext, storeys: number, cap: number | null): number[] | null {
   const shade = shadeByBuilding(plan, ctx);
   const idx = plan.buildings.map((b, i) => (b.role === "podium" ? -1 : i)).filter((i) => i >= 0);
   if (idx.length < 2) return null;
@@ -567,7 +602,7 @@ function axisWords(layout: AutoLayout, type: BlockType, street: boolean): string
   return `${things} ${follow} the parcel's long edge`;
 }
 
-export function autoNote(scored: Pick<Scored, "layout" | "sunShare" | "plan">, type: BlockType, storeys: number, streetAxis: boolean): string {
+export function autoNote(scored: { layout: AutoLayout; sunShare: number; plan: ParcelPlan }, type: BlockType, storeys: number, streetAxis: boolean): string {
   const { layout } = scored;
   const parts = [axisWords(layout, type, streetAxis && layout.axisDeg !== 0 && layout.axisDeg !== null)];
   const massing = heightWords(scored.plan, layout);
@@ -583,7 +618,7 @@ export function autoNote(scored: Pick<Scored, "layout" | "sunShare" | "plan">, t
   return `${parts.join("; ")}. ${pct}% of the open space gets ${AUTO_DEFAULTS.sunHoursTarget} h+ of sun on 21 June.`;
 }
 
-function tryLabel(layout: AutoLayout, type: BlockType): string {
+export function tryLabel(layout: AutoLayout, type: BlockType): string {
   const axis =
     layout.axisDeg === 0 ? "east–west" : layout.axisDeg === null ? "along the long edge" : `turned ${Math.round(((layout.axisDeg % 180) + 180) % 180)}°`;
   const parts = [axis];
@@ -599,138 +634,29 @@ function tryLabel(layout: AutoLayout, type: BlockType): string {
   return parts.join(", ");
 }
 
-export function sampleTries(
-  scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean }[],
-  winner: ParcelPlan,
-  type: BlockType,
-  glow?: { ctx: SiteContext; local: Obstacle[] },
-): AutoTry[] {
-  const path = glow ? winterSun(glow.ctx.lat, glow.ctx.lon) : undefined;
-  const maxHours = path ? path.length * (AUTO_DEFAULTS.sunStepMinutes / 60) : undefined;
-  const total = scored.length;
-  const at = scored.findIndex((s) => s.plan === winner);
-  const others = scored.map((s, i) => ({ ...s, i })).filter((s) => s.i !== at);
-  const step = Math.max(1, others.length / (AUTO_DEFAULTS.playbackTries - 1));
-  const picked: typeof others = [];
-  for (let k = 0; k < others.length && picked.length < AUTO_DEFAULTS.playbackTries - 1; k += step) picked.push(others[Math.floor(k)]!);
-  picked.sort((a, b) => a.i - b.i);
-  const toTry = (s: (typeof others)[number], best: boolean): AutoTry => ({
-    buildings: s.plan.buildings,
-    index: s.i + 1,
-    total,
-    label: tryLabel(s.layout, type),
-    sun: s.sun,
-    best,
-    ...(glow ? { sunCells: sunCells(s.plan, glow.ctx, glow.local), cellM: SUN_GLOW_CELL_M, sunPath: path, maxHours } : {}),
-  });
-  const out = picked.map((s) => toTry(s, false));
-  if (at >= 0) out.push(toTry({ ...scored[at]!, i: at }, true));
-  return out;
+type LotFacts = { zone: string | null; nearby: boolean; site: { areaM2: number; frontageM: number } };
+
+const lotFactsCache = new WeakMap<SiteContext, WeakMap<Pt[], LotFacts>>();
+
+function lotFacts(parcel: MasterPlanParcel, ctx: SiteContext): LotFacts {
+  const byLot = lotFactsCache.get(ctx) ?? new WeakMap<Pt[], LotFacts>();
+  lotFactsCache.set(ctx, byLot);
+  const hit = byLot.get(parcel.ring);
+  if (hit) return hit;
+  const own = parcelZone(parcel.ring, ctx.zoned ?? []);
+  const zone = own ?? nearbyZone(parcel.ring, ctx.zoned ?? []);
+  const facts = { zone, nearby: own === null && zone !== null, site: { areaM2: polygonAreaM2([parcel.ring]), frontageM: streetFrontageM(parcel, ctx.roads) } };
+  byLot.set(parcel.ring, facts);
+  return facts;
 }
 
-export function parcelRules(parcel: MasterPlanParcel, ctx: SiteContext): { zone: string | null; rules: StandardRules | null } {
+export function parcelRules(parcel: MasterPlanParcel, ctx: SiteContext): { zone: string | null; rules: StandardRules | null; nearby: boolean } {
   const s = sanitizeSettings(parcel.settings);
-  const zone = parcelZone(parcel.ring, ctx.zoned ?? []);
-  const site = { areaM2: polygonAreaM2([parcel.ring]), frontageM: streetFrontageM(parcel, ctx.roads) };
-  return { zone, rules: standardRules(zone, s.storeys, s.storeyHeightM, site) };
+  const { zone, nearby, site } = lotFacts(parcel, ctx);
+  return { zone, rules: standardRules(zone, s.storeys, s.storeyHeightM, site), nearby };
 }
 
-export function autoPlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelPlan {
-  const { zone, rules } = parcelRules(parcel, ctx);
-  const base = sanitizeSettings(parcel.settings);
-  const s = { ...base, ...ruledSettings(base, rules) };
-  const ruled: MasterPlanParcel = { ...parcel, settings: s };
-  const layouts = candidateLayouts(ruled, ctx).map((layout) => ({ ...layout, rules }));
-  const results = layouts.map((layout) => ({ layout, plan: applyLayout(parcel, layout, ctx) }));
-  const built = results.filter((r) => r.plan.buildings.length > 0 && !r.plan.warning);
-  const cap = rules?.coverageCap ?? null;
-  const withinCap = cap !== null ? built.filter((r) => r.plan.stats.coverage <= cap + 1e-6) : built;
-  const overCap = cap !== null && withinCap.length === 0 && built.length > 0;
-  const usable = overCap ? [built.reduce((a, b) => (b.plan.stats.coverage < a.plan.stats.coverage ? b : a))] : withinCap;
-  if (usable.length === 0) return results[0]?.plan ?? layoutParcel(parcel);
-  const maxGfa = Math.max(...usable.map((r) => r.plan.stats.gfaM2));
-  const local = localObstacles(parcel, ctx);
-  const w = AUTO_DEFAULTS.weights;
-  let best: Scored | null = null;
-  let bestScore = -Infinity;
-  const scored: { plan: ParcelPlan; layout: AutoLayout; sun: number; best: boolean; score: number }[] = [];
-  const judge = (plan: ParcelPlan, layout: AutoLayout) => {
-    const { sun, facade, neighbours } = sunScores(plan, ctx, local);
-    const fit = maxGfa > 0 ? Math.min(1, plan.stats.gfaM2 / (maxGfa * (1 - MASSING.gfaTolerance))) : 0;
-    const apartments = fitHomes(plan.buildings, s, false);
-    const score = w.fit * fit + w.sun * sun + w.facade * facade + w.neighbours * neighbours + w.apartments * (apartments?.efficiency ?? 0);
-    const improved = score > bestScore + 1e-9;
-    if (improved) {
-      bestScore = score;
-      best = { plan, layout, fit, sun, facade, neighbours, sunShare: sun, apartments };
-    }
-    const entry = { plan, layout, sun, best: improved, score };
-    scored.push(entry);
-    return entry;
-  };
-  for (const r of usable) judge(r.plan, r.layout);
-  if (s.type !== "townhouses") {
-    const seen = new Set<string>();
-    const tops = [...scored]
-      .sort((a, b) => b.score - a.score)
-      .filter((e) => {
-        const key = `${Math.round(e.plan.stats.gfaM2)}:${e.score.toFixed(4)}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .slice(0, MASSING.refineTop);
-    const breaks = s.type === "podiumTower" ? [null] : [null, breakWidth(rules?.separationM)];
-    const mixes: HeightMix[] = ["even", "stepped", "varied"];
-    for (const top of tops) {
-      let local3: (typeof scored)[number] = top;
-      for (const breakM of breaks) {
-        let evenGfa = 0;
-        for (const heights of mixes) {
-          if (breakM === null && heights === "even") {
-            evenGfa = top.plan.stats.gfaM2;
-            continue;
-          }
-          if ((top.layout.northStep || top.layout.courts) && heights !== "even") continue;
-          const layout: AutoLayout = { ...top.layout, breakM, heights, storeyMix: null };
-          const plan = applyLayout(parcel, layout, ctx);
-          if (plan.buildings.length === 0 || plan.warning) continue;
-          if (cap !== null && plan.stats.coverage > cap + 1e-6 && !overCap) continue;
-          if (heights === "even") evenGfa = plan.stats.gfaM2;
-          else if (plan.stats.gfaM2 < evenGfa * (1 - MASSING.gfaTolerance)) continue;
-          const entry = judge(plan, layout);
-          if (entry.score > local3.score) local3 = entry;
-        }
-      }
-      if (top.layout.northStep || top.layout.courts) continue;
-      const mix = tunedMix(local3.plan, ctx, s.storeys, rules?.maxStoreys ?? null);
-      if (!mix) continue;
-      const layout: AutoLayout = { ...local3.layout, heights: "tuned", storeyMix: mix };
-      const plan = applyLayout(parcel, layout, ctx);
-      if (plan.buildings.length > 0 && plan.stats.gfaM2 >= local3.plan.stats.gfaM2 * (1 - MASSING.gfaTolerance)) judge(plan, layout);
-    }
-  }
-  const chosen = best!;
-  const tries = sampleTries(scored, chosen.plan, s.type, { ctx, local });
-  const streetAxis = streetAxisDeg(parcel, ctx.roads) !== null;
-  const fitted = chosen.apartments;
-  const homesWhy = fitted && fitted.homes > 0 ? ` Sized for ${Math.round(fitted.efficiency * 100)}% apartment space, ${fitted.coreCount} ${fitted.coreCount === 1 ? "core" : "cores"} (estimates).` : "";
-  const why = `${autoNote(chosen, s.type, s.storeys, streetAxis)}${homesWhy}`;
-  const standard = rules
-    ? `${rulesWords(rules)}.${overCap ? ` No layout fits the ${Math.round(cap! * 100)}% coverage cap; this is the closest.` : ""}`
-    : zone
-      ? `The ${zone} zone has no housing standard defaults here, so typical sizes are used.`
-      : "No Victorian zone found for this lot, so typical sizes are used.";
-  return { ...chosen.plan, note: `${why} ${standard}`, layout: chosen.layout, tries };
-}
-
-export function planParcel(parcel: MasterPlanParcel, ctx: SiteContext | null): ParcelPlan {
-  const plan = parcel.blocks
-    ? editedPlan(parcel, parcel.blocks)
-    : parcel.settings.auto && ctx
-      ? autoPlan(parcel, ctx)
-      : parcel.settings.layout
-        ? applyLayout(parcel, parcel.settings.layout, ctx)
-        : layoutParcel(parcel);
-  return { ...plan, homes: fitHomes(plan.buildings, sanitizeSettings(parcel.settings)) };
+export function lowRise(plan: ParcelPlan): number {
+  const tallest = Math.max(1, ...plan.buildings.map((b) => b.storeys));
+  return Math.min(1, plan.stats.fsr / AUTO_DEFAULTS.lowRiseCoverage / tallest);
 }

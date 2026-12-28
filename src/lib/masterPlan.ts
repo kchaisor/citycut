@@ -28,7 +28,14 @@ export type BlockSettings = {
   auto: boolean;
   layout?: AutoLayout | null;
   homes?: HomeMix | null;
+  anyType?: boolean;
+  floorRatio?: number | null;
+  choice?: string | null;
 };
+
+export type BlockNumberKey = "storeys" | "storeyHeightM" | "setbackM" | "depthM" | "gapM" | "lotWidthM" | "podiumStoreys";
+
+export const FLOOR_RATIO = { min: 0.2, max: 30, open: 3 };
 
 export type HomeMix = { sizesM2: number[]; shares: number[] };
 
@@ -103,6 +110,28 @@ export type ParcelPlan = {
   layout?: AutoLayout | null;
   tries?: AutoTry[];
   homes?: PlanHomes | null;
+  built?: { type: BlockType; storeys: number };
+  compare?: PlanCompare | null;
+};
+
+export type PlanOption = {
+  key: string;
+  type: BlockType;
+  form: string;
+  lowStoreys: number;
+  highStoreys: number;
+  homes: number;
+  sunnyWalls: number;
+  fsr: number;
+  reach: "on" | "under" | "over";
+};
+
+export type PlanCompare = {
+  ratio: number | null;
+  options: PlanOption[];
+  picked: string | null;
+  done: number;
+  total: number;
 };
 
 export type SunCell = [x: number, y: number, z: number, hours: number];
@@ -353,6 +382,9 @@ export function sanitizeSettings(settings: BlockSettings): BlockSettings {
     auto: Boolean(settings.auto),
     layout: settings.layout ?? null,
     homes: settings.homes ?? null,
+    anyType: Boolean(settings.anyType),
+    floorRatio: settings.floorRatio == null || !Number.isFinite(settings.floorRatio) ? null : clamp(settings.floorRatio, FLOOR_RATIO.min, FLOOR_RATIO.max, FLOOR_RATIO.open),
+    choice: settings.choice ?? null,
   };
 }
 

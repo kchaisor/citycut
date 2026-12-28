@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blendBox, boxShadow, massBox, matchBoxes, sunAt } from "./masterPlanPlayback";
 import { DEFAULT_BLOCK_SETTINGS, type MasterPlanParcel } from "./masterPlan";
-import { autoPlan } from "./masterPlanAuto";
+import { autoPlan } from "./masterPlanSearch";
 import type { Pt } from "../types";
 
 const rect = (x: number, y: number, w: number, d: number): Pt[] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d], [x, y]];

@@ -48,6 +48,27 @@ export function parcelZone(ring: Pt[], zoned: { ring: Pt[]; zoneCode: string }[]
   return best;
 }
 
+export const NEARBY_ZONE = { withinM: 60, votes: 5 };
+
+export function nearbyZone(ring: Pt[], zoned: { ring: Pt[]; zoneCode: string }[]): string | null {
+  const box = (points: Pt[]) => {
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+  };
+  const [ax, ay, bx, by] = box(ring);
+  const near = zoned
+    .map((z) => {
+      const [cx, cy, dx, dy] = box(z.ring);
+      return { code: z.zoneCode.trim().toUpperCase(), away: Math.hypot(Math.max(0, ax - dx, cx - bx), Math.max(0, ay - dy, cy - by)) };
+    })
+    .filter((z) => z.code !== "" && z.away <= NEARBY_ZONE.withinM)
+    .sort((a, b) => a.away - b.away)
+    .slice(0, NEARBY_ZONE.votes);
+  const votes = (code: string) => near.filter((z) => z.code === code).length;
+  return near.reduce<string | null>((best, z) => (best === null || votes(z.code) > votes(best) ? z.code : best), null);
+}
+
 function c55Side(heightM: number): number {
   const c = VIC_STANDARDS.c55;
   const low = Math.min(Math.max(heightM, c.sideLowFromM), c.sideLowToM) - c.sideLowFromM;
