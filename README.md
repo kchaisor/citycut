@@ -122,6 +122,7 @@ Nominatim’s usage policy asks for an identifying User-Agent. Browsers set that
 | Terrain | Real when the toggle is on (the default). Mapterhorn Terrarium tiles, heightfield mesh named Terrain in the glTF and on a Terrain layer in the 3DM. Off falls back to a flat ground surface |
 | Contours | Real on the site plan, the site-plan Illustrator file, and the Rhino `Contours` layer. Vicmap Elevation inside Victoria (metro 1–5 m, otherwise 10 m). Metro 1 m lines draw at 5 m from 1:2500. The terrain DEM is the fallback. The Rhino file keeps every contour |
 | Walkability | Real. Analysis bar: pedshed ratio and junction density for a 200–600 m walk from a point you drag on the site plan or a picked building, with the reach shaded by walking distance. The circle must fit inside the cut |
+| Window gaps | Real. Analysis bar: every wall on the site plan coloured by the distance to the wall it faces (up to 40 m, within 30° of parallel), against Victoria's 9 m overlooking distance or NSW ADG 3F separations. Window positions are not known, so every wall counts. Gaps under 2 m are treated as party walls |
 | Relief / terrain stats | The model page shows the DEM elevation range when terrain loaded |
 | DXF, DAE, JPG | Not in this version. No placeholder downloads |
 | Site lidar, detected trees | Not in this version. Terrain is the Mapterhorn DEM, not a scan of this block |
