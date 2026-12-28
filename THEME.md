@@ -85,6 +85,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--lh-title` | Title step of the type scale: Site Intelligence Overview KPI values. | `20px` |
 | `--control-sm` | 28 px control: the Set use select in the imported building popover. Also: Control heights: date options and the time readout (24), mode and overlay chips and the play button (28). | `28px` |
 | `--control-md` | 32 px control: eye toggles in Buildings › Import, the imported-building checkbox row. | `32px` |
+| `--control-lg` | 44 px control: the full-width Create model button on a phone (640 px wide or less). | `44px` |
 | `--row-imported-building` | Height of one imported building row in Buildings › Import. | `48px` |
 | `--hud-card-head` | Height of the header row on every right-hand analysis card (Solar Study, Wind Rose, Viewshed Walk) and of folded Site Intelligence; the row is also the card's fold toggle. | `48px` |
 | `--radius-xs` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. | `4px` |
@@ -217,6 +218,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--height-band-6` | `#243B52` | 3D Height view style and its key: buildings 51+ storeys (recorded storeys, else height ÷ 3 m). |
 | `--site-building` | `#FFF500` | Buildings on the searched property: site plan, 3D, Rhino `Buildings::Site`, and Illustrator Site buildings layer. Manual-height amber and uniform colour apply to non-site buildings only; site buildings stay yellow unless manual-height tint is on for that building (manual wins in 3D). |
 | `--proposed-building` | `#DCE6F2` | Master plan buildings generated in a parcel: 3D, site plan, Rhino `Proposed` layer and the Illustrator Proposed layer. |
+| `--proposed-core` | `#8A97A8` | Lift and stair cores in master plan blocks, rising above the roof in 3D, the site plan and exports. |
 | `--masterplan-parcel` | `#2F7DE1` | Master plan parcel outlines and the corners of a parcel being drawn, in 3D and on the site plan. |
 | `--imported-massing` | `#FFFFFF` | Fallback fill for imported .3dm massing in 3D, Drawing (site plan, figure-ground, exploded axo, isometric), .ai and .3dm, used only when a building has no colour set. Imported buildings normally take their use colour (`--use-unclassified` with no use), or the file colour from the Colour picker in Import (stored with the model). |
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
@@ -438,6 +440,22 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--walk-junction-4` | `#C2185B` | Walkability: 4+ way junction dots on the plan. |
 | `--walk-circle` | `#24221C` | Walkability: dashed walk circle and the draggable site marker on the plan. |
 | `--walk-dial-track` | `#3A3A3A` | Walkability: unfilled track of the pedshed half-dial on the card. |
+| `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
+| `--needs-health` | `#D7263D` | 15-min needs: health places. |
+| `--needs-school` | `#2E6FD8` | 15-min needs: schools. |
+| `--needs-childcare` | `#9B5DE5` | 15-min needs: childcare. |
+| `--needs-park` | `#3A9A4A` | 15-min needs: parks and playgrounds. |
+| `--needs-transport` | `#0F7C9E` | 15-min needs: stations and stops. |
+| `--needs-shops` | `#B8860B` | 15-min needs: everyday shops. |
+| `--needs-band-0` | `#FFD166` | 15-min needs: streets within a 5 minute walk (plan tint) and its legend swatch. |
+| `--needs-band-1` | `#F4A261` | 15-min needs: streets within 10 minutes. |
+| `--needs-band-2` | `#E76F51` | 15-min needs: streets within 15 minutes. |
+| `--bike-path` | `#2E8B57` | Bike links: off-road bike paths on the plan and the card bar. |
+| `--bike-protected` | `#1565C0` | Bike links: protected lanes. |
+| `--bike-painted` | `#42A5F5` | Bike links: painted lanes. |
+| `--bike-shared` | `#9E9D24` | Bike links: shared or quiet streets. |
+| `--bike-gap` | `#E53935` | Bike links: breaks between bike routes, drawn as short lines with their length. |
+| `--bike-road-missing` | `#FF8F00` | Bike links: main roads with no bike lane (dashed). |
 | `--gap-band-0` | `#D7263D` | Window gaps: walls under 9 m from the wall opposite (inside Victoria's 9 m overlooking distance), or below the NSW ADG separation. Plan wall line, gap line and legend swatch. |
 | `--gap-band-1` | `#F46036` | Window gaps: walls 9 to 12 m from the wall opposite. |
 | `--gap-band-2` | `#F2C14E` | Window gaps: walls 12 to 18 m from the wall opposite. |

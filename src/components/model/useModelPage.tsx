@@ -74,8 +74,10 @@ import { resolveBuildingHeightsAfterCom } from "../../lib/buildingHeightPipeline
 
 import { useSidebarCollapsed } from "../../lib/sidebarCollapse";
 import { useWalkability } from "./useWalkability";
+import { useNeeds } from "./useNeeds";
+import { useBikeLinks } from "./useBikeLinks";
+import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, SITE_ANALYSIS_KINDS, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { useWindowGaps } from "./useWindowGaps";
-import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -119,7 +121,7 @@ import { countBuildingHeightTiers, LIDAR_NO_DATA_LINE } from "../../lib/lidarTie
 import { buildCityGroup, disposeObject } from "../../lib/buildCity";
 import { openRing, toLocal } from "../../lib/geo";
 import { interiorPoint, pointInPolygon } from "../../lib/useCascade";
-import type { BuildingUse, CityModel } from "../../types";
+import type { BuildingUse, CityModel, Pt } from "../../types";
 import type { InspectHudScreen } from "../InspectHudProjector";
 import { inspectHudPlacement, measureInspectHudDock } from "../../lib/inspectHudLayout";
 import {
@@ -141,7 +143,8 @@ import { nextHideSelection } from "../../lib/hideSelection";
 import { windWalls, withAnalysisExtent, withoutGroundLayers, withoutMapContext } from "../../lib/massingContext";
 import { useImportedMassing } from "../useImportedMassing";
 import { useMasterPlan } from "../useMasterPlan";
-import { withMasterPlan } from "../../lib/masterPlanStore";import { DrawingKind } from "../DrawingPlan";
+import { plannedParcelRings, proposedFeatures, withoutParcels, withProposed } from "../../lib/masterPlanStore";
+import { DrawingKind } from "../DrawingPlan";
 
 import { isometricDrawingBounds } from "../../lib/isometricDrawing";import { SidebarItem } from "../Sidebar";
 import { SceneExporter } from "../Scene3D";
@@ -314,12 +317,21 @@ export function useModelPage({
   const [hiddenBuildingUses, setHiddenBuildingUses] = useState<Set<BuildingUse>>(() => new Set());
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
   const [siteIntelOpen, setSiteIntelOpen] = useState<boolean>(() => {
+    if (viewportIsNarrow()) return false;
     try {
       return window.localStorage.getItem(SITE_INTEL_STORAGE_KEY) !== "off";
     } catch {
       return true;
     }
   });
+  const phoneOverlays = useRef({ siteIntelOpen, analyses });
+  useEffect(() => {
+    const before = phoneOverlays.current;
+    phoneOverlays.current = { siteIntelOpen, analyses };
+    if (!viewportIsNarrow()) return;
+    const opened = (siteIntelOpen && !before.siteIntelOpen) || SITE_ANALYSIS_KINDS.some((kind) => analyses[kind] && !before.analyses[kind]);
+    if (opened) setSidebarCollapsed(true);
+  }, [siteIntelOpen, analyses, setSidebarCollapsed]);
   useEffect(() => {
     try {
       window.localStorage.setItem(SITE_INTEL_STORAGE_KEY, siteIntelOpen ? "on" : "off");
@@ -1047,10 +1059,18 @@ export function useModelPage({
       ),
     [model, overrideResult, visibleBuildings, comHeightsMeasuredOn, massing.contextOnly, massing.contextGround],
   );
-  const displayModel = useMemo(
-    () => withMasterPlan(contextModel, masterPlan.parcels, masterPlan.plans),
-    [contextModel, masterPlan.parcels, masterPlan.plans],
+  const plannedRings = useMemo(() => plannedParcelRings(masterPlan.parcels, masterPlan.plans), [masterPlan.parcels, masterPlan.plans]);
+  const plannedKey = JSON.stringify(plannedRings);
+  const masterPlanBase = useMemo(
+    () => withoutParcels(contextModel, JSON.parse(plannedKey) as Pt[][]),
+    [contextModel, plannedKey],
   );
+  const playingParcelId = masterPlan.search.playingId;
+  const proposed = useMemo(
+    () => proposedFeatures(masterPlan.plans.map((plan) => (plan.parcelId === playingParcelId ? { ...plan, buildings: [] } : plan))),
+    [masterPlan.plans, playingParcelId],
+  );
+  const displayModel = useMemo(() => withProposed(masterPlanBase, proposed), [masterPlanBase, proposed]);
   const walk = useWalkViewshed(model, displayModel);
   const walkAt = useWalkPlayback(walk);
 
@@ -1206,6 +1226,8 @@ export function useModelPage({
   }, [model]);
 
   const walkability = useWalkability(displayModel, analyses.walk);
+  const needs = useNeeds(displayModel, analyses.needs);
+  const bikeLinks = useBikeLinks(displayModel, analyses.bike);
   const windowGaps = useWindowGaps(displayModel, analyses.gaps);
 
   const pickedBuilding =
@@ -1382,11 +1404,18 @@ export function useModelPage({
   useEffect(() => {
     if (!viewAnalysisOpen && walkDrawingOn) setWalkDrawing(false);
   }, [viewAnalysisOpen, walkDrawingOn, setWalkDrawing]);
-  const masterPlanDrawing = leftOpen === "masterplan" && masterPlan.drawing;
-  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing } = masterPlan;
+  const masterPlanPanelOpen = leftOpen === "masterplan";
+  const masterPlanDrawing = masterPlanPanelOpen && (masterPlan.drawing || masterPlan.picking);
+  const { selectBlock: selectMasterPlanBlock } = masterPlan;
   useEffect(() => {
-    if (leftOpen !== "masterplan" && masterPlanDrawingOn) setMasterPlanDrawing(false);
-  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing]);
+    if (!masterPlanPanelOpen) selectMasterPlanBlock(null);
+  }, [masterPlanPanelOpen, selectMasterPlanBlock]);
+  const { drawing: masterPlanDrawingOn, setDrawing: setMasterPlanDrawing, picking: masterPlanPickingOn, setPicking: setMasterPlanPicking } = masterPlan;
+  useEffect(() => {
+    if (leftOpen === "masterplan") return;
+    if (masterPlanDrawingOn) setMasterPlanDrawing(false);
+    if (masterPlanPickingOn) setMasterPlanPicking(false);
+  }, [leftOpen, masterPlanDrawingOn, setMasterPlanDrawing, masterPlanPickingOn, setMasterPlanPicking]);
 
   const [consolePlaying, setConsolePlaying] = useState(false);
   const consoleDaylight = useMemo(
@@ -2488,6 +2517,8 @@ export function useModelPage({
     setLandmarkScreens,
     wikidataStatus: wikidata.status,
     walkability,
+    needs,
+    bikeLinks,
     windowGaps,
     analyses,
     annotatedAppliedBuildings,
@@ -2736,6 +2767,7 @@ export function useModelPage({
     walkAt,
     walkDrawing,
     masterPlanDrawing,
+    masterPlanPanelOpen,
     wantWindTable,
     windMotion,
     windStreams,

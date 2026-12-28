@@ -84,8 +84,21 @@ jobs:
             tests/visual/**/*-diff.png
           if-no-files-found: ignore
 
-  browser-layout:
+  browser-layout-shard:
+    name: browser-layout-shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            files: src/e2e/topBarPolish.playwright.test.ts
+          - shard: 2
+            files: src/e2e/studioCompassNeedle.playwright.test.ts
+          - shard: 3
+            files: src/e2e/topBarExportMenu.playwright.test.ts
+          - shard: 4
+            files: src/e2e/topBarGroups.playwright.test.ts src/e2e/frameCadTagDock.playwright.test.ts
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -118,11 +131,32 @@ jobs:
       - name: Install dependencies
         if: steps.scope.outputs.run == 'true'
         run: npm ci
+      - name: Install Chromium
+        if: steps.scope.outputs.run == 'true'
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Build once for this shard
+        if: steps.scope.outputs.run == 'true'
+        run: npm run build
       - name: Browser layout tests
         if: steps.scope.outputs.run == 'true'
+        env:
+          CITYCUT_SKIP_E2E_BUILD: "1"
+          SHARD_FILES: ${{ matrix.files }}
+        run: npx vitest run --config vitest.e2e.config.ts ${SHARD_FILES}
+
+  browser-layout:
+    name: browser-layout
+    needs: browser-layout-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every shard to pass or be skipped
+        env:
+          RESULT: ${{ needs.browser-layout-shard.result }}
         run: |
-          node node_modules/playwright/cli.js install --with-deps chromium
-          npm run test:e2e
+          echo "browser-layout-shard result: ${RESULT}"
+          [ "${RESULT}" = "success" ] || [ "${RESULT}" = "skipped" ]
+
 
   pr-screenshots:
     needs: verify

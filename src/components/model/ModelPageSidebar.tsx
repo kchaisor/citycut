@@ -22,6 +22,8 @@ import { ExplodedAxoHudCard } from "./ExplodedAxoHudCard";
 import { SolarStudyHudCard } from "./SolarStudyHudCard";
 import { ViewshedHudCard } from "./ViewshedHudCard";
 import { WalkHudCard } from "./WalkHudCard";
+import { NeedsHudCard } from "./NeedsHudCard";
+import { BikeHudCard } from "./BikeHudCard";
 import { WindowGapsHudCard } from "./WindowGapsHudCard";
 import { ArrowsHudCard } from "./ArrowsHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
@@ -133,6 +135,8 @@ export function ModelPageSidebar({ vm }: { vm: import("./useModelPage").ModelPag
                   {analysisCards.wind ? <WindRoseHudCard vm={vm} /> : null}
                   {analysisCards.view ? <ViewshedHudCard vm={vm} /> : null}
                   {analysisCards.walk ? <WalkHudCard vm={vm} /> : null}
+                  {analysisCards.needs ? <NeedsHudCard vm={vm} /> : null}
+                  {analysisCards.bike ? <BikeHudCard vm={vm} /> : null}
                   {analysisCards.gaps ? <WindowGapsHudCard vm={vm} /> : null}
                   {sunHoursLegendAlone ? <SunHoursLegendDock sunHoursGround={vm.sunHoursGround} /> : null}
                 </>

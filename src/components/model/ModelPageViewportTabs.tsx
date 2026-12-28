@@ -54,6 +54,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     landmarkSources,
     diagramArrows,
     walkability,
+    needs,
+    bikeLinks,
     windowGaps,
     lineStyles,
     massing,
@@ -101,6 +103,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     walk,
     walkDrawing,
     masterPlanDrawing,
+    masterPlanPanelOpen,
     masterPlan,
     windMotion,
     windStreams,
@@ -113,12 +116,27 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     siteWind,
   } = vm;
   const viewSolar = solarSettingsForActiveAnalysis(solar, analyses);
+  const selectedBlock = masterPlan.selectedBlock;
+  const selectedBlockId = selectedBlock
+    ? (displayModel.buildings.find((b) => b.proposed?.parcelId === selectedBlock.parcelId && b.proposed.index === selectedBlock.index)?.id ?? null)
+    : null;
   const sunHoursOnPlan = Boolean(viewSolar.sunHours) && drawing === "site";
   const [keep3d, setKeep3d] = useState(tab === "3d");
   useEffect(() => {
     if (tab === "3d") setKeep3d(true);
   }, [tab]);
   useEffect(() => attachShiftPickPass(), []);
+  const pickMasterPlanBlock = (selection: { kind: string; buildingId?: number | string }): boolean => {
+    if (!masterPlanPanelOpen) return false;
+    const feat = selection.kind === "building" ? displayModel.buildings.find((item) => item.id === selection.buildingId) : undefined;
+    if (feat?.proposed) {
+      masterPlan.select(feat.proposed.parcelId);
+      masterPlan.selectBlock({ parcelId: feat.proposed.parcelId, index: feat.proposed.index ?? 0 });
+      return true;
+    }
+    masterPlan.selectBlock(null);
+    return false;
+  };
 
   const importedPopover = pickedImported ? (
     <ImportedBuildingPopover
@@ -177,6 +195,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 windPlan={windPlan.active ? windPlan : null}
                 onExportReady={onExportReady}
                 onSceneInspectPick={(selection) => {
+                  if (pickMasterPlanBlock(selection)) return;
                   setSceneSelection(selection);
                   setInspectHudScreen({ clientX: selection.clientX, clientY: selection.clientY, inView: true });
                   if (selection.kind === "building") {
@@ -196,7 +215,9 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 heightEditBuildingId={sceneSelectionBuildingId(sceneSelection)}
                 selectedTreeId={sceneSelection?.kind === "tree" ? sceneSelection.treeId : null}
                 selectedBuildingIds={
-                  hideSelection.length > 0
+                  selectedBlockId !== null
+                    ? [selectedBlockId]
+                    : hideSelection.length > 0
                     ? hideSelection
                     : sceneSelectionBuildingId(sceneSelection) != null
                       ? [sceneSelectionBuildingId(sceneSelection)!]
@@ -211,8 +232,11 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 importedMassing={massing.group}
                 importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
-                onScenePoint={masterPlanDrawing ? masterPlan.addPoint : walkDrawing ? walk.addPoint : massing.onScenePoint}
+                onScenePoint={masterPlanDrawing ? (masterPlan.picking ? masterPlan.pickAt : masterPlan.addPoint) : walkDrawing ? walk.addPoint : massing.onScenePoint}
                 masterPlanLayer={masterPlan.layer.root}
+                masterPlanPlayback={masterPlan.search.playback}
+                masterPlanPlaying={masterPlan.search.playingId !== null}
+                masterPlanEdit={masterPlanPanelOpen && masterPlan.selectedBlock ? { handles: masterPlan.handles, onCommit: masterPlan.commitDrag } : null}
                 quality={renderQuality}
                 sunHoursGroundGrid={viewSolar.sunHours ? sunHoursGround.grid : null}
                 sunHoursDirectOverlay={viewSolar.sunHours ? sunHoursGround.overlay : null}
@@ -226,6 +250,11 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 inspectAnchorLayer={explodeLayerOfSelectionKind(sceneSelection?.kind)}
                 diagramArrows={{ state: diagramArrows.state, dispatch: diagramArrows.dispatch }}
               />
+              {tab === "3d" && masterPlan.search.pill && (
+                <div className="master-plan-pill" role="status" aria-live="polite">
+                  {masterPlan.search.pill}
+                </div>
+              )}
               {tab === "3d" && landmarkLabelsOn && (
                 <LandmarkLabelLayer
                   state={landmarkScreens}
@@ -354,6 +383,9 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 walk={analyses.walk && walkability.result?.status === "ready" ? walkability.result : null}
                 onWalkPick={analyses.walk && walkability.picking ? walkability.pickBuilding : null}
                 onWalkMove={analyses.walk && !walkability.picking ? walkability.moveSite : null}
+                needs={analyses.needs && needs.result?.status === "ready" ? needs.result : null}
+                onNeedsPick={analyses.needs && needs.picking ? needs.pickBuilding : null}
+                bike={analyses.bike && bikeLinks.load.state === "ready" ? bikeLinks.load : null}
                 windowGaps={analyses.gaps && drawing === "site" && windowGaps.result ? windowGaps.result : null}
                 windowGapsPicked={windowGaps.picked}
                 onGapPick={analyses.gaps && drawing === "site" ? windowGaps.pickAt : null}

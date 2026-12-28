@@ -56,6 +56,8 @@ function expectBarIsModesAndQualityOnly() {
     "Wind Rose",
     "Viewshed Walk",
     "Walkability",
+    "15-min needs",
+    "Bike links",
     "Window gaps",
     "High",
     "Fast",
@@ -171,6 +173,8 @@ describe("Analysis bar", () => {
       "Wind Rose",
       "Viewshed Walk",
       "Walkability",
+      "15-min needs",
+      "Bike links",
       "Window gaps",
     ]);
     expect(screen.queryByText(/Walk Ripple/)).toBeNull();
