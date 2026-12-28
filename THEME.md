@@ -463,6 +463,18 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--gap-band-4` | `#3A7CA5` | Window gaps: walls over 24 m from the wall opposite, or meeting the NSW ADG separation. |
 | `--gap-open` | `#B8B4AA` | Window gaps: walls with no facing wall within 40 m (thin plan line and legend swatch). |
 | `--gap-pick` | `#24221C` | Window gaps: picked wall outline, gap labels and their halo text on the plan. |
+| `--sky-band-0` | `#5FAD8E` | Sky angle: walls whose sky angle is under 25° (BRE test passed). Plan wall line and legend swatch. |
+| `--sky-band-1` | `#F2C14E` | Sky angle: walls with a sky angle of 25 to 35°. |
+| `--sky-band-2` | `#F46036` | Sky angle: walls with a sky angle of 35 to 45°. |
+| `--sky-band-3` | `#D7263D` | Sky angle: walls with a sky angle over 45°. |
+| `--sky-open` | `#B8B4AA` | Sky angle: walls with no building within 100 m (thin plan line and legend swatch). |
+| `--sky-window` | `#24221C` | Sky angle: picked window dot and dashed section line on the plan, and the window dot in the card section. |
+| `--sky-sight` | `#D7263D` | Sky angle: sight line from the window to the top of the worst obstruction, on the plan and in the card section. |
+| `--sky-rule` | `#1565C0` | Sky angle: dashed 25° line in the card section. |
+| `--sky-section-ground` | `#8A877F` | Sky angle: ground line in the card section. |
+| `--sky-section-own` | `#5A5852` | Sky angle: the picked building in the card section. |
+| `--sky-section-building` | `#8A877F` | Sky angle: buildings along the section in the card. |
+| `--sky-section-worst` | `#B23A48` | Sky angle: the building that sets the sky angle, in the card section. |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |

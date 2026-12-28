@@ -34,6 +34,8 @@ import type { BikeLoad } from "./model/useBikeLinks";
 import type { NeedsResult } from "../lib/needs";
 import { WindowGapsPlanOverlay } from "./WindowGapsPlanOverlay";
 import type { WindowGapsResult } from "../lib/windowGaps";
+import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
+import type { SkyAngle } from "./model/useSkyAngle";
 import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -124,6 +126,8 @@ export function DrawingPlan({
   windowGaps = null,
   windowGapsPicked = null,
   onGapPick,
+  skyAngle = null,
+  onSkyPick,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -160,6 +164,8 @@ export function DrawingPlan({
   windowGaps?: WindowGapsResult | null;
   windowGapsPicked?: number | null;
   onGapPick?: ((at: Pt) => void) | null;
+  skyAngle?: SkyAngle | null;
+  onSkyPick?: ((at: Pt) => void) | null;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -472,7 +478,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick && !onGapPick) return;
+        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick && !onGapPick && !onSkyPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -496,6 +502,10 @@ export function DrawingPlan({
         if (onNeedsPick) {
           const needsHit = pickBuilding(model.buildings, [x, -y]);
           if (needsHit) onNeedsPick(needsHit);
+          return;
+        }
+        if (onSkyPick) {
+          onSkyPick([x, -y]);
           return;
         }
         if (onGapPick) {
@@ -720,6 +730,9 @@ export function DrawingPlan({
             ) : null}
             {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
+            {skyAngle?.scene ? (
+              <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
+            ) : null}
             {windowGaps ? <WindowGapsPlanOverlay result={windowGaps} picked={windowGapsPicked} planScale={planScale} /> : null}
             {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
             {needs ? (

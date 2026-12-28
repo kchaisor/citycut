@@ -78,6 +78,7 @@ import { useNeeds } from "./useNeeds";
 import { useBikeLinks } from "./useBikeLinks";
 import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, SITE_ANALYSIS_KINDS, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { useWindowGaps } from "./useWindowGaps";
+import { useSkyAngle } from "./useSkyAngle";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -1226,6 +1227,7 @@ export function useModelPage({
   const needs = useNeeds(displayModel, analyses.needs);
   const bikeLinks = useBikeLinks(displayModel, analyses.bike);
   const windowGaps = useWindowGaps(displayModel, analyses.gaps);
+  const skyAngle = useSkyAngle(displayModel, analyses.sky);
 
   const pickedBuilding =
     sceneSelection?.kind === "building"
@@ -2517,6 +2519,7 @@ export function useModelPage({
     needs,
     bikeLinks,
     windowGaps,
+    skyAngle,
     analyses,
     annotatedAppliedBuildings,
     applyShortcut,
