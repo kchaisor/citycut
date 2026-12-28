@@ -284,14 +284,17 @@ function rankOptions(job: CompareJob, goalM2: number): { rows: Rated[]; best: Ra
   return { rows: [...lead, ...rest, ...spare].slice(0, COMPARE.rows), best };
 }
 
+function storeyRange(plan: ParcelPlan): { lowStoreys: number; highStoreys: number } {
+  const levels = plan.buildings.filter((b) => b.role !== "podium").map((b) => b.storeys);
+  return { lowStoreys: Math.min(...levels), highStoreys: Math.max(...levels) };
+}
+
 function optionOf(r: Rated, goalM2: number): PlanOption {
-  const levels = r.entry.plan.buildings.filter((b) => b.role !== "podium").map((b) => b.storeys);
   return {
     key: keyOf(r),
     type: r.type,
     form: r.form,
-    lowStoreys: Math.min(...levels),
-    highStoreys: Math.max(...levels),
+    ...storeyRange(r.entry.plan),
     homes: r.homes,
     sunnyWalls: r.homeSun,
     fsr: r.entry.plan.stats.fsr,
@@ -314,6 +317,8 @@ export function comparePlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelP
   const choice = parcel.settings.choice ?? null;
   const picked = rows.find((r) => keyOf(r) === choice) ?? best;
   const { entry, search, type } = picked;
+  const { lowStoreys, highStoreys } = storeyRange(entry.plan);
+  const evened = Boolean(entry.layout.storeyMix) && lowStoreys === highStoreys;
   const short = reachOf(best.entry.plan.stats.gfaM2 / goalM2);
   const lead =
     picked !== best
@@ -325,8 +330,8 @@ export function comparePlan(parcel: MasterPlanParcel, ctx: SiteContext): ParcelP
   return {
     ...entry.plan,
     note: `${lead} ${searchNote(search, entry, ctx)}`,
-    layout: entry.layout,
-    built: { type, storeys: entry.storeys },
+    layout: evened ? { ...entry.layout, storeyMix: null } : entry.layout,
+    built: { type, storeys: evened ? highStoreys : entry.storeys },
     compare: { ...compare, picked: keyOf(picked) },
     ...(choice === null ? { tries: sampleTries(job.tried, entry.plan, type, { ctx, local: blockers }) } : {}),
   };

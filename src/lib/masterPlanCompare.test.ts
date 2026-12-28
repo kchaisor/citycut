@@ -73,10 +73,15 @@ describe("Auto comparing block types", () => {
 
   it("rebuilds the same blocks once Auto is off", () => {
     const ctx = site();
-    const parcel = lot(100, 120, { floorRatio: 3 });
-    const plan = planParcel(parcel, ctx);
-    const frozen = planParcel({ ...parcel, settings: { ...builtSettings(parcel.settings, plan), auto: false, layout: plan.layout } }, ctx);
-    expect(frozen.buildings).toEqual(plan.buildings);
+    for (const floorRatio of [1, 2, 3, 4.5]) {
+      const parcel = lot(100, 120, { floorRatio });
+      for (const option of planParcel(parcel, ctx).compare!.options) {
+        const chosen = { ...parcel, settings: { ...parcel.settings, choice: option.key } };
+        const plan = planParcel(chosen, ctx);
+        const frozen = planParcel({ ...chosen, settings: { ...builtSettings(chosen.settings, plan), auto: false, layout: plan.layout } }, ctx);
+        expect(frozen.buildings).toEqual(plan.buildings);
+      }
+    }
   });
 
   it("leaves Auto held to one type as it was", () => {
