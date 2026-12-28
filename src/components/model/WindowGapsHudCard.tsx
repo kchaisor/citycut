@@ -1,6 +1,6 @@
 import { analysisCardCollapsed } from "../../lib/analysisCards";
 import { getColour } from "../../lib/colours";
-import { GAP_REACH_M, PARTY_WALL_M, VIC_OVERLOOK_M, storeys, type GapStandard } from "../../lib/windowGaps";
+import { formatWallLength, GAP_REACH_M, PARTY_WALL_M, VIC_OVERLOOK_M, storeys, type GapStandard } from "../../lib/windowGaps";
 import { GAP_BAND_KEYS, gapColourKey } from "../WindowGapsPlanOverlay";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
@@ -10,9 +10,6 @@ const STANDARDS: readonly [GapStandard, string][] = [
   ["adg", "NSW ADG"],
 ];
 
-function metres(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
-}
 
 export function WindowGapsHudCard({ vm }: { vm: ModelPageViewModel }) {
   const { analysisCardOpen, toggleAnalysisCard, windowGaps, tab, displayModel } = vm;
@@ -92,19 +89,19 @@ export function WindowGapsHudCard({ vm }: { vm: ModelPageViewModel }) {
                 <li key={band.label}>
                   <span className="walk-swatch" style={{ background: getColour(key) }} aria-hidden="true" />
                   <span>{band.label}</span>
-                  <span className="mono">{metres(band.lengthM)}</span>
+                  <span className="mono">{formatWallLength(band.lengthM)}</span>
                 </li>
               );
             })}
             <li>
               <span className="walk-swatch" style={{ background: getColour(gapColourKey({ gapM: null, below: false }, standard)) }} aria-hidden="true" />
               <span>Open</span>
-              <span className="mono">{metres(result.openLengthM)}</span>
+              <span className="mono">{formatWallLength(result.openLengthM)}</span>
             </li>
             <li>
               <span className="walk-swatch" style={{ background: getColour("--gap-open") }} aria-hidden="true" />
               <span>Party wall (under {PARTY_WALL_M} m)</span>
-              <span className="mono">{metres(result.partyLengthM)}</span>
+              <span className="mono">{formatWallLength(result.partyLengthM)}</span>
             </li>
           </ul>
         </div>

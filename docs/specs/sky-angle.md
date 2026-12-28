@@ -16,6 +16,7 @@ How it's measured:
 
 - The section runs straight out from the wall at the picked point, up to 100 m.
 - Window height is above the ground at the wall: pills for 2 m (ground floor, default), 5 m, 8 m and 11 m.
+- A wall with another building under 2 m away is a party wall (the same rule as Window gaps): no window is assumed and it is left out of the colouring.
 - For each building the section crosses, the angle is from the window to that building's roof height at the nearest crossing. The sky angle is the largest of these. Ground height comes from the cut's terrain when it has one.
 
 Card, top to bottom:

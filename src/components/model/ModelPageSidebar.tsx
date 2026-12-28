@@ -25,6 +25,7 @@ import { WalkHudCard } from "./WalkHudCard";
 import { NeedsHudCard } from "./NeedsHudCard";
 import { BikeHudCard } from "./BikeHudCard";
 import { WindowGapsHudCard } from "./WindowGapsHudCard";
+import { SkyAngleHudCard } from "./SkyAngleHudCard";
 import { ArrowsHudCard } from "./ArrowsHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import { SunHoursLegendDock } from "./SunHoursLegendDock";
@@ -138,6 +139,7 @@ export function ModelPageSidebar({ vm }: { vm: import("./useModelPage").ModelPag
                   {analysisCards.needs ? <NeedsHudCard vm={vm} /> : null}
                   {analysisCards.bike ? <BikeHudCard vm={vm} /> : null}
                   {analysisCards.gaps ? <WindowGapsHudCard vm={vm} /> : null}
+                  {analysisCards.sky ? <SkyAngleHudCard vm={vm} /> : null}
                   {sunHoursLegendAlone ? <SunHoursLegendDock sunHoursGround={vm.sunHoursGround} /> : null}
                 </>
               ) : undefined

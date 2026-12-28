@@ -100,6 +100,19 @@
   --gap-open: #B8B4AA;
   --gap-pick: #24221C;
 
+  --sky-band-0: #5FAD8E;
+  --sky-band-1: #F2C14E;
+  --sky-band-2: #F46036;
+  --sky-band-3: #D7263D;
+  --sky-open: #B8B4AA;
+  --sky-window: #24221C;
+  --sky-sight: #D7263D;
+  --sky-rule: #1565C0;
+  --sky-section-ground: #8A877F;
+  --sky-section-own: #5A5852;
+  --sky-section-building: #8A877F;
+  --sky-section-worst: #B23A48;
+
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;
   --section-knife-poche: #000000;

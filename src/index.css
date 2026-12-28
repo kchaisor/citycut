@@ -1027,6 +1027,29 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   align-items: center;
   gap: var(--space-1-5);
 }
+.sky-section {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-xs);
+  background: var(--bg-sub);
+}
+.sky-section-rule-label,
+.sky-section-angle {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  fill: var(--ink-2);
+}
+.sky-section-angle {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  fill: var(--ink);
+}
+.sky-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sky-legend li span:last-child {
+  margin-left: auto;
+}
 .gaps-card .walk-legend {
   grid-template-columns: minmax(0, 1fr);
 }

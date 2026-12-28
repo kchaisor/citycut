@@ -270,3 +270,28 @@ function pickLabelled(pieces: readonly GapPiece[]): GapPiece[] {
   }
   return picked;
 }
+
+function distToSegment(p: Pt, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
+  return Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t));
+}
+
+export function nearestPiece(pieces: readonly WallPiece[], at: Pt, reachM: number): number | null {
+  let best: number | null = null;
+  let bestD = reachM;
+  pieces.forEach((piece, index) => {
+    const d = distToSegment(at, piece.a, piece.b);
+    if (d <= bestD) {
+      bestD = d;
+      best = index;
+    }
+  });
+  return best;
+}
+
+export function formatWallLength(m: number): string {
+  return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+}

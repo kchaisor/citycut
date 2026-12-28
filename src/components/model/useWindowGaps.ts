@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CityModel, Pt } from "../../types";
-import { defaultGapStandard, measureWindowGaps, type GapStandard, type WindowGapsResult } from "../../lib/windowGaps";
+import { defaultGapStandard, measureWindowGaps, nearestPiece, type GapStandard, type WindowGapsResult } from "../../lib/windowGaps";
 
 const PICK_REACH_M = 4;
 
@@ -13,25 +13,8 @@ export type WindowGaps = {
   clearPick: () => void;
 };
 
-function distToSegment(p: Pt, a: Pt, b: Pt): number {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const len2 = dx * dx + dy * dy;
-  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
-  return Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t));
-}
-
 export function nearestGapPiece(result: WindowGapsResult, at: Pt, reachM = PICK_REACH_M): number | null {
-  let best: number | null = null;
-  let bestD = reachM;
-  result.pieces.forEach((piece, index) => {
-    const d = distToSegment(at, piece.a, piece.b);
-    if (d <= bestD) {
-      bestD = d;
-      best = index;
-    }
-  });
-  return best;
+  return nearestPiece(result.pieces, at, reachM);
 }
 
 export function useWindowGaps(model: CityModel, on: boolean): WindowGaps {
