@@ -12,8 +12,8 @@ import { NO_ANALYSES, analysesOf, toggleAnalysis } from "./sidebarSections";
 
 describe("analysis cards", () => {
   it("shows a card per analysis that is on, in 3D and Drawing but not Satellite", () => {
-    expect(analysisCardsOn("3d", analysesOf("solar", "view"))).toEqual({ solar: true, wind: false, view: true, walk: false, needs: false, bike: false });
-    expect(analysisCardsOn("drawing", analysesOf("wind"))).toEqual({ solar: false, wind: true, view: false, walk: false, needs: false, bike: false });
+    expect(analysisCardsOn("3d", analysesOf("solar", "view"))).toEqual({ solar: true, wind: false, view: true, walk: false, needs: false, bike: false, gaps: false });
+    expect(analysisCardsOn("drawing", analysesOf("wind"))).toEqual({ solar: false, wind: true, view: false, walk: false, needs: false, bike: false, gaps: false });
     expect(analysisCardsOn("satellite", analysesOf("solar", "wind", "view"))).toEqual(NO_ANALYSES);
     expect(anyAnalysisCardOn("3d", NO_ANALYSES)).toBe(false);
     expect(anyAnalysisCardOn("3d", analysesOf("view"))).toBe(true);

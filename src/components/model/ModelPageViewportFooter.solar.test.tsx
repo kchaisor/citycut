@@ -58,6 +58,7 @@ function expectBarIsModesAndQualityOnly() {
     "Walkability",
     "15-min needs",
     "Bike links",
+    "Window gaps",
     "High",
     "Fast",
   ]);
@@ -174,6 +175,7 @@ describe("Analysis bar", () => {
       "Walkability",
       "15-min needs",
       "Bike links",
+      "Window gaps",
     ]);
     expect(screen.queryByText(/Walk Ripple/)).toBeNull();
     expect(screen.queryByRole("list", { name: "Sun dome key" })).toBeNull();

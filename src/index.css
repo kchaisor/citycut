@@ -1027,6 +1027,12 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   align-items: center;
   gap: var(--space-1-5);
 }
+.gaps-card .walk-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gaps-card .walk-legend li span:last-child {
+  margin-left: auto;
+}
 .walk-swatch {
   width: var(--space-3);
   height: var(--space-2);
