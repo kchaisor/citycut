@@ -1,4 +1,4 @@
-import { Bike, Eye, Footprints, MoveHorizontal, Sun, Sunrise, Timer, Wind } from "lucide-react";
+import { Bike, Eye, Footprints, MoveHorizontal, Sun, Sunrise, Telescope, Timer, Wind } from "lucide-react";
 import { activeAnalysisKinds, toggleAnalysis, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { solarSettingsOnStudyStart } from "../../lib/solarStudyView";
 
@@ -48,6 +48,7 @@ export function ModelPageViewportFooter({ vm }: { vm: import("./useModelPage").M
                     ["bike", Bike, "Bike links"],
                     ["gaps", MoveHorizontal, "Window gaps"],
                     ["sky", Sunrise, "Sky angle"],
+                    ["vistas", Telescope, "Vistas"],
                   ] as const
                 ).map(([kind, Icon, label]) => (
                   <button
