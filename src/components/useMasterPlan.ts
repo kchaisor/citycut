@@ -1,4 +1,5 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { pointInPolygon } from "../lib/useCascade";
 import { openRing } from "../lib/geo";
 import {
   DEFAULT_BLOCK_SETTINGS,
@@ -37,6 +38,7 @@ import type { CityModel, Pt } from "../types";
 
 export const CLOSE_SNAP_M = 6;
 const COMPARE_SLICE_MS = 12;
+const HOVER_LOOKUP_MS = 250;
 
 export type MasterPlan = {
   parcels: MasterPlanParcel[];
@@ -49,6 +51,7 @@ export type MasterPlan = {
   pickCredit: string | null;
   setPicking: (on: boolean) => void;
   pickAt: (east: number, north: number) => void;
+  hoverAt: (at: [number, number] | null) => void;
   draft: Pt[];
   siteRing: Pt[] | null;
   layer: MasterPlanLayer;
@@ -88,6 +91,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   const [drawing, setDrawingState] = useState(false);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [picking, setPickingState] = useState(false);
+  const [hoverRing, setHoverRing] = useState<Pt[] | null>(null);
   const [pickNote, setPickNote] = useState<string | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<BlockRef | null>(null);
   const [history, setHistory] = useState<MasterPlanStore[]>([]);
@@ -150,8 +154,8 @@ export function useMasterPlan(model: CityModel): MasterPlan {
   }, [model]);
 
   useEffect(() => {
-    layer.update(parcels, selectedId, drawing ? draft : []);
-  }, [layer, parcels, selectedId, drawing, draft]);
+    layer.update(parcels, selectedId, drawing ? draft : [], picking ? hoverRing : null);
+  }, [layer, parcels, selectedId, drawing, draft, picking, hoverRing]);
 
   const savePolygon = useCallback(
     (ring: Pt[], source: MasterPlanParcel["source"]) => {
@@ -223,6 +227,51 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     },
     [model, savePolygon],
   );
+
+  const hoverTimer = useRef<number | null>(null);
+  const hoverAbort = useRef<AbortController | null>(null);
+  const knownLots = useRef<Pt[][]>([]);
+  useEffect(() => {
+    knownLots.current = (model.nsw?.lots ?? []).map((lot) => closeRing(lot.outer));
+  }, [model]);
+  const hoverAt = useCallback(
+    (at: [number, number] | null) => {
+      if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+      if (!at) {
+        setHoverRing(null);
+        return;
+      }
+      const known = knownLots.current.find((ring) => pointInPolygon(at, ring, []));
+      if (known) {
+        setHoverRing((prev) => (prev === known ? prev : known));
+        return;
+      }
+      setHoverRing(null);
+      const half = model.sideM / 2;
+      if (Math.abs(at[0]) > half || Math.abs(at[1]) > half) return;
+      hoverTimer.current = window.setTimeout(() => {
+        hoverAbort.current?.abort();
+        const abort = new AbortController();
+        hoverAbort.current = abort;
+        void lotAtPoint(model, at, { signal: abort.signal })
+          .then((lot) => {
+            if (abort.signal.aborted || lot.ring === null) return;
+            const ring = closeRing(openRing(lot.ring));
+            knownLots.current = [...knownLots.current, ring];
+            setHoverRing(ring);
+          })
+          .catch(() => undefined);
+      }, HOVER_LOOKUP_MS);
+    },
+    [model],
+  );
+  useEffect(() => {
+    if (picking) return;
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+    hoverAbort.current?.abort();
+    setHoverRing(null);
+  }, [picking]);
 
   const addSiteParcel = useCallback(() => {
     if (siteRing) savePolygon(openRing(siteRing), "site");
@@ -385,6 +434,7 @@ export function useMasterPlan(model: CityModel): MasterPlan {
     pickCredit,
     setPicking,
     pickAt,
+    hoverAt,
     draft,
     siteRing,
     layer,

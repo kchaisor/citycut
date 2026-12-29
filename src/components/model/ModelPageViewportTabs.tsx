@@ -236,6 +236,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 importedExtent={massing.extent}
                 walkLayer={walk.layer.root}
                 onScenePoint={masterPlanDrawing ? (masterPlan.picking ? masterPlan.pickAt : masterPlan.addPoint) : walkDrawing ? walk.addPoint : massing.onScenePoint}
+                onSceneHover={masterPlanDrawing && masterPlan.picking ? masterPlan.hoverAt : null}
                 masterPlanLayer={masterPlan.layer.root}
                 masterPlanPlayback={masterPlan.search.playback}
                 masterPlanPlaying={masterPlan.search.playingId !== null}

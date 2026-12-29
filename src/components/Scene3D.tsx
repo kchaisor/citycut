@@ -15,7 +15,7 @@ import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
 import { addBuildingEdges } from "../lib/buildingEdges";
-import { attachScenePointPick } from "../lib/buildingPick";
+import { attachScenePointHover, attachScenePointPick } from "../lib/buildingPick";
 import { attachSceneInspectPick, type SceneInspectWorld, type SceneSelection } from "../lib/sceneInspectPick";
 import { buildCityGroup, disposeObject } from "../lib/buildCity";
 import { basePlinthBottomY, terrainTint } from "../lib/terrain";
@@ -921,15 +921,33 @@ function SceneInspectPickLayer({
   return null;
 }
 
-function ScenePointLayer({ onScenePoint }: { onScenePoint: (east: number, north: number, up: number) => void }) {
+function ScenePointLayer({
+  onScenePoint,
+  onSceneHover,
+}: {
+  onScenePoint: (east: number, north: number, up: number) => void;
+  onSceneHover?: ((at: [number, number] | null) => void) | null;
+}) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
+  const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(
     () =>
       attachScenePointPick(gl.domElement, camera, scene, (point) => onScenePoint(point.x, -point.z, point.y)),
     [camera, gl.domElement, scene, onScenePoint],
   );
+  useLayoutEffect(() => {
+    if (!onSceneHover) return;
+    const detach = attachScenePointHover(gl.domElement, camera, scene, (point) => {
+      onSceneHover(point ? [point.x, -point.z] : null);
+      invalidate();
+    });
+    return () => {
+      detach();
+      onSceneHover(null);
+    };
+  }, [camera, gl.domElement, scene, onSceneHover, invalidate]);
   return null;
 }
 
@@ -3254,6 +3272,7 @@ export function Scene3D({
   walkRippleArrivals = null,
   walkRipplePlaying = false,
   onScenePoint = null,
+  onSceneHover = null,
   diagramArrows = null,
   sectionKnife = null,
   onSectionKnifePoseChange = undefined,
@@ -3318,6 +3337,7 @@ export function Scene3D({
   walkRippleArrivals?: Map<number, number> | null;
   walkRipplePlaying?: boolean;
   onScenePoint?: ((east: number, north: number, up: number) => void) | null;
+  onSceneHover?: ((at: [number, number] | null) => void) | null;
   diagramArrows?: DiagramArrowsBinding | null;
   sectionKnife?: SectionKnifeToolState | null;
   onSectionKnifePoseChange?: (pose: SectionKnifePose) => void;
@@ -3585,7 +3605,7 @@ export function Scene3D({
       {masterPlanPlayback ? <PlaybackTicker playback={masterPlanPlayback} playing={masterPlanPlaying} /> : null}
       {masterPlanEdit ? <BlockDragLayer handles={masterPlanEdit.handles} onCommit={masterPlanEdit.onCommit} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
-      {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
+      {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} onSceneHover={onSceneHover} /> : null}
       <SolarHeliodon
         lat={model.center.lat}
         lon={model.center.lon}
