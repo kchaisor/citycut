@@ -53,7 +53,7 @@ describe("exportKind", () => {
 
 describe("umamiScriptConfig", () => {
   it("stays off outside production builds, so tests and the dev server never load it", () => {
-    expect(umamiScriptConfig({ prod: false, hostname: "citycut.kchaisor.com" })).toBeNull();
+    expect(umamiScriptConfig({ prod: false, hostname: "citycut.kelvinchai.com" })).toBeNull();
   });
 
   it("stays off on localhost, previews and GitHub Pages", () => {
@@ -67,13 +67,17 @@ describe("umamiScriptConfig", () => {
       expect(umamiScriptConfig({ prod: true, hostname })).toEqual({
         src: "https://cloud.umami.is/script.js",
         websiteId: DEFAULT_UMAMI_WEBSITE_ID,
-        domains: "citycut.kchaisor.com,citycut-kchai.vercel.app",
+        domains: "citycut.kelvinchai.com,citycut.kchaisor.com,citycut-kchai.vercel.app",
       });
     }
   });
 
+  it("includes the new domain in the allowlist", () => {
+    expect(ANALYTICS_HOSTS).toContain("citycut.kelvinchai.com");
+  });
+
   it("lets VITE_UMAMI_WEBSITE_ID override the default", () => {
-    expect(umamiScriptConfig({ prod: true, hostname: "citycut.kchaisor.com", websiteId: "other-id" })?.websiteId).toBe("other-id");
+    expect(umamiScriptConfig({ prod: true, hostname: "citycut.kelvinchai.com", websiteId: "other-id" })?.websiteId).toBe("other-id");
   });
 });
 

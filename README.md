@@ -180,6 +180,6 @@ CityCut is an original interface. Kelvin Chai, Melbourne.
 
 ## Privacy & analytics
 
-CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It only loads in production builds on citycut.kchaisor.com and citycut-kchai.vercel.app (never in tests, the dev server or preview deploys). The site ID is built in; `VITE_UMAMI_WEBSITE_ID` overrides it.
+CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It only loads in production builds on citycut.kelvinchai.com, the old citycut.kchaisor.com and citycut-kchai.vercel.app (never in tests, the dev server or preview deploys). The site ID is built in; `VITE_UMAMI_WEBSITE_ID` overrides it.
 
-The old GitHub Pages address forwards to citycut.kchaisor.com. To switch the forwarding off, set the repo variable `CITYCUT_PAGES_REDIRECT=0` and push to main (or re-run the Pages workflow once that is possible). Tile and JSON files on Pages are never forwarded.
+The old GitHub Pages address forwards to citycut.kelvinchai.com. To switch the forwarding off, set the repo variable `CITYCUT_PAGES_REDIRECT=0` and push to main (or re-run the Pages workflow once that is possible). Tile and JSON files on Pages are never forwarded.

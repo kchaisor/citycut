@@ -6,7 +6,7 @@ declare global {
 
 const SCRIPT_SRC = "https://cloud.umami.is/script.js";
 export const DEFAULT_UMAMI_WEBSITE_ID = "2537d60f-a8b8-498f-a471-666e8e71081e";
-export const ANALYTICS_HOSTS = ["citycut.kchaisor.com", "citycut-kchai.vercel.app"] as const;
+export const ANALYTICS_HOSTS = ["citycut.kelvinchai.com", "citycut.kchaisor.com", "citycut-kchai.vercel.app"] as const;
 
 export type UmamiScriptConfig = { src: string; websiteId: string; domains: string };
 

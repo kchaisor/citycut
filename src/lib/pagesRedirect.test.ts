@@ -9,13 +9,13 @@ describe("pagesRedirectTarget", () => {
   });
   it("maps path, search and hash when on", () => {
     expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut/", "?lat=1", "#x"), true)).toBe(
-      "https://citycut.kchaisor.com/?lat=1#x",
+      "https://citycut.kelvinchai.com/?lat=1#x",
     );
-    expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut/a/b"), true)).toBe("https://citycut.kchaisor.com/a/b");
-    expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut"), true)).toBe("https://citycut.kchaisor.com/");
+    expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut/a/b"), true)).toBe("https://citycut.kelvinchai.com/a/b");
+    expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycut"), true)).toBe("https://citycut.kelvinchai.com/");
   });
   it("ignores other hosts and paths", () => {
-    expect(pagesRedirectTarget(at("citycut.kchaisor.com", "/citycut/"), true)).toBeNull();
+    expect(pagesRedirectTarget(at("citycut.kelvinchai.com", "/citycut/"), true)).toBeNull();
     expect(pagesRedirectTarget(at("evil-kchaisor.github.io", "/citycut/"), true)).toBeNull();
     expect(pagesRedirectTarget(at("kchaisor.github.io", "/other/"), true)).toBeNull();
     expect(pagesRedirectTarget(at("kchaisor.github.io", "/citycutter/"), true)).toBeNull();
