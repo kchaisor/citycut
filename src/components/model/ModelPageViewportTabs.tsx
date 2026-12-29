@@ -394,7 +394,11 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                         ? rain.pickBuilding
                         : null
                 }
-                rain={analyses.rain && drawing === "site" ? rain.result : null}
+                rain={
+                  analyses.rain && drawing === "site" && rain.result
+                    ? { result: rain.result, site: rain.site, siteRing: rain.siteRing }
+                    : null
+                }
                 onWalkMove={analyses.walk && !walkability.picking ? walkability.moveSite : null}
                 through={
                   analyses.walk && walkability.throughOn && walkability.through.result

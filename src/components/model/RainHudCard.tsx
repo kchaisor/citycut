@@ -1,15 +1,22 @@
 import { analysisCardCollapsed } from "../../lib/analysisCards";
 import { getColour } from "../../lib/colours";
-import { POOL_TOP, STORM_OPTIONS_MM } from "../../lib/cloudburst";
+import { DEPTH_STEPS_M, POOL_TOP, STORM_OPTIONS_MM, STREET_TOP, depthStep } from "../../lib/cloudburst";
 import { segmentDistance } from "../../lib/windObstacleModel";
 import type { Pt, RoadFeat } from "../../types";
-import { RAIN_DEPTH_KEYS, RAIN_FLOW_KEYS } from "../RainPlanOverlay";
+import { RAIN_CATCH_KEYS, RAIN_DEPTH_KEYS, RAIN_FLOW_KEYS } from "../RainPlanOverlay";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
 const STORM_LABELS: Record<number, string> = { 25: "Heavy shower", 50: "Downpour", 100: "Cloudburst" };
-const DEPTH_LABELS = ["Under 0.1 m", "0.1–0.3 m", "Over 0.3 m"];
-const FLOW_LABELS = ["Small", "Medium", "Large", "Largest"];
+const BAND_LABELS = ["Nuisance", "Hard to walk through", "Unsafe for small cars", "Unsafe for cars and people"];
+const BAND_RANGES = [
+  `Under ${DEPTH_STEPS_M[0]} m`,
+  `${DEPTH_STEPS_M[0]}–${DEPTH_STEPS_M[1]} m`,
+  `${DEPTH_STEPS_M[1]}–${DEPTH_STEPS_M[2]} m`,
+  `Over ${DEPTH_STEPS_M[2]} m`,
+];
+
+const number = (value: number) => Math.round(value).toLocaleString("en-AU");
 
 function nearestStreet(roads: readonly RoadFeat[], at: Pt): string | null {
   let best: string | null = null;
@@ -30,8 +37,9 @@ function nearestStreet(roads: readonly RoadFeat[], at: Pt): string | null {
 export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
   const { analysisCardOpen, toggleAnalysisCard, rain, tab, displayModel } = vm;
   const { result, stormMm, site, picking } = rain;
-  const pools = result?.pools ?? [];
-  const deepest = pools.reduce((m, p) => Math.max(m, p.maxDepthM), 0);
+  const real = (result?.pools ?? []).filter((p) => !p.likelyFalse);
+  const falseCount = (result?.pools.length ?? 0) - real.length;
+  const bandCounts = BAND_LABELS.map((_, band) => real.filter((p) => depthStep(p.maxDepthM) === band).length);
   return (
     <AnalysisHudCard
       kind="rain"
@@ -43,7 +51,7 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
       onToggle={() => toggleAnalysisCard("rain")}
     >
       <p className="ac-hint">
-        {tab !== "drawing" ? "Open Drawing to see where the rain runs and pools." : "Where a storm runs over the ground and where it pools."}
+        {tab !== "drawing" ? "Open Drawing to see where the rain runs and pools." : "How a storm divides across the cut, and what reaches your site."}
       </p>
       <dl className="ac-kv">
         <dt>Storm</dt>
@@ -72,25 +80,6 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
       ) : null}
       {result ? (
         <div className="ac-section">
-          <span className="walk-big rain-big">
-            {pools.length === 0 ? "No pools" : `${pools.length} pool${pools.length === 1 ? "" : "s"}, deepest ${deepest.toFixed(1)} m`}
-          </span>
-          {pools.length > 0 ? (
-            <ul className="protect-list rain-list" aria-label="Largest pools">
-              {pools.slice(0, POOL_TOP).map((pool, index) => (
-                <li key={index}>
-                  <span className="walk-swatch" style={{ background: getColour(RAIN_DEPTH_KEYS[2]!) }} aria-hidden="true" />
-                  <span className="protect-name">{nearestStreet(displayModel.roads, pool.centre) ?? "Unnamed street"}</span>
-                  <span className="mono">{Math.round(pool.areaM2)} m²</span>
-                  <span className="mono">{pool.maxDepthM.toFixed(2)} m</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-      {result ? (
-        <div className="ac-section">
           <span className="ac-kicker">Your site</span>
           <div className="ac-seg" role="group" aria-label="Pick a site">
             <button
@@ -104,45 +93,110 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
             </button>
           </div>
           {site ? (
+            <dl className="ac-kv rain-site" aria-label="Your site">
+              <dt>Drains to it</dt>
+              <dd className="mono">{number(site.catchmentM2)} m²</dd>
+              <dt>Arrives</dt>
+              <dd className="mono">{number(site.arrivesM3)} m³</dd>
+              <dt>Depth beside</dt>
+              <dd>
+                {site.depthM !== null
+                  ? `${site.depthM.toFixed(1)} m, ${BAND_LABELS[depthStep(site.depthM)]!.toLowerCase()}`
+                  : site.onFlow
+                    ? "No pool, on a flow path"
+                    : "Dry"}
+              </dd>
+              <dt>Store roof</dt>
+              <dd className="mono">{number(site.roofStoreM3)} m³</dd>
+            </dl>
+          ) : null}
+        </div>
+      ) : null}
+      {result && result.streets.length > 0 ? (
+        <div className="ac-section">
+          <span className="ac-kicker">Streets carrying the most water</span>
+          <ol className="through-top" aria-label="Streets carrying the most water">
+            {result.streets.slice(0, STREET_TOP).map((street) => (
+              <li key={street.name}>
+                <span>{street.name}</span>
+                <span className="mono">
+                  {number(street.areaM2)} m² · {number(street.volumeM3)} m³
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {result ? (
+        <div className="ac-section">
+          <span className="ac-kicker">Pools</span>
+          <ul className="walk-legend" aria-label="Pools by depth">
+            {BAND_LABELS.map((label, band) => (
+              <li key={label}>
+                <span className="walk-swatch" style={{ background: getColour(RAIN_DEPTH_KEYS[band]!) }} aria-hidden="true" />
+                <span>{label}</span>
+                <span className="mono">{bandCounts[band]}</span>
+              </li>
+            ))}
+          </ul>
+          {real.length > 0 ? (
+            <ul className="protect-list rain-list" aria-label="Largest pools">
+              {real.slice(0, POOL_TOP).map((pool) => (
+                <li key={pool.id}>
+                  <span
+                    className="walk-swatch"
+                    style={{ background: getColour(RAIN_DEPTH_KEYS[depthStep(pool.maxDepthM)]!) }}
+                    aria-hidden="true"
+                  />
+                  <span className="protect-name">{nearestStreet(displayModel.roads, pool.centre) ?? "Unnamed street"}</span>
+                  <span className="mono">{number(pool.areaM2)} m²</span>
+                  <span className="mono">{pool.maxDepthM.toFixed(1)} m</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {falseCount > 0 ? (
             <p className="ac-note">
-              {!site.onFlow && !site.pool
-                ? "No flow path or pool within 10 m."
-                : [
-                    site.onFlow ? "A flow path runs past it." : "No flow path within 10 m.",
-                    site.pool
-                      ? `Nearest pool ${Math.round(site.pool.distM)} m away, ${site.pool.depthM.toFixed(1)} m deep.`
-                      : "No pool within 50 m.",
-                  ].join(" ")}
+              {falseCount} likely false pool{falseCount === 1 ? "" : "s"} hatched and left out: walled in by buildings, or deep pits in
+              the ground data.
             </p>
           ) : null}
         </div>
       ) : null}
       {result ? (
         <div className="ac-section">
-          <span className="ac-kicker">Flow</span>
-          <ul className="walk-legend" aria-label="Flow">
-            {RAIN_FLOW_KEYS.map((key, step) => (
-              <li key={key}>
-                <span className="walk-swatch" style={{ background: getColour(key) }} aria-hidden="true" />
-                <span>{FLOW_LABELS[step]}</span>
+          <span className="ac-kicker">Legend</span>
+          <ul className="walk-legend" aria-label="Legend">
+            <li>
+              <span className="walk-swatch" style={{ background: getColour(RAIN_CATCH_KEYS[0]!) }} aria-hidden="true" />
+              <span>Catchment, six largest tinted</span>
+            </li>
+            <li>
+              <span className="walk-swatch" style={{ background: getColour(RAIN_FLOW_KEYS[3]!) }} aria-hidden="true" />
+              <span>Street water, thicker is more</span>
+            </li>
+            {BAND_RANGES.map((range, band) => (
+              <li key={range}>
+                <span className="walk-swatch" style={{ background: getColour(RAIN_DEPTH_KEYS[band]!) }} aria-hidden="true" />
+                <span className="mono">{range}</span>
               </li>
             ))}
-          </ul>
-          <span className="ac-kicker">Pool depth</span>
-          <ul className="walk-legend" aria-label="Pool depth">
-            {RAIN_DEPTH_KEYS.map((key, step) => (
-              <li key={key}>
-                <span className="walk-swatch" style={{ background: getColour(key) }} aria-hidden="true" />
-                <span>{DEPTH_LABELS[step]}</span>
-              </li>
-            ))}
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--rain-hatch") }} aria-hidden="true" />
+              <span>Likely false pool</span>
+            </li>
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--rain-site") }} aria-hidden="true" />
+              <span>Your site and what drains to it</span>
+            </li>
           </ul>
         </div>
       ) : null}
       <div className="ac-section">
         <p className="ac-note">
-          Indicative only. No drains, pipes or soaking in, so it shows the worst case. Water that reaches the cut edge
-          leaves the map. Ground: {displayModel.terrain?.source ?? "none"}. Buildings: Overture.
+          Indicative only. No drains, pipes, soaking in or water speed, so it shows the worst case. Water that reaches the cut edge
+          leaves the map. Depth bands follow the Australian flood hazard depth limits (H1 to H3). Ground:{" "}
+          {displayModel.terrain?.source ?? "none"}. Streets and buildings: Overture.
         </p>
       </div>
     </AnalysisHudCard>

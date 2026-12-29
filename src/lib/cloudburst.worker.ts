@@ -9,5 +9,14 @@ const scope = self as unknown as WorkerScope;
 
 scope.onmessage = (event: MessageEvent<RainInput>) => {
   const result = computeRain(event.data);
-  scope.postMessage(result, [result.depth.buffer]);
+  scope.postMessage(result, [
+    result.depth.buffer,
+    result.poolOf.buffer,
+    result.catchment.buffer,
+    result.catchmentTint.buffer,
+    result.receiver.buffer,
+    result.flowArea.buffer,
+    result.sequence.buffer,
+    result.blocked.buffer,
+  ]);
 };

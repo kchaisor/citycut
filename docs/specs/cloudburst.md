@@ -32,7 +32,7 @@ Plan, back to front:
    - over 0.5 m, **unsafe for cars, children and older people**
 
    These are the depth limits of the Australian flood hazard bands (H1 to H3). Those bands also use water speed, which this does not model, so the card says depth only.
-5. **Likely false pools** are hatched instead of filled, and left out of the counts and ranking. A pool counts as likely false if more than half its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
+5. **Likely false pools** are hatched instead of filled, and left out of the counts and ranking. A pool counts as likely false if more than three quarters of its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
 6. **Your site.** The picked building's catchment is outlined in ink, and its footprint is outlined too.
 
 Card, top to bottom:

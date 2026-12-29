@@ -89,9 +89,20 @@
   --rain-flow-1: #5DA5DA;
   --rain-flow-2: #2A7AC2;
   --rain-flow-3: #0B4F9C;
-  --rain-pool-0: #A9D8F5;
-  --rain-pool-1: #4A9FE0;
-  --rain-pool-2: #1747A6;
+  --rain-pool-0: #F3E08A;
+  --rain-pool-1: #F2A541;
+  --rain-pool-2: #E0603A;
+  --rain-pool-3: #A3213A;
+  --rain-hatch: #7A7A7A;
+  --rain-catch-0: #B9C7A5;
+  --rain-catch-1: #C9B79C;
+  --rain-catch-2: #A9BCCB;
+  --rain-catch-3: #CDB4C4;
+  --rain-catch-4: #B4C9C2;
+  --rain-catch-5: #D2C79E;
+  --rain-catch-other: #E2E2E2;
+  --rain-divide: #8C8C8C;
+  --rain-site: #1C1C22;
 
   --needs-food: #E07A1F;
   --needs-health: #D7263D;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { BuildingFeat, CityModel } from "../../types";
+import type { BuildingFeat, CityModel, Ring } from "../../types";
 import { STORM_DEFAULT_MM, computeRain, rainAtSite, type RainInput, type RainResult, type RainSite } from "../../lib/cloudburst";
 
 export type Rain = {
@@ -10,6 +10,7 @@ export type Rain = {
   picking: boolean;
   site: RainSite | null;
   siteId: number | null;
+  siteRing: Ring | null;
   setStormMm: (mm: number) => void;
   setPicking: (on: boolean) => void;
   pickBuilding: (building: BuildingFeat) => void;
@@ -54,6 +55,7 @@ export function useRain(model: CityModel, on: boolean): Rain {
         originN: -half,
       },
       roofs: model.buildings.map((b) => b.ring),
+      roads: model.roads.filter((r) => r.kind === "road" && r.name).map((r) => ({ line: r.line, name: r.name })),
       stormMm,
     };
     const worker = startWorker();
@@ -75,7 +77,7 @@ export function useRain(model: CityModel, on: boolean): Rain {
       worker.terminate();
       workerRef.current = null;
     };
-  }, [on, field, model.buildings, model.sideM, stormMm]);
+  }, [on, field, model.buildings, model.roads, model.sideM, stormMm]);
 
   const result = on && done && done.key === model.buildings && done.stormMm === stormMm ? done.result : null;
   const siteBuilding = siteId === null ? undefined : model.buildings.find((b) => b.id === siteId);
@@ -94,6 +96,7 @@ export function useRain(model: CityModel, on: boolean): Rain {
     picking,
     site,
     siteId,
+    siteRing: siteBuilding?.ring ?? null,
     setStormMm,
     setPicking,
     pickBuilding,

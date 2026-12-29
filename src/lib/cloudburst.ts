@@ -1,5 +1,6 @@
 import type { Pt } from "../types";
 import { pointInRing } from "./useCascade";
+import { segmentDistance } from "./windObstacleModel";
 
 export const STORM_OPTIONS_MM = [25, 50, 100] as const;
 export const STORM_DEFAULT_MM = 100;
@@ -8,20 +9,39 @@ export const FLOW_STEPS = 4;
 export const POOL_MIN_DEPTH_M = 0.02;
 export const POOL_MIN_AREA_M2 = 50;
 export const POOL_TOP = 5;
-export const DEPTH_STEPS_M = [0.1, 0.3] as const;
+export const DEPTH_STEPS_M = [0.1, 0.3, 0.5] as const;
+export const STREET_MATCH_M = 12;
+export const STREET_TOP = 5;
+export const CATCHMENT_TINTS = 6;
+export const FALSE_POOL_WALL_SHARE = 0.75;
+export const FALSE_POOL_DEPTH_M = 1.2;
+export const FALSE_POOL_AREA_M2 = 200;
 
 export type RainGrid = { cols: number; rows: number; heights: Float32Array | Float64Array; spacingM: number; originE: number; originN: number };
 
-export type RainInput = { grid: RainGrid; roofs: Pt[][]; stormMm: number };
+export type RainRoad = { line: Pt[]; name?: string };
 
-export type RainPool = { areaM2: number; maxDepthM: number; volumeM3: number; centre: Pt };
+export type RainInput = { grid: RainGrid; roofs: Pt[][]; roads: RainRoad[]; stormMm: number };
 
-export type RainFlow = { from: Pt; to: Pt; areaM2: number };
+export type RainPool = { id: number; areaM2: number; maxDepthM: number; volumeM3: number; centre: Pt; likelyFalse: boolean };
+
+export type RainStreetPiece = { a: Pt; b: Pt; areaM2: number; name: string; downhill: boolean };
+
+export type RainStreet = { name: string; areaM2: number; volumeM3: number };
 
 export type RainResult = {
-  flows: RainFlow[];
+  stormMm: number;
   pools: RainPool[];
+  pieces: RainStreetPiece[];
+  streets: RainStreet[];
   depth: Float32Array;
+  poolOf: Int32Array;
+  catchment: Int32Array;
+  catchmentTint: Int32Array;
+  receiver: Int32Array;
+  flowArea: Float32Array;
+  sequence: Int32Array;
+  blocked: Uint8Array;
   cols: number;
   rows: number;
   spacingM: number;
@@ -303,22 +323,132 @@ export function computeRain(input: RainInput): RainResult {
       for (const k of cells) depth[k] = 0;
       return;
     }
-    pools.push({ areaM2, maxDepthM, volumeM3: volume, centre: [se / wet, sn / wet] });
+    let edge = 0;
+    let walled = 0;
+    for (const k of cells) {
+      if (depth[k]! <= 0) continue;
+      const r = Math.floor(k / cols);
+      const c = k - r * cols;
+      let isEdge = false;
+      let touchesWall = false;
+      for (const [dc, dr] of NEIGHBOURS) {
+        const cc = c + dc;
+        const rr = r + dr;
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+        const j = rr * cols + cc;
+        if (depth[j]! > 0) continue;
+        isEdge = true;
+        if (blocked[j]) touchesWall = true;
+      }
+      if (isEdge) edge += 1;
+      if (touchesWall) walled += 1;
+    }
+    const likelyFalse =
+      (edge > 0 && walled / edge > FALSE_POOL_WALL_SHARE) || (maxDepthM > FALSE_POOL_DEPTH_M && areaM2 < FALSE_POOL_AREA_M2);
+    pools.push({ id, areaM2, maxDepthM, volumeM3: volume, centre: [se / wet, sn / wet], likelyFalse });
   });
   pools.sort((a, b) => b.areaM2 - a.areaM2);
-  const flows: RainFlow[] = [];
-  let maxAreaM2 = 0;
+  const catchment = new Int32Array(n).fill(-1);
+  const sizes = new Map<number, number>();
+  for (const i of sequence) {
+    const pool = poolOf[i]!;
+    const to = receiver[i]!;
+    const label = pool >= 0 ? pool : to < 0 ? poolCells.length + i : catchment[to]!;
+    catchment[i] = label;
+    sizes.set(label, (sizes.get(label) ?? 0) + cellM2);
+  }
+  const ranked = [...sizes].sort((x, y) => y[1] - x[1]).slice(0, CATCHMENT_TINTS);
+  const tintOf = new Map(ranked.map(([label], index) => [label, index]));
+  const catchmentTint = new Int32Array(n).fill(-1);
+  for (const i of sequence) catchmentTint[i] = tintOf.get(catchment[i]!) ?? -1;
   const at = (i: number): Pt => {
     const r = Math.floor(i / cols);
     return [originE + (i - r * cols) * spacingM, originN + r * spacingM];
   };
+  const pieces = matchStreets(input.roads, sequence, receiver, flowArea, depth, at);
+  const byName = new Map<string, number>();
+  for (const piece of pieces) byName.set(piece.name, Math.max(byName.get(piece.name) ?? 0, piece.areaM2));
+  const streets = [...byName]
+    .map(([name, areaM2]) => ({ name, areaM2, volumeM3: areaM2 * rainM }))
+    .sort((x, y) => y.areaM2 - x.areaM2);
+  const maxAreaM2 = pieces.reduce((m, piece) => Math.max(m, piece.areaM2), 0);
+  return {
+    stormMm,
+    pools,
+    pieces,
+    streets,
+    depth,
+    poolOf,
+    catchment,
+    catchmentTint,
+    receiver,
+    flowArea: Float32Array.from(flowArea),
+    sequence: Int32Array.from(sequence),
+    blocked,
+    cols,
+    rows,
+    spacingM,
+    originE,
+    originN,
+    maxAreaM2,
+  };
+}
+
+function matchStreets(
+  roads: readonly RainRoad[],
+  sequence: readonly number[],
+  receiver: Int32Array,
+  flowArea: Float64Array,
+  depth: Float32Array,
+  at: (i: number) => Pt,
+): RainStreetPiece[] {
+  type Seg = { a: Pt; b: Pt; name: string; areaM2: number; dir: number };
+  const segs: Seg[] = [];
+  const bucket = new Map<string, number[]>();
+  const cell = STREET_MATCH_M * 2;
+  const keyOf = (x: number, y: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+  for (const road of roads) {
+    if (!road.name) continue;
+    for (let i = 0; i < road.line.length - 1; i++) {
+      const a = road.line[i]!;
+      const b = road.line[i + 1]!;
+      const index = segs.length;
+      segs.push({ a, b, name: road.name, areaM2: 0, dir: 0 });
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / cell));
+      const keys = new Set<string>();
+      for (let s = 0; s <= steps; s++) {
+        const x = a[0] + ((b[0] - a[0]) * s) / steps;
+        const y = a[1] + ((b[1] - a[1]) * s) / steps;
+        for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) keys.add(keyOf(x + dx * cell, y + dy * cell));
+      }
+      for (const key of keys) bucket.set(key, [...(bucket.get(key) ?? []), index]);
+    }
+  }
   for (const i of sequence) {
     const to = receiver[i]!;
     if (to < 0 || flowArea[i]! < FLOW_MIN_M2 || depth[i]! > 0) continue;
-    flows.push({ from: at(i), to: at(to), areaM2: flowArea[i]! });
-    maxAreaM2 = Math.max(maxAreaM2, flowArea[i]!);
+    const p = at(i);
+    let best = -1;
+    let bestD = STREET_MATCH_M;
+    for (const index of bucket.get(keyOf(p[0], p[1])) ?? []) {
+      const seg = segs[index]!;
+      const d = segmentDistance(p, seg.a, seg.b);
+      if (d <= bestD) {
+        bestD = d;
+        best = index;
+      }
+    }
+    if (best < 0) continue;
+    const seg = segs[best]!;
+    if (flowArea[i]! > seg.areaM2) {
+      const q = at(to);
+      seg.areaM2 = flowArea[i]!;
+      seg.dir = (q[0] - p[0]) * (seg.b[0] - seg.a[0]) + (q[1] - p[1]) * (seg.b[1] - seg.a[1]);
+    }
   }
-  return { flows, pools, depth, cols, rows, spacingM, originE, originN, maxAreaM2 };
+  return segs
+    .filter((seg) => seg.areaM2 > 0)
+    .map((seg) => ({ a: seg.a, b: seg.b, areaM2: seg.areaM2, name: seg.name, downhill: seg.dir >= 0 }));
 }
 
 export function flowStep(areaM2: number, maxAreaM2: number): number {
@@ -328,28 +458,83 @@ export function flowStep(areaM2: number, maxAreaM2: number): number {
 }
 
 export function depthStep(depthM: number): number {
-  return depthM < DEPTH_STEPS_M[0] ? 0 : depthM < DEPTH_STEPS_M[1] ? 1 : 2;
+  const index = DEPTH_STEPS_M.findIndex((limit) => depthM < limit);
+  return index < 0 ? DEPTH_STEPS_M.length : index;
 }
 
-export type RainSite = { onFlow: boolean; pool: { distM: number; depthM: number } | null };
+export type RainSite = {
+  catchmentM2: number;
+  arrivesM3: number;
+  depthM: number | null;
+  onFlow: boolean;
+  roofStoreM3: number;
+  upstream: Uint8Array;
+};
 
-export const SITE_REACH_M = 10;
+function ringArea(ring: readonly Pt[]): number {
+  let a = 0;
+  for (let i = 0; i < ring.length - 1; i++) a += ring[i]![0] * ring[i + 1]![1] - ring[i + 1]![0] * ring[i]![1];
+  return Math.abs(a) / 2;
+}
 
 export function rainAtSite(result: RainResult, ring: readonly Pt[]): RainSite {
-  const near = (p: Pt) => ring.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= SITE_REACH_M) || pointInRing(p, ring as Pt[]);
-  const onFlow = result.flows.some((f) => f.areaM2 >= FLOW_MIN_M2 * 2 && near(f.from));
-  let pool: RainSite["pool"] = null;
-  const { cols, rows, spacingM, originE, originN, depth } = result;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const d = depth[r * cols + c]!;
-      if (d <= 0) continue;
-      const p: Pt = [originE + c * spacingM, originN + r * spacingM];
-      let distM = Infinity;
-      for (const q of ring) distM = Math.min(distM, Math.hypot(p[0] - q[0], p[1] - q[1]));
-      if (distM > 50) continue;
-      if (!pool || distM < pool.distM - 0.5 || (Math.abs(distM - pool.distM) <= 0.5 && d > pool.depthM)) pool = { distM, depthM: d };
+  const { cols, rows, spacingM, originE, originN, blocked, receiver, flowArea, sequence, depth } = result;
+  const n = cols * rows;
+  const inside = new Uint8Array(n);
+  let minE = Infinity;
+  let maxE = -Infinity;
+  let minN = Infinity;
+  let maxN = -Infinity;
+  for (const [e, nn] of ring) {
+    minE = Math.min(minE, e);
+    maxE = Math.max(maxE, e);
+    minN = Math.min(minN, nn);
+    maxN = Math.max(maxN, nn);
+  }
+  const c0 = Math.max(0, Math.floor((minE - originE) / spacingM) - 1);
+  const c1 = Math.min(cols - 1, Math.ceil((maxE - originE) / spacingM) + 1);
+  const r0 = Math.max(0, Math.floor((minN - originN) / spacingM) - 1);
+  const r1 = Math.min(rows - 1, Math.ceil((maxN - originN) / spacingM) + 1);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      if (pointInRing([originE + c * spacingM, originN + r * spacingM], ring as Pt[])) inside[r * cols + c] = 1;
     }
   }
-  return { onFlow, pool };
+  const zone = new Uint8Array(n);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const i = r * cols + c;
+      if (inside[i] || blocked[i]) continue;
+      for (const [dc, dr] of NEIGHBOURS) {
+        const cc = c + dc;
+        const rr = r + dr;
+        if (cc >= 0 && rr >= 0 && cc < cols && rr < rows && inside[rr * cols + cc]) {
+          zone[i] = 1;
+          break;
+        }
+      }
+    }
+  }
+  const falsePool = new Set(result.pools.filter((p) => p.likelyFalse).map((p) => p.id));
+  const upstream = new Uint8Array(n);
+  let catchmentM2 = 0;
+  let depthM: number | null = null;
+  let onFlow = false;
+  for (const i of sequence) {
+    const to = receiver[i]!;
+    upstream[i] = zone[i] || (to >= 0 && upstream[to]) ? 1 : 0;
+    if (!zone[i]) continue;
+    if (to < 0 || !zone[to]) catchmentM2 += flowArea[i]!;
+    if (depth[i]! > 0 && !falsePool.has(result.poolOf[i]!)) depthM = Math.max(depthM ?? 0, depth[i]!);
+    if (flowArea[i]! >= FLOW_MIN_M2) onFlow = true;
+  }
+  const rainM = result.stormMm / 1000;
+  return {
+    catchmentM2,
+    arrivesM3: catchmentM2 * rainM,
+    depthM,
+    onFlow,
+    roofStoreM3: ringArea(ring) * rainM,
+    upstream,
+  };
 }

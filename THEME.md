@@ -455,9 +455,20 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--rain-flow-1` | `#5DA5DA` | Rain: second step of flow catchment. |
 | `--rain-flow-2` | `#2A7AC2` | Rain: third step of flow catchment. |
 | `--rain-flow-3` | `#0B4F9C` | Rain: largest flow lines. |
-| `--rain-pool-0` | `#A9D8F5` | Rain: pool under 0.1 m deep. |
-| `--rain-pool-1` | `#4A9FE0` | Rain: pool 0.1 to 0.3 m deep. |
-| `--rain-pool-2` | `#1747A6` | Rain: pool over 0.3 m deep. |
+| `--rain-pool-0` | `#F3E08A` | Rain: pool under 0.1 m, nuisance (about kerb height). |
+| `--rain-pool-1` | `#F2A541` | Rain: pool 0.1 to 0.3 m, hard to walk through. |
+| `--rain-pool-2` | `#E0603A` | Rain: pool 0.3 to 0.5 m, unsafe for small cars. |
+| `--rain-pool-3` | `#A3213A` | Rain: pool over 0.5 m, unsafe for cars, children and older people. |
+| `--rain-hatch` | `#7A7A7A` | Rain: hatching of likely false pools. |
+| `--rain-catch-0` | `#B9C7A5` | Rain: largest catchment tint. |
+| `--rain-catch-1` | `#C9B79C` | Rain: second catchment tint. |
+| `--rain-catch-2` | `#A9BCCB` | Rain: third catchment tint. |
+| `--rain-catch-3` | `#CDB4C4` | Rain: fourth catchment tint. |
+| `--rain-catch-4` | `#B4C9C2` | Rain: fifth catchment tint. |
+| `--rain-catch-5` | `#D2C79E` | Rain: sixth catchment tint. |
+| `--rain-catch-other` | `#E2E2E2` | Rain: smaller catchments. |
+| `--rain-divide` | `#8C8C8C` | Rain: lines between catchments. |
+| `--rain-site` | `#1C1C22` | Rain: picked building and the area draining to it. |
 | `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
 | `--needs-health` | `#D7263D` | 15-min needs: health places. |
 | `--needs-school` | `#2E6FD8` | 15-min needs: schools. |

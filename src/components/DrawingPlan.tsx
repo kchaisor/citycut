@@ -28,7 +28,6 @@ import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
 import { WalkPlanReach } from "./WalkPlanOverlay";
-import type { RainResult } from "../lib/cloudburst";
 import { WalkPlanTop, type ThroughOnPlan, type WalkOnPlan } from "./ThroughPlanOverlay";
 import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
 import { BikePlanOverlay } from "./BikePlanOverlay";
@@ -39,7 +38,7 @@ import type { WindowGapsResult } from "../lib/windowGaps";
 import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
 import type { SkyAngle } from "./model/useSkyAngle";
 import { VistasPlan } from "./ProtectedViewPlanOverlay";
-import { RainPlanOverlay } from "./RainPlanOverlay";
+import { RainPlanOverlay, type RainOnPlan } from "./RainPlanOverlay";
 import type { Vistas } from "./model/useVistas";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -169,7 +168,7 @@ export function DrawingPlan({
   onWalkMove?: ((at: Pt) => void) | null;
   through?: ThroughOnPlan | null;
   needs?: Extract<NeedsResult, { status: "ready" }> | null;
-  rain?: RainResult | null;
+  rain?: RainOnPlan | null;
   bike?: Extract<BikeLoad, { state: "ready" }> | null;
   windowGaps?: WindowGapsResult | null;
   windowGapsPicked?: number | null;
@@ -740,7 +739,7 @@ export function DrawingPlan({
                 viewWidthM={view.w}
               />
             ) : null}
-            {rain ? <RainPlanOverlay result={rain} /> : null}
+            {rain ? <RainPlanOverlay rain={rain} model={model} paper={canvas} /> : null}
             {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
             {vistas ? <VistasPlan vistas={vistas} model={model} landmarkNames={landmarkNames} planScale={planScale} paper={canvas} /> : null}
