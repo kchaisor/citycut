@@ -431,6 +431,7 @@ textarea {
 body,
 .select-map,
 .model {
+  --left-outliner-right: 322px;
   font-family: var(--sans);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -1409,7 +1410,7 @@ body,
   left: 74px;
   bottom: auto;
   z-index: 30;
-  width: 248px;
+  width: calc(var(--left-outliner-right) - 74px);
   max-height: calc(100vh - 134px);
   border-radius: 13px;
   padding: 11px 12px;
@@ -1708,7 +1709,7 @@ body,
   top: 68px;
   right: 14px;
   z-index: var(--z-studio-inspector);
-  width: 328px;
+  width: var(--right-hud-width, 328px);
   max-height: var(--right-hud-max-height, calc(100vh - 68px - var(--space-3)));
   display: flex;
   flex-direction: column;
@@ -5028,6 +5029,18 @@ body,
 
   .model .topbar-export-wide {
     display: flex !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  .model .top-bar-left.studio-header-left,
+  .model[data-view-tab] .top-bar-left.studio-header-left {
+    min-width: calc(var(--left-outliner-right) - 14px);
+  }
+
+  .model[data-topbar-layout="flow"][data-view-tab] .top-bar-left.studio-header-left {
+    flex: 0 1 calc(var(--left-outliner-right) - 14px);
+    min-width: 0;
   }
 }
 
