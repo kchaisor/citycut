@@ -96,19 +96,29 @@ describe("right HUD stack", () => {
     expect(stack?.querySelector(".wind-rose-analysis-card")).toBeTruthy();
   });
 
-  it("pins the column at top 68 / right 14, 328px wide, with a 12px gap", () => {
+  it("pins the column at top 68 / right 14, as wide as the top-right bar, with a 12px gap", () => {
     const floating = css("src/floating.css");
     const stack = block(floating, ".model .right-hud-stack");
     expect(stack).toMatch(/position: fixed;/);
     expect(stack).toMatch(/top: 68px;/);
     expect(stack).toMatch(/right: 14px;/);
-    expect(stack).toMatch(/width: 328px;/);
+    expect(stack).toMatch(/width: var\(--right-hud-width, 328px\);/);
     expect(stack).toMatch(/gap: var\(--space-3\);/);
     expect(stack).toMatch(/max-height: var\(--right-hud-max-height/);
     const inspector = block(floating, ".model .right-inspector");
     expect(inspector).toMatch(/width: 100%;/);
     expect(inspector).toMatch(/border-radius: var\(--radius-lg\);/);
     expect(inspector).not.toMatch(/position: fixed|268px|calc\(100vh - 134px\)/);
+    const hook = css("src/components/model/useRightHudLayout.ts");
+    expect(hook).toMatch(/\.top-bar-right\.studio-header-right/);
+    expect(hook).toMatch(/"--right-hud-width"/);
+  });
+
+  it("stretches the top-left brand pill to the left panel's right edge", () => {
+    const floating = css("src/floating.css");
+    expect(floating).toMatch(/--left-outliner-right: 322px;/);
+    expect(floating).toMatch(/width: calc\(var\(--left-outliner-right\) - 74px\);/);
+    expect(floating).toMatch(/min-width: calc\(var\(--left-outliner-right\) - 14px\);/);
   });
 
   it("makes the wind rose card a full-width stack card with no left placement", () => {

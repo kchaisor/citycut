@@ -31,13 +31,16 @@ export function useRightHudLayout(rootRef: RefObject<HTMLElement | null>, deps: 
     };
     const sync = () => {
       const stackEl = root.querySelector(".right-hud-stack");
+      const headerRightEl = root.querySelector(".top-bar-right.studio-header-right");
       const consoleEl = root.querySelector(".bottom-bar.env-console");
       const railEl = root.querySelector(".left-tool-rail");
       const outlinerEl = root.querySelector(".left-outliner");
       const compassEl = root.querySelector(".studio-compass");
       const toastEl = root.querySelector(".viewport > .stage-error");
       const analysisCardEl = stackEl?.querySelector(RIGHT_ANALYSIS_CARD) ?? null;
-      for (const el of [stackEl, consoleEl, railEl, outlinerEl, toastEl, analysisCardEl]) watch(el);
+      for (const el of [stackEl, headerRightEl, consoleEl, railEl, outlinerEl, toastEl, analysisCardEl]) watch(el);
+      const headerRight = box(headerRightEl);
+      setVar(root, "--right-hud-width", headerRight ? `${Math.round(headerRight.right - headerRight.left)}px` : null);
       const stack = box(stackEl);
       const consoleBar = box(consoleEl);
       const maxHeight = stack
