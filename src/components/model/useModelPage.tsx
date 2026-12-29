@@ -79,6 +79,7 @@ import { useBikeLinks } from "./useBikeLinks";
 import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LABELS, availableSidebarSections, initialSidebarState, isRightSidebarSection, reduceSidebar, resolveLeftSidebarSection, resolveRightSidebarSection, resolveSidebarSection, LeftSidebarSectionId, RightSidebarSectionId, NO_ANALYSES, SITE_ANALYSIS_KINDS, isSiteAnalysisKind, withAnalysisOn, type ActiveAnalyses, type SiteAnalysisKind } from "../../lib/sidebarSections";
 import { useWindowGaps } from "./useWindowGaps";
 import { useSkyAngle } from "./useSkyAngle";
+import { useVistas } from "./useVistas";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -2224,6 +2225,11 @@ export function useModelPage({
       wikidata.status === "ok" ? landmarksByBuilding(wikidata.matches, model.buildings) : new Map(),
     [wikidata, model.buildings],
   );
+  const landmarkNames = useMemo(
+    () => new Map([...landmarkByBuilding].map(([id, item]) => [id, item.name] as const)),
+    [landmarkByBuilding],
+  );
+  const vistas = useVistas(displayModel, analyses.vistas, landmarkNames);
   const landmarkSources = useMemo(
     () => landmarkLabelSources(landmarkByBuilding, displayModel.buildings),
     [landmarkByBuilding, displayModel.buildings],
@@ -2520,6 +2526,8 @@ export function useModelPage({
     bikeLinks,
     windowGaps,
     skyAngle,
+    vistas,
+    landmarkNames,
     analyses,
     annotatedAppliedBuildings,
     applyShortcut,

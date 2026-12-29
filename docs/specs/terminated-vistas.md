@@ -36,6 +36,10 @@ Sketch or screenshot:
 
 Reference: the terminated vistas sheet in the reel.
 
+### As built
+
+There is no separate "open" class: a sight line that reaches the cut edge counts as "Leaves the cut". The plan is washed with paper colour while Vistas is on so the sight lines read over the roads.
+
 ## How we'll know it works
 
 - [ ] On the Melbourne CBD at 1 km, Vistas draws sight lines down the grid streets and the card shows the counts.

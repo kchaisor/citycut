@@ -36,6 +36,9 @@ import { WindowGapsPlanOverlay } from "./WindowGapsPlanOverlay";
 import type { WindowGapsResult } from "../lib/windowGaps";
 import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
 import type { SkyAngle } from "./model/useSkyAngle";
+import { VistasPlanOverlay } from "./VistasPlanOverlay";
+import { vistaFrame } from "../lib/vistas";
+import type { Vistas } from "./model/useVistas";
 import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -63,6 +66,7 @@ import type { SunHoursGroundGrid } from "../lib/sunHoursGroundPlan";
 
 const NO_SELECTION: readonly number[] = [];
 const NO_LANDMARKS: readonly LandmarkLabelSource[] = [];
+const NO_LANDMARK_NAMES: ReadonlyMap<number, string> = new Map();
 
 export type DrawingKind = "site" | "figure-ground" | "exploded-axo" | "isometric";
 
@@ -128,6 +132,8 @@ export function DrawingPlan({
   onGapPick,
   skyAngle = null,
   onSkyPick,
+  vistas = null,
+  landmarkNames = NO_LANDMARK_NAMES,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -166,6 +172,8 @@ export function DrawingPlan({
   onGapPick?: ((at: Pt) => void) | null;
   skyAngle?: SkyAngle | null;
   onSkyPick?: ((at: Pt) => void) | null;
+  vistas?: Vistas | null;
+  landmarkNames?: ReadonlyMap<number, string>;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -730,6 +738,18 @@ export function DrawingPlan({
             ) : null}
             {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
+            {vistas?.result ? (
+              <VistasPlanOverlay
+                result={vistas.result}
+                buildings={model.buildings}
+                areas={model.areas}
+                highlight={vistas.highlight}
+                landmarkNames={landmarkNames}
+                planScale={planScale}
+                frame={vistaFrame(model)}
+                paper={canvas}
+              />
+            ) : null}
             {skyAngle?.scene ? (
               <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
             ) : null}
