@@ -17,6 +17,8 @@ Sketch or screenshot: see the PR screenshot.
 5. **Remembered** like B&W: saved in named views. A new cut opens in Primary, as it does for every style today.
 6. **Selecting a building** keeps its height colour under the selection overlay (Kelvin, 17 Dec 2026: selecting should not change the view style).
 
+7. **Solar Study keeps the storey colours** (Kelvin, 29 Dec 2026). With the sun path on, Ht buildings keep their band colours under the sun and shadows instead of the white solar fill. Sun hours still use the neutral fill so its colours read.
+
 ## How we'll know it works
 
 - [ ] In the Melbourne CBD cut, picking Height turns the towers dark and the low buildings light, and the key shows six bands.

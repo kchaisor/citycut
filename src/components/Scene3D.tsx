@@ -1564,7 +1564,7 @@ function City({
     snapshotPrimaryViewportColors(group, colourMode);
     snapshotWhiteCardTerrainColors(group);
     applySunStudySurfaceTint(group, false);
-    applyBuildingSolarNeutral(group, solarDiagramOn || directSunHoursOn, solarNeutralFill);
+    applyBuildingSolarNeutral(group, (solarDiagramOn && !colourMode.colourByHeight) || directSunHoursOn, solarNeutralFill);
     applyPrimaryViewportTint(group, display.primaryView);
     if (display.primaryView) {
       applyWhiteCardGroundTint(group, false);
