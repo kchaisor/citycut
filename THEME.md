@@ -475,6 +475,11 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--sky-section-own` | `#5A5852` | Sky angle: the picked building in the card section. |
 | `--sky-section-building` | `#8A877F` | Sky angle: buildings along the section in the card. |
 | `--sky-section-worst` | `#B23A48` | Sky angle: the building that sets the sky angle, in the card section. |
+| `--vista-landmark` | `#C2185B` | Vistas: sight lines closed by a Wikidata landmark, the landmark's fill on the plan and its swatch. |
+| `--vista-building` | `#F2994A` | Vistas: sight lines closed by a building, and the building's fill. |
+| `--vista-park` | `#3A9A4A` | Vistas: sight lines closed by a green area, and its outline. |
+| `--vista-leaves` | `#7C8FCB` | Vistas: sight lines that reach the cut edge, with an arrow. |
+| `--vista-highlight` | `#24221C` | Vistas: the picked terminator's outline and sight lines, and landmark names on the plan. |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |

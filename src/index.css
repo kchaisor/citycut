@@ -1044,6 +1044,42 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   font-weight: 600;
   fill: var(--ink);
 }
+.vista-bar {
+  display: flex;
+  height: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+.vista-bar-part {
+  flex: var(--vista-part) 1 0;
+}
+.vista-legend {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vista-legend li span:last-child {
+  margin-left: auto;
+}
+.vista-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vista-top .ac-seg-btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-1-5);
+}
+.vista-top-name {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .sky-legend {
   grid-template-columns: minmax(0, 1fr);
 }

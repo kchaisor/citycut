@@ -58,6 +58,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     bikeLinks,
     windowGaps,
     skyAngle,
+    vistas,
+    landmarkNames,
     lineStyles,
     massing,
     model,
@@ -392,6 +394,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 onGapPick={analyses.gaps && drawing === "site" ? windowGaps.pickAt : null}
                 skyAngle={analyses.sky && drawing === "site" && skyAngle.scene ? skyAngle : null}
                 onSkyPick={analyses.sky && drawing === "site" && skyAngle.picking ? skyAngle.pickAt : null}
+                vistas={analyses.vistas && drawing === "site" && vistas.result ? vistas : null}
+                landmarkNames={landmarkNames}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

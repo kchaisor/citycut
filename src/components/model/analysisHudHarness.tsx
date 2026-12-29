@@ -24,6 +24,7 @@ import { NeedsHudCard } from "./NeedsHudCard";
 import { BikeHudCard } from "./BikeHudCard";
 import { WindowGapsHudCard } from "./WindowGapsHudCard";
 import { SkyAngleHudCard } from "./SkyAngleHudCard";
+import { VistasHudCard } from "./VistasHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -183,6 +184,7 @@ export function AnalysisHudHarness({
         {cards.bike ? <BikeHudCard vm={vm} /> : null}
         {cards.gaps ? <WindowGapsHudCard vm={vm} /> : null}
         {cards.sky ? <SkyAngleHudCard vm={vm} /> : null}
+        {cards.vistas ? <VistasHudCard vm={vm} /> : null}
       </div>
       <ModelPageViewportFooter vm={vm} />
     </>
