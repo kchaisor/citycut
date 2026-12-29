@@ -13,6 +13,9 @@ export const DEPTH_STEPS_M = [0.1, 0.3, 0.5] as const;
 export const STREET_MATCH_M = 12;
 export const STREET_TOP = 5;
 export const CATCHMENT_TINTS = 6;
+export const SITE_STREAMS = 3;
+export const SITE_STREAM_GAP = 3;
+export const SITE_OUTFLOW_M = 250;
 export const FALSE_POOL_WALL_SHARE = 0.75;
 export const FALSE_POOL_DEPTH_M = 1.2;
 export const FALSE_POOL_AREA_M2 = 200;
@@ -469,6 +472,9 @@ export type RainSite = {
   onFlow: boolean;
   roofStoreM3: number;
   upstream: Uint8Array;
+  streams: { points: Pt[]; areaM2: number }[];
+  outflow: Pt[];
+  pools: number[];
 };
 
 function ringArea(ring: readonly Pt[]): number {
@@ -528,8 +534,16 @@ export function rainAtSite(result: RainResult, ring: readonly Pt[]): RainSite {
     if (depth[i]! > 0 && !falsePool.has(result.poolOf[i]!)) depthM = Math.max(depthM ?? 0, depth[i]!);
     if (flowArea[i]! >= FLOW_MIN_M2) onFlow = true;
   }
+  const pools = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    const id = result.poolOf[i]!;
+    if (upstream[i] && id >= 0 && depth[i]! > 0 && !falsePool.has(id)) pools.add(id);
+  }
   const rainM = result.stormMm / 1000;
   return {
+    streams: siteStreams(result, zone),
+    outflow: siteOutflow(result, zone),
+    pools: [...pools],
     catchmentM2,
     arrivesM3: catchmentM2 * rainM,
     depthM,
@@ -537,4 +551,81 @@ export function rainAtSite(result: RainResult, ring: readonly Pt[]): RainSite {
     roofStoreM3: ringArea(ring) * rainM,
     upstream,
   };
+}
+
+function cellPt(result: RainResult, i: number): Pt {
+  return [result.originE + (i % result.cols) * result.spacingM, result.originN + Math.floor(i / result.cols) * result.spacingM];
+}
+
+function smooth(points: Pt[]): Pt[] {
+  let line = points.filter((_, k) => k % 2 === 0 || k === points.length - 1);
+  for (let pass = 0; pass < 2 && line.length > 2; pass++) {
+    const next: Pt[] = [line[0]!];
+    for (let k = 0; k < line.length - 1; k++) {
+      const [a, b] = [line[k]!, line[k + 1]!];
+      next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    next.push(line[line.length - 1]!);
+    line = next;
+  }
+  return line;
+}
+
+function siteStreams(result: RainResult, zone: Uint8Array): { points: Pt[]; areaM2: number }[] {
+  const { cols, rows, receiver, flowArea } = result;
+  const entries: number[] = [];
+  for (let i = 0; i < cols * rows; i++) {
+    const to = receiver[i]!;
+    if (!zone[i] && to >= 0 && zone[to] && flowArea[i]! >= FLOW_MIN_M2) entries.push(i);
+  }
+  entries.sort((a, b) => flowArea[b]! - flowArea[a]!);
+  const picked: number[] = [];
+  for (const i of entries) {
+    const far = picked.every(
+      (j) => Math.max(Math.abs((i % cols) - (j % cols)), Math.abs(Math.floor(i / cols) - Math.floor(j / cols))) >= SITE_STREAM_GAP,
+    );
+    if (far) picked.push(i);
+    if (picked.length === SITE_STREAMS) break;
+  }
+  return picked.map((entry) => {
+    const chain = [receiver[entry]!, entry];
+    let cur = entry;
+    for (let guard = 0; guard < cols + rows; guard++) {
+      const c = cur % cols;
+      const r = Math.floor(cur / cols);
+      let best = -1;
+      for (const [dc, dr] of NEIGHBOURS) {
+        const cc = c + dc;
+        const rr = r + dr;
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+        const j = rr * cols + cc;
+        if (receiver[j] === cur && flowArea[j]! >= FLOW_MIN_M2 && (best < 0 || flowArea[j]! > flowArea[best]!)) best = j;
+      }
+      if (best < 0) break;
+      chain.push(best);
+      cur = best;
+    }
+    return { points: smooth(chain.reverse().map((i) => cellPt(result, i))), areaM2: flowArea[entry]! };
+  });
+}
+
+function siteOutflow(result: RainResult, zone: Uint8Array): Pt[] {
+  const { receiver, flowArea, spacingM } = result;
+  let start = -1;
+  for (let i = 0; i < zone.length; i++) {
+    const to = receiver[i]!;
+    if (zone[i] && to >= 0 && !zone[to] && (start < 0 || flowArea[i]! > flowArea[start]!)) start = i;
+  }
+  if (start < 0) return [];
+  const chain = [start];
+  let length = 0;
+  let cur = start;
+  while (length < SITE_OUTFLOW_M && receiver[cur]! >= 0) {
+    const next = receiver[cur]!;
+    const [a, b] = [cellPt(result, cur), cellPt(result, next)];
+    length += Math.hypot(b[0] - a[0], b[1] - a[1]) || spacingM;
+    chain.push(next);
+    cur = next;
+  }
+  return chain.length > 1 ? smooth(chain.map((i) => cellPt(result, i))) : [];
 }

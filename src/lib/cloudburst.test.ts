@@ -80,6 +80,9 @@ describe("cloudburst", () => {
     expect(site.catchmentM2).toBeLessThan(200 * 60);
     expect(site.arrivesM3).toBeCloseTo(site.catchmentM2 * 0.1);
     expect(site.onFlow).toBe(true);
+    expect(site.outflow.length).toBeGreaterThan(1);
+    expect(site.outflow[site.outflow.length - 1]![0]).toBeLessThan(site.outflow[0]![0]);
+    for (const stream of site.streams) expect(stream.points[stream.points.length - 1]![0]).toBeLessThan(stream.points[0]![0]);
   });
 
   it("steps flow and depth", () => {

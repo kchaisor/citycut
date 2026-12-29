@@ -1,30 +1,23 @@
 import { memo, useMemo } from "react";
 import { getColour, type ColourKey } from "../lib/colours";
-import { CATCHMENT_TINTS, FLOW_STEPS, STREET_TOP, depthStep, flowStep, type RainResult, type RainSite } from "../lib/cloudburst";
+import { STREET_TOP, depthStep, flowStep, type RainResult, type RainSite } from "../lib/cloudburst";
 import { screenPx } from "../lib/lineweights";
 import { svgPolyline, svgRings } from "../lib/svgPlan";
 import { vistaFrame } from "../lib/vistas";
 import type { CityModel, Pt, Ring } from "../types";
 
-export const RAIN_FLOW_KEYS: readonly ColourKey[] = ["--rain-flow-0", "--rain-flow-1", "--rain-flow-2", "--rain-flow-3"];
 export const RAIN_DEPTH_KEYS: readonly ColourKey[] = ["--rain-pool-0", "--rain-pool-1", "--rain-pool-2", "--rain-pool-3"];
-export const RAIN_CATCH_KEYS: readonly ColourKey[] = [
-  "--rain-catch-0",
-  "--rain-catch-1",
-  "--rain-catch-2",
-  "--rain-catch-3",
-  "--rain-catch-4",
-  "--rain-catch-5",
-];
-
 export type RainOnPlan = { result: RainResult; site: RainSite | null; siteRing: Ring | null };
 
-const FLOW_PX = [0.6, 1, 1.6, 2.4];
-const WASH_OPACITY = 0.62;
-const TINT_ALPHA = 120;
+const STREAM_PX = [2, 2.6, 3.4, 4.2];
+const WASH_OPACITY = 0.72;
+const CATCH_ALPHA = 210;
 const POOL_ALPHA = 235;
 const CHEVRON_M = 7;
 const CHEVRON_MIN_M = 25;
+const ARROW_M = 9;
+const SITE_FILL_OPACITY = 0.12;
+const OUTFLOW_DASH = "6 4";
 
 function hexRgb(hex: string): [number, number, number] {
   const v = hex.replace("#", "");
@@ -56,41 +49,34 @@ function raster(result: RainResult, paint: Paint): string | null {
   return canvas.toDataURL("image/png");
 }
 
-function differs(result: RainResult, values: Int32Array | Uint8Array, r: number, c: number): boolean {
-  const { cols, rows, blocked } = result;
-  const v = values[r * cols + c];
-  const other = (rr: number, cc: number) =>
-    rr >= 0 && cc >= 0 && rr < rows && cc < cols && !blocked[rr * cols + cc] && values[rr * cols + cc] !== v;
-  return other(r, c + 1) || other(r, c - 1) || other(r + 1, c) || other(r - 1, c);
-}
-
-function catchmentImage(result: RainResult): string | null {
-  const tints = RAIN_CATCH_KEYS.map((key) => hexRgb(getColour(key)));
-  const other = hexRgb(getColour("--rain-catch-other"));
-  const divide = hexRgb(getColour("--rain-divide"));
-  return raster(result, (r, c, i) => {
-    if (result.blocked[i] || result.catchment[i]! < 0) return null;
-    const tint = result.catchmentTint[i]!;
-    if (tint >= 0 && differs(result, result.catchmentTint, r, c)) return [...divide, 255];
-    return [...(tint >= 0 && tint < CATCHMENT_TINTS ? tints[tint]! : other), TINT_ALPHA];
-  });
-}
-
-function poolImage(result: RainResult): string | null {
+function poolImage(result: RainResult, keep: Set<number>): string | null {
   const colours = RAIN_DEPTH_KEYS.map((key) => hexRgb(getColour(key)));
-  const hatch = hexRgb(getColour("--rain-hatch"));
-  const falsePool = new Set(result.pools.filter((p) => p.likelyFalse).map((p) => p.id));
-  return raster(result, (r, c, i) => {
+  return raster(result, (_r, _c, i) => {
     const d = result.depth[i]!;
-    if (d <= 0) return null;
-    if (falsePool.has(result.poolOf[i]!)) return (r + c) % 3 === 0 ? [...hatch, 255] : null;
-    return [...colours[depthStep(d)]!, POOL_ALPHA];
+    return d > 0 && keep.has(result.poolOf[i]!) ? [...colours[depthStep(d)]!, POOL_ALPHA] : null;
   });
 }
 
 function siteImage(result: RainResult, site: RainSite): string | null {
-  const ink = hexRgb(getColour("--rain-site"));
-  return raster(result, (r, c, i) => (site.upstream[i] && differs(result, site.upstream, r, c) ? [...ink, 255] : null));
+  const tint = hexRgb(getColour("--rain-catchment"));
+  return raster(result, (_r, _c, i) => (site.upstream[i] && !result.blocked[i] ? [...tint, CATCH_ALPHA] : null));
+}
+
+function arrowHead(points: readonly Pt[]): string {
+  const to = points[points.length - 1]!;
+  const from = points[Math.max(0, points.length - 3)]!;
+  const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const [ux, uy] = [(to[0] - from[0]) / len, (to[1] - from[1]) / len];
+  const back: Pt = [to[0] - ux * ARROW_M, to[1] - uy * ARROW_M];
+  const w = ARROW_M * 0.55;
+  return svgPolyline(
+    [
+      [back[0] - uy * w, back[1] + ux * w],
+      to,
+      [back[0] + uy * w, back[1] - ux * w],
+    ],
+    true,
+  );
 }
 
 function chevron(a: Pt, b: Pt, downhill: boolean): string {
@@ -120,26 +106,28 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
   paper: string;
 }) {
   const { result, site, siteRing } = rain;
-  const catchHref = useMemo(() => catchmentImage(result), [result]);
-  const poolHref = useMemo(() => poolImage(result), [result]);
+  const keep = useMemo(
+    () => new Set(site ? site.pools : result.pools.filter((p) => !p.likelyFalse).map((p) => p.id)),
+    [result, site],
+  );
+  const poolHref = useMemo(() => poolImage(result, keep), [result, keep]);
   const siteHref = useMemo(() => (site ? siteImage(result, site) : null), [result, site]);
-  const { steps, chevrons } = useMemo(() => {
-    const paths: string[][] = Array.from({ length: FLOW_STEPS }, () => []);
+  const streets = useMemo(() => {
     const top = new Set(result.streets.slice(0, STREET_TOP).map((s) => s.name));
+    const lines: string[] = [];
     const marks: string[] = [];
     for (const piece of result.pieces) {
-      paths[flowStep(piece.areaM2, result.maxAreaM2)]!.push(svgPolyline([piece.a, piece.b], false));
-      if (top.has(piece.name) && Math.hypot(piece.b[0] - piece.a[0], piece.b[1] - piece.a[1]) >= CHEVRON_MIN_M) {
-        marks.push(chevron(piece.a, piece.b, piece.downhill));
-      }
+      if (!top.has(piece.name)) continue;
+      lines.push(svgPolyline([piece.a, piece.b], false));
+      if (Math.hypot(piece.b[0] - piece.a[0], piece.b[1] - piece.a[1]) >= CHEVRON_MIN_M) marks.push(chevron(piece.a, piece.b, piece.downhill));
     }
-    return { steps: paths.map((list) => list.join(" ")), chevrons: marks.join(" ") };
+    return { lines: lines.join(" "), chevrons: marks.join(" ") };
   }, [result]);
   const frame = vistaFrame(model);
   const half = result.spacingM / 2;
   const widthM = result.cols * result.spacingM;
   const heightM = result.rows * result.spacingM;
-  const image = (href: string | null, key: string) =>
+  const image = (href: string | null, key: string, smooth: boolean) =>
     href ? (
       <image
         key={key}
@@ -150,9 +138,10 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
         width={widthM}
         height={heightM}
         preserveAspectRatio="none"
-        style={{ imageRendering: "pixelated" }}
+        style={smooth ? undefined : { imageRendering: "pixelated" }}
       />
     ) : null;
+  const deep = getColour("--rain-flow-3");
   return (
     <g data-rain="true" aria-hidden="true">
       {frame.shape === "circle" ? (
@@ -160,38 +149,52 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
       ) : (
         <rect x={-frame.halfW} y={-frame.halfH} width={frame.halfW * 2} height={frame.halfH * 2} fill={paper} fillOpacity={WASH_OPACITY} />
       )}
-      {image(catchHref, "catchments")}
-      {steps.map((d, step) => (
-        <path
-          key={step}
-          data-rain-flow={step}
-          d={d}
-          fill="none"
-          stroke={getColour(RAIN_FLOW_KEYS[step]!)}
-          strokeWidth={screenPx(FLOW_PX[step]!)}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-      <path
-        data-rain-chevrons="true"
-        d={chevrons}
-        fill="none"
-        stroke={getColour("--rain-flow-3")}
-        strokeWidth={screenPx(0.6)}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      {image(poolHref, "pools")}
-      {image(siteHref, "site")}
+      {image(siteHref, "catchment", true)}
+      {site ? null : (
+        <g data-rain-streets="true" fill="none" stroke={getColour("--rain-flow-2")} strokeLinecap="round" strokeLinejoin="round">
+          <path d={streets.lines} strokeWidth={screenPx(2)} vectorEffect="non-scaling-stroke" />
+          <path d={streets.chevrons} strokeWidth={screenPx(0.8)} vectorEffect="non-scaling-stroke" />
+        </g>
+      )}
+      {image(poolHref, "pools", false)}
+      {site
+        ? site.streams.map((stream, k) => (
+            <g key={k} data-rain-stream={k}>
+              <path
+                d={svgPolyline(stream.points, false)}
+                fill="none"
+                stroke={deep}
+                strokeWidth={screenPx(STREAM_PX[flowStep(stream.areaM2, result.maxAreaM2)]!)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path d={arrowHead(stream.points)} fill={deep} stroke="none" />
+            </g>
+          ))
+        : null}
+      {site && site.outflow.length > 1 ? (
+        <g data-rain-outflow="true">
+          <path
+            d={svgPolyline(site.outflow, false)}
+            fill="none"
+            stroke={getColour("--rain-flow-2")}
+            strokeWidth={screenPx(2)}
+            strokeDasharray={OUTFLOW_DASH}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path d={arrowHead(site.outflow)} fill={getColour("--rain-flow-2")} stroke="none" />
+        </g>
+      ) : null}
       {siteRing ? (
         <path
           data-rain-site="true"
           d={svgRings([siteRing])}
-          fill="none"
+          fill={getColour("--rain-site")}
+          fillOpacity={SITE_FILL_OPACITY}
           stroke={getColour("--rain-site")}
-          strokeWidth={screenPx(1)}
+          strokeWidth={screenPx(1.6)}
           vectorEffect="non-scaling-stroke"
         />
       ) : null}

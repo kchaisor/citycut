@@ -3,7 +3,7 @@ import { getColour } from "../../lib/colours";
 import { DEPTH_STEPS_M, POOL_TOP, STORM_OPTIONS_MM, STREET_TOP, depthStep } from "../../lib/cloudburst";
 import { segmentDistance } from "../../lib/windObstacleModel";
 import type { Pt, RoadFeat } from "../../types";
-import { RAIN_CATCH_KEYS, RAIN_DEPTH_KEYS, RAIN_FLOW_KEYS } from "../RainPlanOverlay";
+import { RAIN_DEPTH_KEYS } from "../RainPlanOverlay";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -157,7 +157,7 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
           ) : null}
           {falseCount > 0 ? (
             <p className="ac-note">
-              {falseCount} likely false pool{falseCount === 1 ? "" : "s"} hatched and left out: walled in by buildings, or deep pits in
+              {falseCount} likely false pool{falseCount === 1 ? "" : "s"} left out: walled in by buildings, or deep pits in
               the ground data.
             </p>
           ) : null}
@@ -168,12 +168,16 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
           <span className="ac-kicker">Legend</span>
           <ul className="walk-legend" aria-label="Legend">
             <li>
-              <span className="walk-swatch" style={{ background: getColour(RAIN_CATCH_KEYS[0]!) }} aria-hidden="true" />
-              <span>Catchment, six largest tinted</span>
+              <span className="walk-swatch" style={{ background: getColour("--rain-catchment") }} aria-hidden="true" />
+              <span>Area draining to your site</span>
             </li>
             <li>
-              <span className="walk-swatch" style={{ background: getColour(RAIN_FLOW_KEYS[3]!) }} aria-hidden="true" />
-              <span>Street water, thicker is more</span>
+              <span className="walk-swatch" style={{ background: getColour("--rain-flow-3") }} aria-hidden="true" />
+              <span>Main flows in, thicker is more</span>
+            </li>
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--rain-flow-2") }} aria-hidden="true" />
+              <span>Where it goes next, or the top streets before a pick</span>
             </li>
             {BAND_RANGES.map((range, band) => (
               <li key={range}>
@@ -182,12 +186,8 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
               </li>
             ))}
             <li>
-              <span className="walk-swatch" style={{ background: getColour("--rain-hatch") }} aria-hidden="true" />
-              <span>Likely false pool</span>
-            </li>
-            <li>
               <span className="walk-swatch" style={{ background: getColour("--rain-site") }} aria-hidden="true" />
-              <span>Your site and what drains to it</span>
+              <span>Your site</span>
             </li>
           </ul>
         </div>

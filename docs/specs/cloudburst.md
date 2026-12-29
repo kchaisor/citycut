@@ -22,18 +22,19 @@ Screens this touches:
 
 Plan, back to front:
 
-1. **Faded base.** The plan fades to grey, so the water reads first and roads, trees and tram lines sit back.
-2. **Catchments.** Each ground area is tinted by where its water ends up: a pool, or the cut edge it leaves by. The six largest catchments get their own muted tints. Smaller ones stay light grey. Thin lines mark the divides between them.
-3. **Streets by water carried.** Each street piece is shaded along its length by the largest catchment flowing along it, in four steps, like Through-movement. Small chevrons show which way the water runs on the top five streets. The zigzag cell lines from the first draft go.
-4. **Pools by consequence.** Pools use a separate colour family from the streets, banded by depth:
+Plan, back to front. Kelvin picked a site-diagram style on 29 Dec 2026 after research on how runoff is drawn: one layer, about the site, like a landscape site analysis sheet.
+
+1. **Faded base.** The plan fades to grey, so the water reads first.
+2. **Before a pick:** only the five streets carrying the most water, with chevrons for direction, and the real pools.
+3. **After a pick:** only the area draining to the site, as a soft blue tint; up to three main flows into it as arrows, thicker for more water; a dashed arrow for where the water goes next, about 250 m; and only the real pools inside that catchment. The footprint is outlined.
+4. **Pools by consequence.** Pools use a separate colour family from the flows, banded by depth:
    - under 0.1 m, **nuisance** (about kerb height)
    - 0.1 to 0.3 m, **hard to walk through**, the top of the "generally safe" band
    - 0.3 to 0.5 m, **unsafe for small cars**
    - over 0.5 m, **unsafe for cars, children and older people**
 
    These are the depth limits of the Australian flood hazard bands (H1 to H3). Those bands also use water speed, which this does not model, so the card says depth only.
-5. **Likely false pools** are hatched instead of filled, and left out of the counts and ranking. A pool counts as likely false if more than three quarters of its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
-6. **Your site.** The picked building's catchment is outlined in ink, and its footprint is outlined too.
+5. **Likely false pools** are left off the plan and out of the counts and ranking. A pool counts as likely false if more than three quarters of its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
 
 Card, top to bottom:
 
@@ -45,7 +46,7 @@ Card, top to bottom:
    - **Store your own roof:** 62 m³, which is the roof area times the storm.
 3. **Streets carrying the most water.** The top five, each with its catchment in m² and its volume in this storm, for example "Elizabeth Street · 38,200 m² · 3,820 m³".
 4. **Pools.** Counts by depth band. Then the five largest real pools, each with the nearest street name, area and depth band. Likely false pools are counted on a separate line.
-5. **Legend.** The catchment tints, the street steps, the pool bands and the hatching.
+5. **Legend.** The site catchment, the flows in, where it goes next, the pool bands and the site.
 6. **Note.** "Indicative only. No drains, pipes, soaking in or water speed, so it shows the worst case. Water that reaches the cut edge leaves the map. Ground: <terrain source>."
 
 How it's found:
