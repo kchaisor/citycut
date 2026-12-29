@@ -59,6 +59,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     windowGaps,
     skyAngle,
     vistas,
+    rain,
     landmarkNames,
     lineStyles,
     massing,
@@ -384,7 +385,16 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 sunHoursRoofPlanRaster={sunHoursOnPlan ? sunHoursPlan.roofPlanRaster : null}
                 diagramArrows={drawing === "site" ? diagramArrows : null}
                 walk={analyses.walk && walkability.result?.status === "ready" ? walkability.result : null}
-                onWalkPick={analyses.walk && walkability.picking ? walkability.pickBuilding : null}
+                onBuildingPick={
+                  analyses.walk && walkability.picking
+                    ? walkability.pickBuilding
+                    : analyses.needs && needs.picking
+                      ? needs.pickBuilding
+                      : analyses.rain && rain.picking
+                        ? rain.pickBuilding
+                        : null
+                }
+                rain={analyses.rain && drawing === "site" ? rain.result : null}
                 onWalkMove={analyses.walk && !walkability.picking ? walkability.moveSite : null}
                 through={
                   analyses.walk && walkability.throughOn && walkability.through.result
@@ -392,7 +402,6 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                     : null
                 }
                 needs={analyses.needs && needs.result?.status === "ready" ? needs.result : null}
-                onNeedsPick={analyses.needs && needs.picking ? needs.pickBuilding : null}
                 bike={analyses.bike && bikeLinks.load.state === "ready" ? bikeLinks.load : null}
                 windowGaps={analyses.gaps && drawing === "site" && windowGaps.result ? windowGaps.result : null}
                 windowGapsPicked={windowGaps.picked}

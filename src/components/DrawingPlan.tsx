@@ -28,6 +28,7 @@ import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
 import { WalkPlanReach } from "./WalkPlanOverlay";
+import type { RainResult } from "../lib/cloudburst";
 import { WalkPlanTop, type ThroughOnPlan, type WalkOnPlan } from "./ThroughPlanOverlay";
 import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
 import { BikePlanOverlay } from "./BikePlanOverlay";
@@ -38,6 +39,7 @@ import type { WindowGapsResult } from "../lib/windowGaps";
 import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
 import type { SkyAngle } from "./model/useSkyAngle";
 import { VistasPlan } from "./ProtectedViewPlanOverlay";
+import { RainPlanOverlay } from "./RainPlanOverlay";
 import type { Vistas } from "./model/useVistas";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -121,11 +123,11 @@ export function DrawingPlan({
   landmarkLabels = NO_LANDMARKS,
   diagramArrows = null,
   walk = null,
-  onWalkPick,
+  onBuildingPick,
   onWalkMove,
   through,
   needs = null,
-  onNeedsPick,
+  rain = null,
   bike = null,
   windowGaps = null,
   windowGapsPicked = null,
@@ -163,11 +165,11 @@ export function DrawingPlan({
   landmarkLabels?: readonly LandmarkLabelSource[];
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
   walk?: WalkOnPlan | null;
-  onWalkPick?: ((building: BuildingFeat) => void) | null;
+  onBuildingPick?: ((building: BuildingFeat) => void) | null;
   onWalkMove?: ((at: Pt) => void) | null;
   through?: ThroughOnPlan | null;
   needs?: Extract<NeedsResult, { status: "ready" }> | null;
-  onNeedsPick?: ((building: BuildingFeat) => void) | null;
+  rain?: RainResult | null;
   bike?: Extract<BikeLoad, { state: "ready" }> | null;
   windowGaps?: WindowGapsResult | null;
   windowGapsPicked?: number | null;
@@ -489,7 +491,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick && !onGapPick && !onSkyPick && !onVistaPick) return;
+        if (!pickSunStudy && !onImportedPick && !onBuildingPick && !onGapPick && !onSkyPick && !onVistaPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -509,7 +511,6 @@ export function DrawingPlan({
           onVistaPick([x, -y], pickBuilding(model.buildings, [x, -y]));
           return;
         }
-        const onBuildingPick = onWalkPick ?? onNeedsPick;
         if (onBuildingPick) {
           const hit = pickBuilding(model.buildings, [x, -y]);
           if (hit) onBuildingPick(hit);
@@ -739,6 +740,7 @@ export function DrawingPlan({
                 viewWidthM={view.w}
               />
             ) : null}
+            {rain ? <RainPlanOverlay result={rain} /> : null}
             {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
             {vistas ? <VistasPlan vistas={vistas} model={model} landmarkNames={landmarkNames} planScale={planScale} paper={canvas} /> : null}
@@ -755,9 +757,7 @@ export function DrawingPlan({
                 inCut={(place) => pointInSiteFrame(place.at, model.sideM, frameShape, frameSize)}
               />
             ) : null}
-            {heliodon && (
-              <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
-            )}
+            {heliodon && <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />}
             {study && annotations}
             {estLabels.length > 0 && (
               <g className="sun-study-est" aria-hidden="true" fontFamily="Helvetica, Arial, sans-serif">
