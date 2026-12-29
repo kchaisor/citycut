@@ -37,8 +37,7 @@ import { WindowGapsPlanOverlay } from "./WindowGapsPlanOverlay";
 import type { WindowGapsResult } from "../lib/windowGaps";
 import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
 import type { SkyAngle } from "./model/useSkyAngle";
-import { VistasPlanOverlay } from "./VistasPlanOverlay";
-import { vistaFrame } from "../lib/vistas";
+import { VistasPlan } from "./ProtectedViewPlanOverlay";
 import type { Vistas } from "./model/useVistas";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
@@ -134,6 +133,7 @@ export function DrawingPlan({
   skyAngle = null,
   onSkyPick,
   vistas = null,
+  onVistaPick,
   landmarkNames = NO_LANDMARK_NAMES,
 }: {
   model: CityModel;
@@ -175,6 +175,7 @@ export function DrawingPlan({
   skyAngle?: SkyAngle | null;
   onSkyPick?: ((at: Pt) => void) | null;
   vistas?: Vistas | null;
+  onVistaPick?: ((at: Pt, building: BuildingFeat | null) => void) | null;
   landmarkNames?: ReadonlyMap<number, string>;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -488,7 +489,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick && !onGapPick && !onSkyPick) return;
+        if (!pickSunStudy && !onImportedPick && !onWalkPick && !onNeedsPick && !onGapPick && !onSkyPick && !onVistaPick) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -504,6 +505,10 @@ export function DrawingPlan({
         }
         if (onViewportChange) onViewportChange(start.view);
         else setInternalView(start.view);
+        if (onVistaPick) {
+          onVistaPick([x, -y], pickBuilding(model.buildings, [x, -y]));
+          return;
+        }
         const onBuildingPick = onWalkPick ?? onNeedsPick;
         if (onBuildingPick) {
           const hit = pickBuilding(model.buildings, [x, -y]);
@@ -736,18 +741,7 @@ export function DrawingPlan({
             ) : null}
             {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
-            {vistas?.result ? (
-              <VistasPlanOverlay
-                result={vistas.result}
-                buildings={model.buildings}
-                areas={model.areas}
-                highlight={vistas.highlight}
-                landmarkNames={landmarkNames}
-                planScale={planScale}
-                frame={vistaFrame(model)}
-                paper={canvas}
-              />
-            ) : null}
+            {vistas ? <VistasPlan vistas={vistas} model={model} landmarkNames={landmarkNames} planScale={planScale} paper={canvas} /> : null}
             {skyAngle?.scene ? (
               <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
             ) : null}

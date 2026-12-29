@@ -4,6 +4,7 @@ import { getColour } from "../../lib/colours";
 import { VISTA_MIN_RUN_OPTIONS_M, type VistaKind } from "../../lib/vistas";
 import { VISTA_KEYS } from "../VistasPlanOverlay";
 import { AnalysisHudCard } from "./AnalysisHudCard";
+import { ProtectedViewSection } from "./ProtectedViewSection";
 import type { ModelPageViewModel } from "./useModelPage";
 
 const KINDS: readonly [VistaKind, string][] = [
@@ -101,10 +102,13 @@ export function VistasHudCard({ vm }: { vm: ModelPageViewModel }) {
           </ul>
         </div>
       ) : null}
+      <ProtectedViewSection vm={vm} />
       <div className="ac-section">
         <p className="ac-note">
           Runs bend less than 10° in all. A sight line stops at the first building or green area past 80% of its run.
-          Streets: Overture transportation (OpenStreetMap). Landmarks: Wikidata.
+          Streets: Overture transportation (OpenStreetMap). Landmarks: Wikidata. Protected view: eyes 1.6 m above
+          the ground, sight planes to the landmark's base, middle or top, the method behind the Shrine of Remembrance vista
+          control.
         </p>
       </div>
     </AnalysisHudCard>
