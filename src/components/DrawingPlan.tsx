@@ -27,7 +27,8 @@ import type { BuildingFeat, CityModel, ImportedBuildingRef } from "../types";
 import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
-import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
+import { WalkPlanReach } from "./WalkPlanOverlay";
+import { WalkPlanTop, type ThroughOnPlan, type WalkOnPlan } from "./ThroughPlanOverlay";
 import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
 import { BikePlanOverlay } from "./BikePlanOverlay";
 import type { BikeLoad } from "./model/useBikeLinks";
@@ -39,7 +40,6 @@ import type { SkyAngle } from "./model/useSkyAngle";
 import { VistasPlanOverlay } from "./VistasPlanOverlay";
 import { vistaFrame } from "../lib/vistas";
 import type { Vistas } from "./model/useVistas";
-import type { WalkabilityResult } from "../lib/walkability";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
 import { modelFrameSize } from "../lib/modelFrame";
@@ -124,6 +124,7 @@ export function DrawingPlan({
   walk = null,
   onWalkPick,
   onWalkMove,
+  through,
   needs = null,
   onNeedsPick,
   bike = null,
@@ -161,9 +162,10 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster?: SunHoursGroundRaster | null;
   landmarkLabels?: readonly LandmarkLabelSource[];
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
-  walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
+  walk?: WalkOnPlan | null;
   onWalkPick?: ((building: BuildingFeat) => void) | null;
   onWalkMove?: ((at: Pt) => void) | null;
+  through?: ThroughOnPlan | null;
   needs?: Extract<NeedsResult, { status: "ready" }> | null;
   onNeedsPick?: ((building: BuildingFeat) => void) | null;
   bike?: Extract<BikeLoad, { state: "ready" }> | null;
@@ -502,14 +504,10 @@ export function DrawingPlan({
         }
         if (onViewportChange) onViewportChange(start.view);
         else setInternalView(start.view);
-        if (onWalkPick) {
-          const walkHit = pickBuilding(model.buildings, [x, -y]);
-          if (walkHit) onWalkPick(walkHit);
-          return;
-        }
-        if (onNeedsPick) {
-          const needsHit = pickBuilding(model.buildings, [x, -y]);
-          if (needsHit) onNeedsPick(needsHit);
+        const onBuildingPick = onWalkPick ?? onNeedsPick;
+        if (onBuildingPick) {
+          const hit = pickBuilding(model.buildings, [x, -y]);
+          if (hit) onBuildingPick(hit);
           return;
         }
         if (onSkyPick) {
@@ -654,7 +652,7 @@ export function DrawingPlan({
                 scaleMaxHours={sunHoursGroundScaleMax || sunHoursGroundGrid.maxSunHours}
               />
             )}
-            {walk ? <WalkPlanReach result={walk} /> : null}
+            {walk && !through ? <WalkPlanReach result={walk} /> : null}
             {needs ? <NeedsPlanReach result={needs} framePathD={framePathD} /> : null}
             {plan.buildings.map((building, index) => (
               <path
@@ -754,7 +752,7 @@ export function DrawingPlan({
               <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
             ) : null}
             {windowGaps ? <WindowGapsPlanOverlay result={windowGaps} picked={windowGapsPicked} planScale={planScale} /> : null}
-            {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
+            <WalkPlanTop walk={walk} through={through} svgRef={svgRef} onMove={onWalkMove} framePathD={framePathD} />
             {needs ? (
               <NeedsPlanMarks
                 result={needs}

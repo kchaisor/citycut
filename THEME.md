@@ -440,6 +440,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--walk-junction-4` | `#C2185B` | Walkability: 4+ way junction dots on the plan. |
 | `--walk-circle` | `#24221C` | Walkability: dashed walk circle and the draggable site marker on the plan. |
 | `--walk-dial-track` | `#3A3A3A` | Walkability: unfilled track of the pedshed half-dial on the card. |
+| `--through-shade` | `#101218` | Through-movement: dark wash laid over the plan while route shares show. |
+| `--through-0` | `#34405E` | Through-movement: fewest routes (dimmest street). |
+| `--through-1` | `#4A78A8` | Through-movement: second step of route share. |
+| `--through-2` | `#E8943A` | Through-movement: third step of route share. |
+| `--through-3` | `#FFE45C` | Through-movement: most routes (brightest street). |
+| `--through-edge` | `#5C5C5C` | Through-movement: streets within 100 m of the cut edge, not shaded. |
 | `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
 | `--needs-health` | `#D7263D` | 15-min needs: health places. |
 | `--needs-school` | `#2E6FD8` | 15-min needs: schools. |
