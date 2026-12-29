@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import type { Pt } from "../types";
-import { initialArrowToolState, type ArrowToolAction, type ArrowToolState } from "../lib/diagramArrowsTool";
+import { arrowToolRightClickAction, initialArrowToolState, type ArrowToolAction, type ArrowToolState } from "../lib/diagramArrowsTool";
 import { DiagramArrowsDrawing, useDrawingArrowClicks } from "./DiagramArrowsDrawing";
 import {
   haloMm,
@@ -447,6 +447,9 @@ export function DrawingPlan({
       onDoubleClick={() => {
         if (!arrowToolOn) applyView(fitted);
       }}
+      onContextMenu={(event) => {
+        if (arrowToolOn && diagramArrows?.state.draft) event.preventDefault();
+      }}
       onMouseDown={(event) => {
         event.preventDefault();
         window.getSelection?.()?.removeAllRanges?.();
@@ -485,6 +488,11 @@ export function DrawingPlan({
         if (arrowToolOn && isClick(event.clientX - start.px, event.clientY - start.py)) {
           if (onViewportChange) onViewportChange(start.view);
           else setInternalView(start.view);
+          if (event.button === 2) {
+            const action = arrowToolRightClickAction(diagramArrows!.state);
+            if (action) diagramArrows!.dispatch(action);
+            return;
+          }
           arrowClick(event.clientX, event.clientY);
           return;
         }

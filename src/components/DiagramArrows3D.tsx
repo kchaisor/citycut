@@ -30,6 +30,7 @@ import {
 } from "../lib/diagramArrows3d";
 import {
   arrowToolClickActions,
+  arrowToolRightClickAction,
   isDoubleClick,
   selectedArrow,
   type ArrowToolAction,
@@ -300,6 +301,7 @@ export function DiagramArrows3D({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let down: { x: number; y: number } | null = null;
+    let rightDown: { x: number; y: number } | null = null;
     let lastClick: ClickStamp | null = null;
     let dragging: DragState | null = null;
 
@@ -361,6 +363,7 @@ export function DiagramArrows3D({
     };
 
     const onDown = (event: PointerEvent) => {
+      if (event.button === 2) rightDown = { x: event.clientX, y: event.clientY };
       if (event.button !== 0) return;
       down = { x: event.clientX, y: event.clientY };
       const current = stateRef.current;
@@ -445,6 +448,14 @@ export function DiagramArrows3D({
     };
 
     const onUp = (event: PointerEvent) => {
+      if (event.button === 2) {
+        const start = rightDown;
+        rightDown = null;
+        if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_MAX_PX) return;
+        const action = arrowToolRightClickAction(stateRef.current);
+        if (action) dispatch(action);
+        return;
+      }
       if (event.button !== 0) return;
       const start = down;
       down = null;
@@ -475,7 +486,12 @@ export function DiagramArrows3D({
       canvas.releasePointerCapture?.(event.pointerId);
     };
 
+    const onContextMenu = (event: MouseEvent) => {
+      if (stateRef.current.draft) event.preventDefault();
+    };
+
     canvas.addEventListener("pointerdown", onDown, { capture: true });
+    canvas.addEventListener("contextmenu", onContextMenu);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onCancel);
@@ -484,6 +500,7 @@ export function DiagramArrows3D({
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onCancel);
+      canvas.removeEventListener("contextmenu", onContextMenu);
       setLock(false);
       canvas.style.cursor = "";
     };

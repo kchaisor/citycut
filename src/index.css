@@ -13,6 +13,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 button, input { font: inherit; color: inherit; }
+select option { background: var(--panel-bg); color: var(--ink); }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .sr-only {
