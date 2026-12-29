@@ -108,6 +108,8 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
               </dd>
               <dt>Store roof</dt>
               <dd className="mono">{number(site.roofStoreM3)} m³</dd>
+              <dt>Ground</dt>
+              <dd>{displayModel.terrain?.source ?? "none"}</dd>
             </dl>
           ) : null}
         </div>
