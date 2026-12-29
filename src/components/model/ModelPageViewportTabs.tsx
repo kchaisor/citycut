@@ -400,6 +400,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 skyAngle={analyses.sky && drawing === "site" && skyAngle.scene ? skyAngle : null}
                 onSkyPick={analyses.sky && drawing === "site" && skyAngle.picking ? skyAngle.pickAt : null}
                 vistas={analyses.vistas && drawing === "site" && vistas.result ? vistas : null}
+                onVistaPick={analyses.vistas && drawing === "site" && vistas.protect.picking ? vistas.protect.pick : null}
                 landmarkNames={landmarkNames}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>

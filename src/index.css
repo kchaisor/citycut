@@ -1027,6 +1027,30 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   align-items: center;
   gap: var(--space-1-5);
 }
+.protect-big {
+  font-size: var(--fs-body);
+}
+.protect-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-micro);
+  color: var(--ink-2);
+}
+.protect-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.protect-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
 .through-top {
   display: grid;
   gap: var(--space-1);

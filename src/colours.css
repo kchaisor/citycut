@@ -80,6 +80,11 @@
   --through-2: #E8943A;
   --through-3: #FFE45C;
   --through-edge: #5C5C5C;
+  --protect-cone: #F5D76E;
+  --protect-edge: #B8901C;
+  --protect-landmark: #2F6FDE;
+  --protect-front: #D7263D;
+  --protect-behind: #F28C28;
 
   --needs-food: #E07A1F;
   --needs-health: #D7263D;

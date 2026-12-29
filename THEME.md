@@ -446,6 +446,11 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--through-2` | `#E8943A` | Through-movement: third step of route share. |
 | `--through-3` | `#FFE45C` | Through-movement: most routes (brightest street). |
 | `--through-edge` | `#5C5C5C` | Through-movement: streets within 100 m of the cut edge, not shaded. |
+| `--protect-cone` | `#F5D76E` | Protected view: light wedge of the view cone on the plan. |
+| `--protect-edge` | `#B8901C` | Protected view: cone edges and viewer dot. |
+| `--protect-landmark` | `#2F6FDE` | Protected view: outline of the landmark. |
+| `--protect-front` | `#D7263D` | Protected view: building in front that blocks the landmark. |
+| `--protect-behind` | `#F28C28` | Protected view: building behind that shows above the landmark's skyline. |
 | `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
 | `--needs-health` | `#D7263D` | 15-min needs: health places. |
 | `--needs-school` | `#2E6FD8` | 15-min needs: schools. |
