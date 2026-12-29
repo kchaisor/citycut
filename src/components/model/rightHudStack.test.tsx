@@ -119,6 +119,7 @@ describe("right HUD stack", () => {
     expect(floating).toMatch(/--left-outliner-right: 322px;/);
     expect(floating).toMatch(/width: calc\(var\(--left-outliner-right\) - 74px\);/);
     expect(floating).toMatch(/min-width: calc\(var\(--left-outliner-right\) - 14px\);/);
+    expect(floating).toMatch(/flex: 0 1 calc\(var\(--left-outliner-right\) - 14px\);/);
   });
 
   it("makes the wind rose card a full-width stack card with no left placement", () => {

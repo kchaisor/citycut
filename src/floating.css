@@ -5034,10 +5034,13 @@ body,
 
 @media (min-width: 1200px) {
   .model .top-bar-left.studio-header-left,
-  .model[data-view-tab] .top-bar-left.studio-header-left,
-  .model[data-topbar-layout="flow"][data-view-tab] .top-bar-left.studio-header-left {
+  .model[data-view-tab] .top-bar-left.studio-header-left {
     min-width: calc(var(--left-outliner-right) - 14px);
-    flex-shrink: 0;
+  }
+
+  .model[data-topbar-layout="flow"][data-view-tab] .top-bar-left.studio-header-left {
+    flex: 0 1 calc(var(--left-outliner-right) - 14px);
+    min-width: 0;
   }
 }
 
