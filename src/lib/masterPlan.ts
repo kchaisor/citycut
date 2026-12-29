@@ -465,7 +465,7 @@ function perimeter(
   s: BlockSettings,
   courts?: CourtCut | null,
 ): { blocks: Polygon[]; court: MultiPolygon; footprint?: MultiPolygon } {
-  const court = offsetMultiPolygon(area, -s.depthM);
+  const court = offsetMultiPolygon(area, -s.depthM, "square");
   const band = court.length > 0 ? clipDifference(area, court) : area;
   const minArea = s.depthM * s.depthM * MIN_PIECE_FRACTION;
   if (courts) {
@@ -494,7 +494,7 @@ function perimeter(
 }
 
 function towers(area: MultiPolygon, frame: Frame, s: BlockSettings, variant: LayoutVariant): Polygon[] {
-  const zone = offsetMultiPolygon(area, -TOWER_PODIUM_INSET_M);
+  const zone = offsetMultiPolygon(area, -TOWER_PODIUM_INSET_M, "square");
   if (zone.length === 0) return [];
   const sx = s.depthM;
   const sy = variant.towerWidthM ?? s.depthM;
@@ -573,7 +573,7 @@ export function buildableArea(parcel: MasterPlanParcel): { area: MultiPolygon; p
     return { area: [], parcelAreaM2, warning: "Parcel edges cross. Delete it and click the corners in order around the edge." };
   }
   if (parcelAreaM2 < MIN_PIECE_AREA_M2) return { area: [], parcelAreaM2, warning: "Parcel is too small." };
-  const area = s.setbackM > 0 ? offsetMultiPolygon([[outer]], -s.setbackM) : ([[outer]] as MultiPolygon);
+  const area = s.setbackM > 0 ? offsetMultiPolygon([[outer]], -s.setbackM, "square") : ([[outer]] as MultiPolygon);
   if (area.length === 0) return { area, parcelAreaM2, warning: "Setback leaves no room to build." };
   return { area, parcelAreaM2, warning: null };
 }

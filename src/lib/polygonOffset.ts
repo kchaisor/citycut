@@ -145,7 +145,9 @@ export function normalizeMultiPolygonByParity(polygons: MultiPolygon): MultiPoly
   return normalizeFromRings(flattenRings(polygons));
 }
 
-function offsetSingleRing(open: Ring, deltaM: number, isHole: boolean): Ring[] {
+export type OffsetJoin = "round" | "square";
+
+function offsetSingleRing(open: Ring, deltaM: number, isHole: boolean, join: OffsetJoin = "round"): Ring[] {
   if (open.length < 3 || !(Math.abs(deltaM) > 1e-9)) {
     const closed = openRing(open);
     return closed.length >= 3 ? [closeRing(closed)] : [];
@@ -154,7 +156,7 @@ function offsetSingleRing(open: Ring, deltaM: number, isHole: boolean): Ring[] {
   const arcTol = Math.max(1, CLIPPER_ARC_TOLERANCE_M * CLIPPER_SCALE);
   const co = new ClipperLib.ClipperOffset(2, arcTol);
   const path = toClipperPath(open);
-  co.AddPath(path, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
+  co.AddPath(path, join === "square" ? ClipperLib.JoinType.jtMiter : ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
   const solution: ClipperLib.Paths = [];
   co.Execute(solution, delta);
   if (solution.length === 0) {
@@ -173,22 +175,22 @@ function closeRing(open: Ring): Ring {
   return [...ring, first];
 }
 
-function offsetNormalizedByParity(normalized: MultiPolygon, deltaM: number): MultiPolygon {
+function offsetNormalizedByParity(normalized: MultiPolygon, deltaM: number, join: OffsetJoin = "round"): MultiPolygon {
   const rings = flattenRings(normalized);
   if (rings.length === 0) return [];
   const tagged = rings.map((ring) => ({ ring, depth: containmentDepth(ring, rings) }));
   const expanded: Ring[] = [];
   for (const { ring, depth } of tagged) {
     const sign = depth % 2 === 0 ? deltaM : -deltaM;
-    expanded.push(...offsetSingleRing(openRing(ring), sign, depth % 2 === 1));
+    expanded.push(...offsetSingleRing(openRing(ring), sign, depth % 2 === 1, join));
   }
   return normalizeFromRings(expanded);
 }
 
-export function offsetMultiPolygon(polygons: MultiPolygon, deltaM: number): MultiPolygon {
+export function offsetMultiPolygon(polygons: MultiPolygon, deltaM: number, join: OffsetJoin = "round"): MultiPolygon {
   if (polygons.length === 0 || !(Math.abs(deltaM) > 1e-9)) return polygons;
   const normalized = normalizeMultiPolygonByParity(polygons);
-  return offsetNormalizedByParity(normalized, deltaM);
+  return offsetNormalizedByParity(normalized, deltaM, join);
 }
 
 function intersectMultiPolygon(a: MultiPolygon, b: MultiPolygon): MultiPolygon {
