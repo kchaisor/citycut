@@ -1,7 +1,7 @@
 const linkProps = { target: "_blank" as const, rel: "noopener noreferrer" };
 
 export const FEEDBACK_HREF = "mailto:feedback@kchaisor.com?subject=CityCut%20feedback";
-export const STUDIO_HREF = "https://kchaisor.com";
+export const STUDIO_HREF = "https://kelvinchai.com";
 
 export function StudioCredit() {
   return (

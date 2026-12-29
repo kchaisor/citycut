@@ -1,4 +1,4 @@
-const TARGET_ORIGIN = "https://citycut.kchaisor.com";
+const TARGET_ORIGIN = "https://citycut.kelvinchai.com";
 const PAGES_HOST = "kchaisor.github.io";
 const BASE = "/citycut";
 
