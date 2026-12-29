@@ -23,7 +23,7 @@ export type WalkSite =
   | { kind: "centre"; at: Pt }
   | { kind: "building"; buildingId: number; at: Pt; ring: Ring };
 
-export type WalkGraphEdge = { a: number; b: number; lengthM: number; service: boolean };
+export type WalkGraphEdge = { a: number; b: number; lengthM: number; service: boolean; name?: string };
 
 export type WalkGraph = { nodes: Pt[]; edges: WalkGraphEdge[]; adjacency: number[][] };
 
@@ -74,7 +74,7 @@ export function buildWalkGraph(roads: readonly RoadFeat[]): WalkGraph {
       if (seen.has(key)) continue;
       seen.add(key);
       const lengthM = Math.hypot(nodes[b]![0] - nodes[a]![0], nodes[b]![1] - nodes[a]![1]);
-      edges.push({ a, b, lengthM, service: Boolean(road.service) });
+      edges.push({ a, b, lengthM, service: Boolean(road.service), ...(road.name ? { name: road.name } : {}) });
     }
   }
   const adjacency: number[][] = nodes.map(() => []);

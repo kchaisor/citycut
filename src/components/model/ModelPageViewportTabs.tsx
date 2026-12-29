@@ -386,6 +386,11 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 walk={analyses.walk && walkability.result?.status === "ready" ? walkability.result : null}
                 onWalkPick={analyses.walk && walkability.picking ? walkability.pickBuilding : null}
                 onWalkMove={analyses.walk && !walkability.picking ? walkability.moveSite : null}
+                through={
+                  analyses.walk && walkability.throughOn && walkability.through.result
+                    ? { result: walkability.through.result, circle: walkability.throughRadius === "circle" }
+                    : null
+                }
                 needs={analyses.needs && needs.result?.status === "ready" ? needs.result : null}
                 onNeedsPick={analyses.needs && needs.picking ? needs.pickBuilding : null}
                 bike={analyses.bike && bikeLinks.load.state === "ready" ? bikeLinks.load : null}

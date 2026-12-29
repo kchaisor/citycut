@@ -58,10 +58,12 @@ export function WalkPlanMarks({
   result,
   svgRef,
   onMove,
+  ringOnly = false,
 }: {
   result: Ready;
   svgRef: RefObject<SVGSVGElement | null>;
   onMove?: ((at: Pt) => void) | null;
+  ringOnly?: boolean;
 }) {
   const ink = getColour("--walk-circle");
   const [cx, cy] = [result.centre[0], -result.centre[1]];
@@ -74,15 +76,17 @@ export function WalkPlanMarks({
   };
   return (
     <g data-walk-marks="true">
-      <path
-        d={piecesPath(result.reached)}
-        fill="none"
-        stroke={getColour("--walk-street")}
-        strokeWidth={screenPx(0.5)}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        aria-hidden="true"
-      />
+      {ringOnly ? null : (
+        <path
+          d={piecesPath(result.reached)}
+          fill="none"
+          stroke={getColour("--walk-street")}
+          strokeWidth={screenPx(0.5)}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          aria-hidden="true"
+        />
+      )}
       <circle
         cx={cx}
         cy={cy}
@@ -94,7 +98,7 @@ export function WalkPlanMarks({
         vectorEffect="non-scaling-stroke"
         aria-hidden="true"
       />
-      {result.junctions.map((junction, index) => (
+      {(ringOnly ? [] : result.junctions).map((junction, index) => (
         <circle
           key={index}
           data-walk-junction={junction.ways >= 4 ? "4" : "3"}

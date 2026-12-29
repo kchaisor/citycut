@@ -117,6 +117,7 @@ export type RoadFeat = {
    */
   service?: string;
   motorway?: true;
+  name?: string;
 };
 
 export type CarParkArea = { ring: Ring; holes: Ring[] };
