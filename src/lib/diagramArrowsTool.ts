@@ -284,6 +284,11 @@ export function isDoubleClick(previous: ClickStamp | null, next: ClickStamp): bo
   );
 }
 
+export function arrowToolRightClickAction(state: ArrowToolState): ArrowToolAction | null {
+  if (!state.active || !state.draft) return null;
+  return state.draft.length >= MIN_ARROW_POINTS ? { type: "finishDraft" } : { type: "escape" };
+}
+
 export function arrowToolClickActions(state: ArrowToolState, click: ArrowClick, double = false): ArrowToolAction[] {
   if (!state.active) return [];
   if (double && state.draft) return [{ type: "finishDraft" }];
