@@ -34,7 +34,9 @@ Plan, back to front. Kelvin picked a site-diagram style on 29 Dec 2026 after res
    - over 0.5 m, **unsafe for cars, children and older people**
 
    These are the depth limits of the Australian flood hazard bands (H1 to H3). Those bands also use water speed, which this does not model, so the card says depth only.
-5. **Likely false pools** are left off the plan and out of the counts and ranking. A pool counts as likely false if more than three quarters of its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
+5. **Official flood overlay** (added 30 Dec 2026, Kelvin's pick after a second research round). Victoria: the Special Building Overlay, Land Subject to Inundation Overlay and Floodway Overlay from Vicmap Planning. NSW: the Flood Planning layer from the NSW Planning Portal. Drawn as a dashed purple outline with a faint fill under the arrows, so the estimate can be checked against the official map. If the service fails, the card says it couldn't load and nothing is drawn.
+6. **Wet edges.** The one or two sides of the picked building where flow paths arrive, drawn as a thick orange line and named by compass direction in the card. That is where to keep entries off, or raise them, as UK exceedance plans and Victorian flood permits expect. The card does not give a floor level, which needs the council's or Melbourne Water's flood level.
+7. **Likely false pools** are left off the plan and out of the counts and ranking. A pool counts as likely false if more than three quarters of its edge touches building footprints, which suggests a light well or a gap between walls, or if it is deeper than 1.2 m and smaller than 200 m², which suggests a pit in the ground data.
 
 Card, top to bottom:
 

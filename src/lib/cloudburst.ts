@@ -16,6 +16,7 @@ export const CATCHMENT_TINTS = 6;
 export const SITE_STREAMS = 3;
 export const SITE_STREAM_GAP = 3;
 export const SITE_OUTFLOW_M = 250;
+export const WET_EDGE_TOP = 2;
 export const FALSE_POOL_WALL_SHARE = 0.75;
 export const FALSE_POOL_DEPTH_M = 1.2;
 export const FALSE_POOL_AREA_M2 = 200;
@@ -465,6 +466,8 @@ export function depthStep(depthM: number): number {
   return index < 0 ? DEPTH_STEPS_M.length : index;
 }
 
+export type RainWetEdge = { a: Pt; b: Pt; areaM2: number; facing: string };
+
 export type RainSite = {
   catchmentM2: number;
   arrivesM3: number;
@@ -474,6 +477,7 @@ export type RainSite = {
   upstream: Uint8Array;
   streams: { points: Pt[]; areaM2: number }[];
   outflow: Pt[];
+  wetEdges: RainWetEdge[];
   pools: number[];
 };
 
@@ -543,6 +547,7 @@ export function rainAtSite(result: RainResult, ring: readonly Pt[]): RainSite {
   return {
     streams: siteStreams(result, zone),
     outflow: siteOutflow(result, zone),
+    wetEdges: wetEdges(result, zone, ring),
     pools: [...pools],
     catchmentM2,
     arrivesM3: catchmentM2 * rainM,
@@ -628,4 +633,34 @@ function siteOutflow(result: RainResult, zone: Uint8Array): Pt[] {
     cur = next;
   }
   return chain.length > 1 ? smooth(chain.map((i) => cellPt(result, i))) : [];
+}
+
+const COMPASS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
+
+function wetEdges(result: RainResult, zone: Uint8Array, ring: readonly Pt[]): RainWetEdge[] {
+  const { receiver, flowArea } = result;
+  const totals = new Float64Array(Math.max(0, ring.length - 1));
+  for (let j = 0; j < zone.length; j++) {
+    const to = receiver[j]!;
+    if (zone[j] || to < 0 || !zone[to]) continue;
+    const p = cellPt(result, to);
+    let best = 0;
+    let bestD = Infinity;
+    for (let k = 0; k < totals.length; k++) {
+      const d = segmentDistance(p, ring[k]!, ring[k + 1]!);
+      if (d < bestD) [best, bestD] = [k, d];
+    }
+    totals[best] += flowArea[j]!;
+  }
+  const edges: RainWetEdge[] = [];
+  for (let k = 0; k < totals.length; k++) {
+    if (totals[k]! < FLOW_MIN_M2) continue;
+    const [a, b] = [ring[k]!, ring[k + 1]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    let [nx, ny] = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
+    if (pointInRing([(a[0] + b[0]) / 2 + nx * 0.5, (a[1] + b[1]) / 2 + ny * 0.5], ring as Pt[])) [nx, ny] = [-nx, -ny];
+    const octant = Math.round(Math.atan2(ny, nx) / (Math.PI / 4));
+    edges.push({ a, b, areaM2: totals[k]!, facing: COMPASS[(octant + 8) % 8]! });
+  }
+  return edges.sort((x, y) => y.areaM2 - x.areaM2).slice(0, WET_EDGE_TOP);
 }

@@ -82,6 +82,7 @@ describe("cloudburst", () => {
     expect(site.onFlow).toBe(true);
     expect(site.outflow.length).toBeGreaterThan(1);
     expect(site.outflow[site.outflow.length - 1]![0]).toBeLessThan(site.outflow[0]![0]);
+    expect(site.wetEdges[0]?.facing).toBe("east");
     for (const stream of site.streams) expect(stream.points[stream.points.length - 1]![0]).toBeLessThan(stream.points[0]![0]);
   });
 

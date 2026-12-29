@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BuildingFeat, CityModel, Ring } from "../../types";
+import { fetchFloodOverlay, siteInFlood, type FloodOverlay } from "../../lib/rainFlood";
 import { STORM_DEFAULT_MM, computeRain, rainAtSite, type RainInput, type RainResult, type RainSite } from "../../lib/cloudburst";
 
 export type Rain = {
@@ -11,6 +12,8 @@ export type Rain = {
   site: RainSite | null;
   siteId: number | null;
   siteRing: Ring | null;
+  flood: FloodOverlay | null;
+  siteFlooded: boolean | null;
   setStormMm: (mm: number) => void;
   setPicking: (on: boolean) => void;
   pickBuilding: (building: BuildingFeat) => void;
@@ -30,6 +33,7 @@ export function useRain(model: CityModel, on: boolean): Rain {
   const [done, setDone] = useState<{ key: object; stormMm: number; result: RainResult } | null>(null);
   const [picking, setPicking] = useState(false);
   const [siteId, setSiteId] = useState<number | null>(null);
+  const [flood, setFlood] = useState<{ key: CityModel; overlay: FloodOverlay } | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const field = model.terrain ?? null;
 
@@ -41,6 +45,17 @@ export function useRain(model: CityModel, on: boolean): Rain {
   useEffect(() => {
     if (!on) setPicking(false);
   }, [on]);
+
+  useEffect(() => {
+    if (!on || flood?.key === model) return;
+    const controller = new AbortController();
+    fetchFloodOverlay(model, controller.signal)
+      .then((overlay) => setFlood({ key: model, overlay }))
+      .catch(() => {
+        if (!controller.signal.aborted) setFlood({ key: model, overlay: { ok: false, label: "Flood overlay" } });
+      });
+    return () => controller.abort();
+  }, [on, model, flood]);
 
   useEffect(() => {
     if (!on || !field) return;
@@ -83,6 +98,12 @@ export function useRain(model: CityModel, on: boolean): Rain {
   const siteBuilding = siteId === null ? undefined : model.buildings.find((b) => b.id === siteId);
   const site = useMemo(() => (result && siteBuilding ? rainAtSite(result, siteBuilding.ring) : null), [result, siteBuilding]);
 
+  const overlay = on && flood?.key === model ? flood.overlay : null;
+  const siteFlooded = useMemo(
+    () => (overlay?.ok && siteBuilding ? siteInFlood(siteBuilding.ring, overlay.polygons) : null),
+    [overlay, siteBuilding],
+  );
+
   const pickBuilding = useCallback((building: BuildingFeat) => {
     setSiteId(building.id);
     setPicking(false);
@@ -97,6 +118,8 @@ export function useRain(model: CityModel, on: boolean): Rain {
     site,
     siteId,
     siteRing: siteBuilding?.ring ?? null,
+    flood: overlay,
+    siteFlooded,
     setStormMm,
     setPicking,
     pickBuilding,

@@ -3,11 +3,12 @@ import { getColour, type ColourKey } from "../lib/colours";
 import { STREET_TOP, depthStep, flowStep, type RainResult, type RainSite } from "../lib/cloudburst";
 import { screenPx } from "../lib/lineweights";
 import { svgPolyline, svgRings } from "../lib/svgPlan";
+import type { VicmapPolygon } from "../lib/vicmapWfs";
 import { vistaFrame } from "../lib/vistas";
 import type { CityModel, Pt, Ring } from "../types";
 
 export const RAIN_DEPTH_KEYS: readonly ColourKey[] = ["--rain-pool-0", "--rain-pool-1", "--rain-pool-2", "--rain-pool-3"];
-export type RainOnPlan = { result: RainResult; site: RainSite | null; siteRing: Ring | null };
+export type RainOnPlan = { result: RainResult; site: RainSite | null; siteRing: Ring | null; flood: VicmapPolygon[] };
 
 const STREAM_PX = [2, 2.6, 3.4, 4.2];
 const WASH_OPACITY = 0.72;
@@ -18,6 +19,8 @@ const CHEVRON_MIN_M = 25;
 const ARROW_M = 9;
 const SITE_FILL_OPACITY = 0.12;
 const OUTFLOW_DASH = "6 4";
+const FLOOD_DASH = "3 3";
+const FLOOD_FILL_OPACITY = 0.14;
 
 function hexRgb(hex: string): [number, number, number] {
   const v = hex.replace("#", "");
@@ -105,7 +108,8 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
   model: CityModel;
   paper: string;
 }) {
-  const { result, site, siteRing } = rain;
+  const { result, site, siteRing, flood } = rain;
+  const floodPath = useMemo(() => svgRings(flood.flatMap((poly) => [poly.outer, ...poly.holes])), [flood]);
   const keep = useMemo(
     () => new Set(site ? site.pools : result.pools.filter((p) => !p.likelyFalse).map((p) => p.id)),
     [result, site],
@@ -149,6 +153,19 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
       ) : (
         <rect x={-frame.halfW} y={-frame.halfH} width={frame.halfW * 2} height={frame.halfH * 2} fill={paper} fillOpacity={WASH_OPACITY} />
       )}
+      {floodPath ? (
+        <path
+          data-rain-flood="true"
+          d={floodPath}
+          fill={getColour("--rain-flood")}
+          fillOpacity={FLOOD_FILL_OPACITY}
+          fillRule="evenodd"
+          stroke={getColour("--rain-flood")}
+          strokeWidth={screenPx(1)}
+          strokeDasharray={FLOOD_DASH}
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
       {image(siteHref, "catchment", true)}
       {site ? null : (
         <g data-rain-streets="true" fill="none" stroke={getColour("--rain-flow-2")} strokeLinecap="round" strokeLinejoin="round">
@@ -195,6 +212,17 @@ export const RainPlanOverlay = memo(function RainPlanOverlay({
           fillOpacity={SITE_FILL_OPACITY}
           stroke={getColour("--rain-site")}
           strokeWidth={screenPx(1.6)}
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
+      {site && site.wetEdges.length > 0 ? (
+        <path
+          data-rain-wet="true"
+          d={site.wetEdges.map((edge) => svgPolyline([edge.a, edge.b], false)).join(" ")}
+          fill="none"
+          stroke={getColour("--rain-wet")}
+          strokeWidth={screenPx(4)}
+          strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
         />
       ) : null}

@@ -461,6 +461,8 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--rain-pool-3` | `#A3213A` | Rain: pool over 0.5 m, unsafe for cars, children and older people. |
 | `--rain-catchment` | `#CFE0EE` | Rain: area draining to your site. |
 | `--rain-site` | `#1C1C22` | Rain: picked building outline. |
+| `--rain-flood` | `#7B4FA0` | Rain: official flood overlay (Vic SBO, LSIO, FO; NSW flood planning area). |
+| `--rain-wet` | `#D9480F` | Rain: sides of your site where water arrives. |
 | `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
 | `--needs-health` | `#D7263D` | 15-min needs: health places. |
 | `--needs-school` | `#2E6FD8` | 15-min needs: schools. |

@@ -106,6 +106,18 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
                     ? "No pool, on a flow path"
                     : "Dry"}
               </dd>
+              <dt>Wet edges</dt>
+              <dd>{site.wetEdges.length > 0 ? site.wetEdges.map((edge) => edge.facing).join(", ") : "None"}</dd>
+              <dt>Flood overlay</dt>
+              <dd>
+                {rain.flood === null
+                  ? "Loading"
+                  : !rain.flood.ok
+                    ? "Couldn't load"
+                    : rain.siteFlooded
+                      ? `Inside, ${rain.flood.label}`
+                      : "Outside"}
+              </dd>
               <dt>Store roof</dt>
               <dd className="mono">{number(site.roofStoreM3)} m³</dd>
               <dt>Ground</dt>
@@ -191,6 +203,14 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
               <span className="walk-swatch" style={{ background: getColour("--rain-site") }} aria-hidden="true" />
               <span>Your site</span>
             </li>
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--rain-wet") }} aria-hidden="true" />
+              <span>Wet edge: keep entries off it or raise them</span>
+            </li>
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--rain-flood") }} aria-hidden="true" />
+              <span>{rain.flood?.label ?? "Official flood overlay"}</span>
+            </li>
           </ul>
         </div>
       ) : null}
@@ -198,7 +218,8 @@ export function RainHudCard({ vm }: { vm: ModelPageViewModel }) {
         <p className="ac-note">
           Indicative only. No drains, pipes, soaking in or water speed, so it shows the worst case. Water that reaches the cut edge
           leaves the map. Depth bands follow the Australian flood hazard depth limits (H1 to H3). Ground:{" "}
-          {displayModel.terrain?.source ?? "none"}. Streets and buildings: Overture.
+          {displayModel.terrain?.source ?? "none"}. Streets and buildings: Overture. Floor levels need the flood level from the council or Melbourne Water, not this map.
+          {rain.flood?.ok ? ` Flood overlay: ${rain.flood.attribution}.` : ""}
         </p>
       </div>
     </AnalysisHudCard>
