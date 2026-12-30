@@ -13,6 +13,8 @@ import { openRing, signedArea } from "./geo";
 import { carriagewaysOf, unionCarriageways, unionPathRoads } from "./roadFill";
 import { hexRgb, overlapLift, ROAD_COLOR, ROAD_RGB, roadGradeLayer, SURFACE } from "./surfaceLayers";
 import { matteStandardMaterial } from "./matteMaterial";
+import { roofedPartGeometry } from "./roofGeometry";
+import { withFacadeDetail } from "./facadeDetail";
 import { isSiteBuilding } from "./siteBuildings";
 import { siteBoundaryLineGeometry } from "./siteBoundaryDash3d";
 import { clipTransportLines, drapedDashedLineGeometry } from "./dashedTransportLines";
@@ -42,6 +44,7 @@ export type CityBuildOptions = {
   splitBuildings?: boolean;
   highlightManual?: boolean;
   introStagger?: boolean;
+  buildingDetail?: boolean;
 };
 
 function introBuildingRadialBucket(building: BuildingFeat, sideM: number, totalBuckets = 24): number {
@@ -374,7 +377,7 @@ export function extrudePart(ring: Ring, holes: Ring[], height: number, base: num
   }
 }
 
-function extrudeFootprint(building: BuildingFeat, base: number): THREE.BufferGeometry[] {
+function extrudeFootprint(building: BuildingFeat, base: number, detail = false): THREE.BufferGeometry[] {
   if (building.meshDrawnBy != null) return [];
   const parts =
     building.extrusionParts && building.extrusionParts.length > 0
@@ -382,7 +385,9 @@ function extrudeFootprint(building: BuildingFeat, base: number): THREE.BufferGeo
       : [{ ring: building.ring, holes: building.holes, height: building.height }];
   const geometries: THREE.BufferGeometry[] = [];
   for (const part of parts) {
-    const geometry = extrudePart(part.ring, part.holes, part.height, base + (part.base ?? 0));
+    const partBase = base + (part.base ?? 0);
+    const roofed = detail && part.roof ? roofedPartGeometry(part.ring, part.holes, part.height, partBase, part.roof) : null;
+    const geometry = roofed ?? extrudePart(part.ring, part.holes, part.height, partBase);
     if (geometry) geometries.push(geometry);
   }
   return geometries;
@@ -628,6 +633,8 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
     order(mesh, layer.renderOrder);
     group.add(mesh);
   }
+  const detail = Boolean(options.buildingDetail);
+  const buildingPaint = (material: THREE.MeshStandardMaterial) => (detail ? withFacadeDetail(material) : material);
   const siteFill = getColour("--site-building");
   const siteLayerName = "Buildings::Site";
   const bySource = Boolean(options.colourBySource) && !options.splitBuildings;
@@ -639,13 +646,13 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
   if (options.splitBuildings) {
     for (const building of model.buildings) {
       const base = (model.terrain ? footprintBase(model.terrain, building.ring, model.sideM) : 0) + SURFACE.building.lift;
-      const geometries = extrudeFootprint(building, base);
+      const geometries = extrudeFootprint(building, base, detail);
       const onSite = isSiteBuilding(model, building.id);
       const proposedParcel = building.proposed ? parcelOrder.get(building.proposed.parcelId) : undefined;
       const name =
         proposedParcel !== undefined ? `${PROPOSED_LAYER}::Parcel ${proposedParcel}` : onSite ? siteLayerName : buildingLayerName(building.use);
       const color = proposedParcel !== undefined ? (building.proposed?.role === "core" ? coreFill : proposedFill) : onSite ? siteFill : BUILDING_USE_META[building.use].color;
-      const material = paint(matteStandardMaterial({ color }), SURFACE.building);
+      const material = buildingPaint(paint(matteStandardMaterial({ color }), SURFACE.building));
       material.name = name;
       for (const geometry of geometries) {
         const mesh = new THREE.Mesh(geometry, material);
@@ -669,14 +676,14 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
       return buildingLayerName(building.use);
     };
     const manualColor = getColour("--building-manual");
-    const manualMat = paint(matteStandardMaterial({ color: manualColor }), SURFACE.building);
+    const manualMat = buildingPaint(paint(matteStandardMaterial({ color: manualColor }), SURFACE.building));
     manualMat.name = "Buildings-manual";
-    const siteMat = paint(matteStandardMaterial({ color: siteFill }), SURFACE.building);
+    const siteMat = buildingPaint(paint(matteStandardMaterial({ color: siteFill }), SURFACE.building));
     siteMat.name = "Buildings-site";
     for (const building of model.buildings) {
       const base = (model.terrain ? footprintBase(model.terrain, building.ring, model.sideM) : 0) + SURFACE.building.lift;
       const radialBucket = options.introStagger ? introBuildingRadialBucket(building, model.sideM) : undefined;
-      const geometries = extrudeFootprint(building, base);
+      const geometries = extrudeFootprint(building, base, detail);
       if (options.highlightManual && building.heightManual) {
         for (const geometry of geometries) {
           const mesh = new THREE.Mesh(geometry, manualMat);
@@ -740,7 +747,7 @@ export function buildCityGroup(model: CityModel, options: CityBuildOptions = {})
             : uniform || !use
               ? uniformBuildingColor()
               : BUILDING_USE_META[use].color));
-      const material = paint(matteStandardMaterial({ color }), SURFACE.building);
+      const material = buildingPaint(paint(matteStandardMaterial({ color }), SURFACE.building));
       if (sourceMeta?.inferred) {
         const map = inferredStripeMap();
         if (map) material.map = map;

@@ -1,6 +1,6 @@
 import { openRing, toLocal } from "./geo";
 import { clampBuildingHeight } from "./height";
-import type { BuildingFeat, LonLat, Pt, Ring } from "../types";
+import type { BuildingFeat, LonLat, PartRoof, Pt, Ring, RoofShape } from "../types";
 import {
   COM_RECORDS_PAGE_SIZE,
   comRecordsQueryUrl,
@@ -28,8 +28,19 @@ type GeoShape = {
 type ApiRow = {
   structure_id?: string;
   structure_extrusion?: number | null;
+  footprint_extrusion?: number | null;
+  roof_type?: string | null;
   geo_shape?: GeoShape;
 };
+
+const COM_ROOF_SHAPES: Record<string, RoofShape> = { gable: "gable", hip: "hip", pyramid: "pyramid", shed: "shed" };
+
+function roofOfRow(row: ApiRow): PartRoof | undefined {
+  const shape = COM_ROOF_SHAPES[(row.roof_type ?? "").trim().toLowerCase()];
+  const rise = row.footprint_extrusion;
+  if (!shape || typeof rise !== "number" || !(rise > 0)) return undefined;
+  return { shape, maxRiseM: rise };
+}
 
 const footprintCache = new Map<string, ComBuildingFootprint[]>();
 
@@ -52,6 +63,7 @@ function footprintsFromGeometry(row: ApiRow, geom: NonNullable<GeoShape["geometr
   if (!geom.coordinates) return [];
   const id = row.structure_id?.trim() || "";
   const height_m = clampBuildingHeight(height);
+  const roof = roofOfRow(row);
   const out: ComBuildingFootprint[] = [];
   if (geom.type === "Polygon") {
     const rings = geom.coordinates as number[][][];
@@ -62,6 +74,7 @@ function footprintsFromGeometry(row: ApiRow, geom: NonNullable<GeoShape["geometr
         ringFromLonLat(rings[0], origin),
         rings.slice(1).map((hole) => ringFromLonLat(hole, origin)),
         height_m,
+        roof,
       ),
     );
     return out;

@@ -7,7 +7,7 @@ export const COM_BUILDINGS_DATASET =
 
 export const COM_FETCH_BUFFER_M = 20;
 export const COM_RECORDS_PAGE_SIZE = 100;
-export const COM_RECORDS_SELECT = "structure_id,structure_extrusion,geo_shape";
+export const COM_RECORDS_SELECT = "structure_id,structure_extrusion,footprint_extrusion,roof_type,geo_shape";
 
 export function paddedComFetchBounds(center: LonLat, sideM: number, bufferM = COM_FETCH_BUFFER_M): BBox {
   return squareBBox(center, sideM + bufferM * 2);

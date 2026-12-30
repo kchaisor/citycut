@@ -6,7 +6,7 @@ import {
 } from "./safePolygonClip";
 import RBush from "rbush";
 import { openRing, signedArea } from "./geo";
-import type { BuildingFeat, Ring } from "../types";
+import type { BuildingFeat, PartRoof, Ring } from "../types";
 import type { BuildingExtrusionPart as ExtrusionPart } from "../types";
 import type { ComBuildingFootprint } from "./comBuildingHeightsTypes";
 import { countBuildingsWithComDerivedExtrusion } from "./comBuildingHeightsCount";
@@ -119,6 +119,7 @@ function partsFromMultiPolygon(
   referenceArea: number,
   filterSlivers: boolean,
   sliverMode: "osm_fraction" | "absolute_only" | "strict_com_share" = "osm_fraction",
+  roof?: PartRoof,
 ): ExtrusionPart[] {
   const parts: ExtrusionPart[] = [];
   for (const poly of multi) {
@@ -133,6 +134,7 @@ function partsFromMultiPolygon(
       ring: openRing(poly[0] as Ring),
       holes: poly.slice(1).map((hole) => openRing(hole as Ring)),
       height,
+      ...(roof ? { roof } : {}),
     });
   }
   return parts;
@@ -263,7 +265,7 @@ export function aggregateComHeightForMergedFootprint(
 }
 
 function partitionComClips(
-  clips: { height: number; id: string; minX: number; multi: MultiPolygon }[],
+  clips: { height: number; id: string; minX: number; multi: MultiPolygon; roof?: PartRoof }[],
 ): { parts: ExtrusionPart[]; covered: MultiPolygon | null } {
   const ordered = [...clips].sort(
     (a, b) => b.height - a.height || a.id.localeCompare(b.id) || a.minX - b.minX,
@@ -273,7 +275,7 @@ function partitionComClips(
   for (const clip of ordered) {
     const own: MultiPolygon = covered ? difference(clip.multi, covered) : clip.multi;
     if (multiPolygonArea(own) > 0) {
-      parts.push(...partsFromMultiPolygon(own, clip.height, 0, true, "absolute_only"));
+      parts.push(...partsFromMultiPolygon(own, clip.height, 0, true, "absolute_only", clip.roof));
     }
     covered = covered ? union(covered, clip.multi) : clip.multi;
   }
@@ -291,7 +293,7 @@ function clipBuildingComExtrusions(
     const osmPoly = osmClipPolygon(building);
     const matchIds = matchingStructureIds(building, footprints);
     if (matchIds.size === 0) return null;
-    const clips: { height: number; id: string; minX: number; multi: MultiPolygon }[] = [];
+    const clips: { height: number; id: string; minX: number; multi: MultiPolygon; roof?: PartRoof }[] = [];
 
     for (const footprint of footprints) {
       if (!matchIds.has(footprint.id)) continue;
@@ -300,7 +302,7 @@ function clipBuildingComExtrusions(
       const inter = intersection(osmPoly, toClipPolygon(footprint.ring, footprint.holes));
       const area = multiPolygonArea(inter);
       if (area <= 0) continue;
-      clips.push({ height: footprint.height_m, id: footprint.id, minX: footprint.minX, multi: inter });
+      clips.push({ height: footprint.height_m, id: footprint.id, minX: footprint.minX, multi: inter, roof: footprint.roof });
     }
 
     if (clips.length === 0) return null;
@@ -340,9 +342,10 @@ export function attachFootprintBBox(
   ring: Ring,
   holes: Ring[],
   height_m: number,
+  roof?: PartRoof,
 ): ComBuildingFootprint {
   const { minX, minY, maxX, maxY } = ringBBox(ring);
-  return { id, ring, holes, height_m, minX, minY, maxX, maxY };
+  return { id, ring, holes, height_m, minX, minY, maxX, maxY, ...(roof ? { roof } : {}) };
 }
 
 function buildFootprintIndex(footprints: ComBuildingFootprint[]): RBush<IndexedFootprint> {

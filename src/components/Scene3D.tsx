@@ -11,6 +11,8 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
+import { buildingDetailMode, photoMeshBaseUrl } from "../lib/buildingDetailMode";
+import { PhotoMeshLayer } from "./PhotoMeshLayer";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
@@ -1214,7 +1216,14 @@ function City({
   const baseCity = useMemo(() => {
     const model = cityModel;
     const introStagger = shouldRunIntroTransition() && !introSkip;
-    const city = buildCityGroup(model, { uniformBuildings, colourBySource, colourByHeight, highlightManual, introStagger });
+    const city = buildCityGroup(model, {
+      uniformBuildings,
+      colourBySource,
+      colourByHeight,
+      highlightManual,
+      introStagger,
+      buildingDetail: buildingDetailMode() === "detailed",
+    });
     const plinth = city.getObjectByName("BasePlinth");
     const ground = city.getObjectByName("Ground");
     if (plinth && plinth instanceof THREE.Mesh && plinth.userData.plinthEdgePositions instanceof Float32Array) {
@@ -1740,6 +1749,15 @@ function City({
   return (
     <>
       <primitive object={group} />
+      {buildingDetailMode() === "photo" ? (
+        <PhotoMeshLayer
+          baseUrl={photoMeshBaseUrl()}
+          center={cityModel.center}
+          sideM={cityModel.sideM}
+          onTerrain={Boolean(cityModel.terrain)}
+          city={group}
+        />
+      ) : null}
       <ExplodeLayers
         city={group}
         overlayRef={explodeOverlayRef}
