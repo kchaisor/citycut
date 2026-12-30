@@ -1,4 +1,5 @@
 import type { BuildingFeat, ModelRegion, Pt, Ring } from "../types";
+import { buildingExtrusionParts } from "./buildingParts";
 import { pointInRing } from "./useCascade";
 
 export const WALL_MIN_M = 2;
@@ -19,6 +20,8 @@ export type GapStandard = "vic" | "adg";
 export type Wall = {
   buildingId: number;
   heightM: number;
+  part?: number;
+  baseM?: number;
   a: Pt;
   b: Pt;
   normal: Pt;
@@ -65,31 +68,36 @@ function openRing(ring: Ring): Ring {
   return first[0] === last[0] && first[1] === last[1] ? ring.slice(0, -1) : ring;
 }
 
-function insideSolid(p: Pt, building: BuildingFeat): boolean {
-  if (!pointInRing(p, building.ring)) return false;
-  return !building.holes.some((hole) => pointInRing(p, hole));
+function insideSolid(p: Pt, ring: Ring, holes: Ring[]): boolean {
+  if (!pointInRing(p, ring)) return false;
+  return !holes.some((hole) => pointInRing(p, hole));
 }
 
-export function buildingWalls(buildings: readonly BuildingFeat[]): Wall[] {
+export function buildingWalls(buildings: readonly BuildingFeat[], byPart = false): Wall[] {
   const walls: Wall[] = [];
   for (const building of buildings) {
-    for (const ring of [building.ring, ...building.holes]) {
-      const pts = openRing(ring);
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i]!;
-        const b = pts[(i + 1) % pts.length]!;
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const len = Math.hypot(dx, dy);
-        if (len < WALL_MIN_M) continue;
-        let normal: Pt = [dy / len, -dx / len];
-        const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if (insideSolid([mid[0] + normal[0] * NUDGE_M, mid[1] + normal[1] * NUDGE_M], building)) {
-          normal = [-normal[0], -normal[1]];
+    const parts = byPart
+      ? buildingExtrusionParts(building)
+      : [{ ring: building.ring, holes: building.holes, height: building.height, base: 0 }];
+    parts.forEach((part, partIndex) => {
+      for (const ring of [part.ring, ...part.holes]) {
+        const pts = openRing(ring);
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i]!;
+          const b = pts[(i + 1) % pts.length]!;
+          const dx = b[0] - a[0];
+          const dy = b[1] - a[1];
+          const len = Math.hypot(dx, dy);
+          if (len < WALL_MIN_M) continue;
+          let normal: Pt = [dy / len, -dx / len];
+          const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          if (insideSolid([mid[0] + normal[0] * NUDGE_M, mid[1] + normal[1] * NUDGE_M], part.ring, part.holes)) {
+            normal = [-normal[0], -normal[1]];
+          }
+          walls.push({ buildingId: building.id, heightM: part.height, part: partIndex, baseM: part.base, a, b, normal });
         }
-        walls.push({ buildingId: building.id, heightM: building.height, a, b, normal });
       }
-    }
+    });
   }
   return walls;
 }

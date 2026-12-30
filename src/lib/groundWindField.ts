@@ -1,4 +1,5 @@
 import type { CityModel, Ring } from "../types";
+import { buildingExtrusionParts } from "./buildingParts";
 import { downwindFromSector, WIND_SECTOR_COUNT } from "./windRose";
 import { sampleTerrain } from "./terrain";
 import { MASSING_GROUND_OBSTACLE_M } from "./massingContext";
@@ -194,7 +195,9 @@ export function rasterGroundWindObstacles(model: CityModel): GroundWindObstacles
         return rise >= MASSING_GROUND_OBSTACLE_M ? rise : 0;
       }, building.holes);
     } else {
-      rasterRing(building.ring, grid, Math.max(3, building.height), heights);
+      for (const part of buildingExtrusionParts(building)) {
+        rasterRing(part.ring, grid, Math.max(3, part.base + part.height), heights, undefined, part.holes);
+      }
     }
   }
   const canopy = new Float32Array(cols * rows);

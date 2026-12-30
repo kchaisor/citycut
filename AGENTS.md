@@ -12,6 +12,8 @@ Before a bigger change (new data source, multi-file feature), run pstack blast-r
 
 - On a failed external endpoint, abort or fall back. Never invent data.
 - Keep the attribution when you add a data source.
+- CityCut is personal and non-commercial only, so non-commercial height and terrain datasets are allowed (keep attribution).
+- Every study (plan shadows, ground sun hours, viewshed, wind, sky angle, wall sun) must use the shared stepped building-parts helper (`src/lib/buildingParts.ts`), never full-footprint `building.height`.
 - No code comments beyond an external data, API or browser quirk; `src/lib/commentBudget.test.ts` stops growth.
 - UI values come from tokens only; `src/lib/designRules.test.ts` and `src/lib/colours.test.ts` enforce it.
 - Desktop first. Phones (640 px wide or less) get their own layout in `src/phone.css`; keep phone rules there. Laser cutting and physical model export are out of scope.

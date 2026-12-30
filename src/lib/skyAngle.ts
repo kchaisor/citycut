@@ -46,7 +46,7 @@ export type SkyScene = {
 
 export function skyScene(model: Pick<CityModel, "buildings" | "terrain" | "sideM">): SkyScene {
   const buildings = model.buildings.filter((building) => !building.importedMassingShadowCaster);
-  const walls = buildingWalls(buildings);
+  const walls = buildingWalls(buildings, true);
   const byId = new Map(buildings.map((building) => [building.id, building]));
   const bases = new Map<number, number>();
   const terrain = model.terrain ?? null;
@@ -80,18 +80,30 @@ export function skySection(scene: SkyScene, piece: number, windowHeightM: number
   const groundZ = scene.groundAt(origin);
   const ownBase = scene.baseOf(wall.buildingId);
   const windowZ = ownBase + windowHeightM;
-  const spans = new Map<number, { near: number; far: number }>();
+  const spans = new Map<string, { buildingId: number; part: number; baseM: number; heightM: number; near: number; far: number }>();
   for (const hit of wallsAlongRay(scene.index, origin, wall.normal, reachM, p.wall)) {
-    const id = scene.walls[hit.wall]!.buildingId;
-    const span = spans.get(id);
+    const hitWall = scene.walls[hit.wall]!;
+    const part = hitWall.part ?? 0;
+    const key = `${hitWall.buildingId}:${part}`;
+    const span = spans.get(key);
     if (span) span.far = Math.max(span.far, hit.distM);
-    else spans.set(id, { near: hit.distM, far: hit.distM });
+    else {
+      spans.set(key, {
+        buildingId: hitWall.buildingId,
+        part,
+        baseM: hitWall.baseM ?? 0,
+        heightM: hitWall.heightM,
+        near: hit.distM,
+        far: hit.distM,
+      });
+    }
   }
   const obstructions: SkyObstruction[] = [];
-  for (const [buildingId, span] of spans) {
-    if (buildingId === wall.buildingId && span.near < 0.5) continue;
-    const baseZ = scene.baseOf(buildingId);
-    const topZ = baseZ + scene.heightOf(buildingId);
+  for (const span of spans.values()) {
+    const { buildingId } = span;
+    if (buildingId === wall.buildingId && (span.near < 0.5 || span.part !== (wall.part ?? 0))) continue;
+    const baseZ = scene.baseOf(buildingId) + span.baseM;
+    const topZ = baseZ + span.heightM;
     const nearM = span.near + NUDGE_M;
     obstructions.push({
       buildingId,
@@ -113,7 +125,7 @@ export function skySection(scene: SkyScene, piece: number, windowHeightM: number
     dir: wall.normal,
     windowZ,
     groundZ,
-    ownTopZ: ownBase + wall.heightM,
+    ownTopZ: ownBase + (wall.baseM ?? 0) + wall.heightM,
     reachM,
     obstructions,
     worst,

@@ -1,5 +1,6 @@
 import type { MultiPolygon, Pair, Polygon } from "./safePolygonClip";
 import { clipIntersection as intersection, clipUnion as union } from "./safePolygonClip";
+import { buildingExtrusionParts } from "./buildingParts";
 import { openRing } from "./geo";
 import { outline } from "./siteFrame";
 import { siteFrameFromModel } from "./modelFrame";
@@ -141,11 +142,13 @@ export function buildingShadowPolygon(building: BuildingFeat, offset: Pt): Multi
   if (!footprint) return null;
   const translated = translatePolygon(footprint, offset);
   let merged: MultiPolygon = union(footprint, translated);
-  const ring = openRing(building.ring);
-  for (let index = 0; index < ring.length; index++) {
-    const a = ring[index]!;
-    const b = ring[(index + 1) % ring.length]!;
-    merged = union(merged, edgeShadowQuad(a, b, offset));
+  for (const edgeRing of [building.ring, ...building.holes]) {
+    const ring = openRing(edgeRing);
+    for (let index = 0; index < ring.length; index++) {
+      const a = ring[index]!;
+      const b = ring[(index + 1) % ring.length]!;
+      merged = union(merged, edgeShadowQuad(a, b, offset));
+    }
   }
   return merged;
 }
@@ -177,9 +180,10 @@ const buildingShadowCache = new Map<string, MultiPolygon | null>();
 let unionCacheKey = "";
 let unionCache: Ring[][] = [];
 
-function buildingCacheKey(building: BuildingFeat, sample: SolarSample): string {
+function buildingCacheKey(building: BuildingFeat, sample: SolarSample, partIndex: number): string {
   return [
     building.id,
+    partIndex,
     building.height.toFixed(3),
     (building.importedTopZ ?? NaN).toFixed(3),
     building.ring.length,
@@ -193,9 +197,10 @@ function cachedBuildingShadow(
   building: BuildingFeat,
   sample: SolarSample,
   offset: Pt,
+  partIndex: number,
   terrain?: { ground: Ground; topZ: number; key: string },
 ): MultiPolygon | null {
-  const key = buildingCacheKey(building, sample) + (terrain ? `:t${terrain.key}:${terrain.topZ.toFixed(3)}` : "");
+  const key = buildingCacheKey(building, sample, partIndex) + (terrain ? `:t${terrain.key}:${terrain.topZ.toFixed(3)}` : "");
   if (buildingShadowCache.has(key)) return buildingShadowCache.get(key)!;
   let shadow: MultiPolygon | null = null;
   if (terrain) {
@@ -278,14 +283,18 @@ export function planShadowRings(
   let merged: MultiPolygon = [];
   for (const building of model.buildings) {
     if (building.importedMassingSkipShadow) continue;
-    const offset = planShadowOffset(sample, building.height);
-    if (!offset) continue;
-    const topZ = ground
-      ? (building.importedTopZ ?? footprintBase(field!, building.ring, model.sideM) + building.height)
-      : 0;
-    const shadow = cachedBuildingShadow(building, sample, offset, ground ? { ground, topZ, key: terrainKey } : undefined);
-    if (!shadow || shadow.length === 0) continue;
-    merged = merged.length === 0 ? shadow : safeUnion(merged, shadow);
+    const parts = buildingExtrusionParts(building);
+    const footBase = field ? footprintBase(field, building.ring, model.sideM) : 0;
+    for (const [partIndex, part] of parts.entries()) {
+      const top = part.base + part.height;
+      const offset = planShadowOffset(sample, top);
+      if (!offset) continue;
+      const topZ = ground ? (building.importedTopZ ?? footBase + top) : 0;
+      const caster = parts.length === 1 ? building : { ...building, ring: part.ring, holes: part.holes, height: top };
+      const shadow = cachedBuildingShadow(caster, sample, offset, partIndex, ground ? { ground, topZ, key: terrainKey } : undefined);
+      if (!shadow || shadow.length === 0) continue;
+      merged = merged.length === 0 ? shadow : safeUnion(merged, shadow);
+    }
   }
   if (merged.length === 0) return unionCache;
   const frame = framePolygon(model);

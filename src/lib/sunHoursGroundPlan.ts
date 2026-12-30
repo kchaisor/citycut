@@ -1,4 +1,5 @@
 import { planShadowOffset, planShadowRings } from "./buildingShadows";
+import { buildingExtrusionParts } from "./buildingParts";
 import { onModelSite } from "./massingContext";
 import { sunAtMelbourneLocal } from "./solar";
 import { castsSunHoursShadow } from "./sunHoursBuildings";
@@ -98,17 +99,19 @@ function canvasLitStepCount(
   onProgress?: SunHoursProgressCallback,
 ): { litSteps: Uint16Array; masked: Uint8Array; steps: number } | null {
   if (studyMinutes.length === 0) return null;
-  const fillRing = (points: Pt[]) => {
-    if (points.length < 3) return;
-    ctx.beginPath();
+  const traceRing = (points: Pt[], dx = 0, dy = 0) => {
     points.forEach((point, index) => {
-      const x = (point[0] - originEast) / cellM;
-      const y = rows - (point[1] - originNorth) / cellM;
+      const x = (point[0] + dx - originEast) / cellM;
+      const y = rows - (point[1] + dy - originNorth) / cellM;
       if (index === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.closePath();
-    ctx.fill();
+  };
+  const fillRings = (rings: Pt[][], dx = 0, dy = 0) => {
+    ctx.beginPath();
+    for (const points of rings) if (points.length >= 3) traceRing(points, dx, dy);
+    ctx.fill("evenodd");
   };
   const masked = groundCellMask(model, footprintMask, cols, rows, originEast, originNorth, cellM);
   const litSteps = new Uint16Array(cols * rows);
@@ -125,15 +128,19 @@ function canvasLitStepCount(
     ctx.fillStyle = "black";
     for (const building of model.buildings) {
       if (!castsSunHoursShadow(building)) continue;
-      const offset = planShadowOffset(sample, building.height);
-      if (!offset) continue;
-      const ring = building.ring;
-      fillRing(ring);
-      fillRing(ring.map((point) => [point[0] + offset[0], point[1] + offset[1]] as Pt));
-      for (let edge = 0; edge < ring.length; edge++) {
-        const a = ring[edge]!;
-        const b = ring[(edge + 1) % ring.length]!;
-        fillRing([a, b, [b[0] + offset[0], b[1] + offset[1]], [a[0] + offset[0], a[1] + offset[1]]]);
+      for (const part of buildingExtrusionParts(building)) {
+        const offset = planShadowOffset(sample, part.base + part.height);
+        if (!offset) continue;
+        const footprint = [part.ring, ...part.holes];
+        fillRings(footprint);
+        fillRings(footprint, offset[0], offset[1]);
+        for (const ring of footprint) {
+          for (let edge = 0; edge < ring.length; edge++) {
+            const a = ring[edge]!;
+            const b = ring[(edge + 1) % ring.length]!;
+            fillRings([[a, b, [b[0] + offset[0], b[1] + offset[1]], [a[0] + offset[0], a[1] + offset[1]]]]);
+          }
+        }
       }
     }
     const data = ctx.getImageData(0, 0, cols, rows).data;
