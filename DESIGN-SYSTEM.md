@@ -184,6 +184,7 @@ Kelvin's go, 26 Dec 2026. All phone rules live in `src/phone.css`, inside one `@
 | `--dur-base` | 200ms | Popovers, segment slide, panel content swap |
 | `--dur-slow` | 300ms | Island show and hide, drawer open |
 | `--dur-reveal` | 600ms, stagger 267ms | **Only** the post-build HUD reveal (the verify harness times it). Not for anything else |
+| `--dur-handoff` | 600ms | **Only** the 3D view fading in over the dark map as a model opens |
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Things entering |
 | `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | Things leaving |
 | `--ease-standard` | `cubic-bezier(0.4, 0, 0.2, 1)` | State changes in place |

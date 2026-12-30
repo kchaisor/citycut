@@ -25,40 +25,104 @@ function startWorker(): Worker | null {
   }
 }
 
-export function sunStudyLayersFor(model: CityModel, date: SunStudyDate): Promise<SunStudyLayer[]> {
-  const modelKey = sunStudyModelKey(model);
-  const collect = () =>
-    SUN_STUDY_HOURS.map((hour) => ({ hour, rings: hourCache.get(sunStudyHourKey(modelKey, date, hour)) ?? [] }));
-  const missing = SUN_STUDY_HOURS.filter((hour) => !hourCache.has(sunStudyHourKey(modelKey, date, hour)));
-  if (missing.length === 0) return Promise.resolve(collect());
+type Job = { worker: Worker; keys: string[]; users: number; listeners: Set<() => void>; done: Promise<void> };
+const jobs = new Map<string, Job>();
+
+function startJob(model: CityModel, modelKey: string, date: SunStudyDate, hours: number[]): Job | null {
   const worker = startWorker();
-  if (!worker) return Promise.resolve(collect());
+  if (!worker) return null;
   const id = nextId++;
-  return new Promise((resolve, reject) => {
-    let left = missing.length;
-    worker.onmessage = (event: MessageEvent<SunStudyWorkerMessage>) => {
-      const message = event.data;
-      if (message.id !== id) return;
-      remember(sunStudyHourKey(modelKey, date, message.hour), message.type === "hour" ? message.rings : []);
-      left -= 1;
-      if (left === 0) {
-        worker.terminate();
-        resolve(collect());
-      }
-    };
-    worker.onerror = (event) => {
-      event.preventDefault();
-      worker.terminate();
-      reject(new Error("The sun study shadows could not be computed."));
-    };
-    const request: SunStudyWorkerRequest = {
-      id,
-      model: { sideM: model.sideM, terrain: model.terrain, frameShape: model.frameShape, buildings: model.buildings },
-      date: { lat: date.lat, lon: date.lon, year: date.year, month: date.month, day: date.day },
-      hours: [...missing],
-    };
-    worker.postMessage(request);
+  const keys = hours.map((hour) => sunStudyHourKey(modelKey, date, hour));
+  const listeners = new Set<() => void>();
+  let finish: () => void = () => {};
+  let fail: (error: Error) => void = () => {};
+  const done = new Promise<void>((resolve, reject) => {
+    finish = resolve;
+    fail = reject;
   });
+  done.catch(() => {});
+  const job: Job = { worker, keys, users: 0, listeners, done };
+  const end = () => {
+    worker.terminate();
+    for (const key of keys) if (jobs.get(key) === job) jobs.delete(key);
+  };
+  let left = hours.length;
+  worker.onmessage = (event: MessageEvent<SunStudyWorkerMessage>) => {
+    const message = event.data;
+    if (message.id !== id) return;
+    remember(sunStudyHourKey(modelKey, date, message.hour), message.type === "hour" ? message.rings : []);
+    for (const listener of listeners) listener();
+    left -= 1;
+    if (left === 0) {
+      end();
+      finish();
+    }
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    end();
+    fail(new Error("The sun study shadows could not be computed."));
+  };
+  const request: SunStudyWorkerRequest = {
+    id,
+    model: { sideM: model.sideM, terrain: model.terrain, frameShape: model.frameShape, buildings: model.buildings },
+    date: { lat: date.lat, lon: date.lon, year: date.year, month: date.month, day: date.day },
+    hours,
+  };
+  worker.postMessage(request);
+  for (const key of keys) jobs.set(key, job);
+  return job;
+}
+
+function requestHours(
+  model: CityModel,
+  modelKey: string,
+  date: SunStudyDate,
+  onHour: () => void,
+): { done: Promise<void>; release: () => void } {
+  const missing = SUN_STUDY_HOURS.filter((hour) => !hourCache.has(sunStudyHourKey(modelKey, date, hour)));
+  const used = new Set<Job>();
+  const fresh: number[] = [];
+  for (const hour of missing) {
+    const running = jobs.get(sunStudyHourKey(modelKey, date, hour));
+    if (running) used.add(running);
+    else fresh.push(hour);
+  }
+  if (fresh.length > 0) {
+    const job = startJob(model, modelKey, date, fresh);
+    if (job) used.add(job);
+  }
+  for (const job of used) {
+    job.users += 1;
+    job.listeners.add(onHour);
+  }
+  let released = false;
+  return {
+    done: Promise.all([...used].map((job) => job.done)).then(() => {}),
+    release: () => {
+      if (released) return;
+      released = true;
+      for (const job of used) {
+        job.listeners.delete(onHour);
+        job.users -= 1;
+        if (job.users === 0 && job.keys.some((key) => jobs.get(key) === job)) {
+          job.worker.terminate();
+          for (const key of job.keys) if (jobs.get(key) === job) jobs.delete(key);
+        }
+      }
+    },
+  };
+}
+
+export async function sunStudyLayersFor(model: CityModel, date: SunStudyDate): Promise<SunStudyLayer[]> {
+  const modelKey = sunStudyModelKey(model);
+  const request = requestHours(model, modelKey, date, () => {});
+  try {
+    await request.done;
+  } finally {
+    request.release();
+  }
+  return SUN_STUDY_HOURS.map((hour) => ({ hour, rings: hourCache.get(sunStudyHourKey(modelKey, date, hour)) ?? [] }));
 }
 
 export function useSunStudyShadows(
@@ -71,28 +135,9 @@ export function useSunStudyShadows(
 
   useEffect(() => {
     if (!date) return;
-    const missing = SUN_STUDY_HOURS.filter((hour) => !hourCache.has(sunStudyHourKey(modelKey, date, hour)));
-    if (missing.length === 0) return;
-    const worker = startWorker();
-    if (!worker) return;
-    const id = nextId++;
-    worker.onmessage = (event: MessageEvent<SunStudyWorkerMessage>) => {
-      const message = event.data;
-      if (message.id !== id) return;
-      remember(sunStudyHourKey(modelKey, date, message.hour), message.type === "hour" ? message.rings : []);
-      setRevision((value) => value + 1);
-    };
-    worker.onerror = (event) => {
-      event.preventDefault();
-    };
-    const request: SunStudyWorkerRequest = {
-      id,
-      model: { sideM: model.sideM, terrain: model.terrain, frameShape: model.frameShape, buildings: model.buildings },
-      date: { lat: date.lat, lon: date.lon, year: date.year, month: date.month, day: date.day },
-      hours: [...missing],
-    };
-    worker.postMessage(request);
-    return () => worker.terminate();
+    const request = requestHours(model, modelKey, date, () => setRevision((value) => value + 1));
+    request.done.catch(() => {});
+    return () => request.release();
     // dateKey covers date's fields; model is covered by modelKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelKey, dateKey]);
