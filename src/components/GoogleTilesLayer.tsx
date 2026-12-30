@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { TilesRenderer } from "3d-tiles-renderer/three";
@@ -13,6 +13,8 @@ const GROUND_PROBES = 9;
 const MIN_GROUND_HITS = 12;
 const GROUND_PERCENTILE = 0.15;
 const BELOW_BASE_M = 1;
+const GROUND_UNDER_TILES_M = 2;
+const GROUND_FILL_SEGMENTS = 64;
 const PROBE_TOP_Y = 2000;
 const GOOGLE_LOGO_URL = "https://www.gstatic.com/images/branding/googlelogo/svg/googlelogo_clr_74x24px.svg";
 const DRACO_DECODER_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
@@ -48,6 +50,17 @@ export function withSectionCap(material: THREE.Material, capColour: THREE.Color)
   material.needsUpdate = true;
 }
 
+function groundFill(sideM: number, groundAt: (x: number, z: number) => number, colour: string): THREE.Mesh {
+  const geometry = new THREE.PlaneGeometry(sideM, sideM, GROUND_FILL_SEGMENTS, GROUND_FILL_SEGMENTS);
+  geometry.rotateX(-Math.PI / 2);
+  const position = geometry.attributes.position!;
+  for (let i = 0; i < position.count; i++) {
+    position.setY(i, groundAt(position.getX(i), position.getZ(i)) - GROUND_UNDER_TILES_M);
+  }
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: colour }));
+}
+
 export function GoogleTilesLayer({
   center,
   sideM,
@@ -64,13 +77,22 @@ export function GoogleTilesLayer({
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
+  const creditsKey = useRef("");
   const apiKey = useSyncExternalStore(subscribeGoogleTiles, () => googleTilesState().apiKey);
   const failed = useSyncExternalStore(subscribeGoogleTiles, () => googleTilesState().error !== null);
   const clipPlanes = useMemo(
     () => [...squareClipPlanes(sideM), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(groundY - BELOW_BASE_M))],
     [sideM, groundY],
   );
-  const capColour = useMemo(() => new THREE.Color(getColour("--sky-section-building")), []);
+  const fill = useMemo(() => groundFill(sideM, groundAt, getColour("--ground-fill")), [sideM, groundAt]);
+  useEffect(
+    () => () => {
+      fill.geometry.dispose();
+      (fill.material as THREE.Material).dispose();
+    },
+    [fill],
+  );
+  const capColour = useMemo(() => new THREE.Color(getColour("--section-knife-poche")), []);
 
   const tiles = useMemo(() => {
     if (!apiKey) return null;
@@ -119,7 +141,6 @@ export function GoogleTilesLayer({
       invalidate();
     };
     const onLoadEnd = () => {
-      updateGoogleTiles({ credits: tiles.getAttributions().slice() });
       if (aligned) return;
       const offset = groundOffset(tiles.group, sideM, groundAt);
       if (offset === null) return;
@@ -157,11 +178,18 @@ export function GoogleTilesLayer({
     tiles.setResolutionFromRenderer(camera, gl);
     camera.updateMatrixWorld();
     tiles.update();
+    const credits = tiles.getAttributions().map(({ type, value }) => ({ type, value }));
+    const key = JSON.stringify(credits);
+    if (key !== creditsKey.current) {
+      creditsKey.current = key;
+      updateGoogleTiles({ credits });
+    }
   });
 
   return (
     <>
       {tiles && !failed ? <primitive object={tiles.group} /> : null}
+      {tiles && !failed ? <primitive object={fill} /> : null}
     </>
   );
 }
