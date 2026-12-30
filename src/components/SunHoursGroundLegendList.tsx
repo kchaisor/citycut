@@ -74,6 +74,7 @@ export function SunHoursGroundLegendList({
   reducedMotion,
   study = null,
   pickedOnly = false,
+  facadeFootnote = null,
 }: {
   maxHours: number;
   resolution: SunHoursResolution | null;
@@ -85,6 +86,7 @@ export function SunHoursGroundLegendList({
   reducedMotion?: boolean;
   study?: SunHoursStudy | null;
   pickedOnly?: boolean;
+  facadeFootnote?: string | null;
 }) {
   useColourRevision();
   const tickCount = compact ? SUN_HOURS_DIRECT_LEGEND_DOCK_TICKS : 11;
@@ -98,9 +100,12 @@ export function SunHoursGroundLegendList({
   const eased = resolution ? sunHoursEasedLabel(resolution) : null;
   const studyWindow = study?.window ?? DEFAULT_SUN_HOURS_WINDOW;
   const windowLegend = SUN_HOURS_WINDOWS[studyWindow].legend;
-  const dockFootnotes = resolution
-    ? [sunHoursResolutionLabel(resolution), ...(eased ? [eased] : []), sunHoursLegendSurfacesNote(studyWindow, pickedOnly)]
-    : [];
+  const dockFootnotes = !resolution
+    ? []
+    : facadeFootnote
+      ? [`${resolution.stepMinutes} min steps · ${facadeFootnote}`]
+      : [sunHoursResolutionLabel(resolution), ...(eased ? [eased] : []), sunHoursLegendSurfacesNote(studyWindow, pickedOnly)];
+  const title = study ? sunHoursLegendTitle(study) : "Direct Sun Hours";
   const sidebarFootnote = resolution
     ? `${windowLegend.charAt(0).toUpperCase()}${windowLegend.slice(1)} · ${sunHoursResolutionLabel(resolution)} on ${
         pickedOnly ? "selected roofs and walls" : "ground, roofs, and walls"
@@ -113,9 +118,9 @@ export function SunHoursGroundLegendList({
       data-sun-hours-ground-legend
       data-sun-hours-direct-legend
     >
-      <p className="sun-hours-direct-legend-title">{study ? sunHoursLegendTitle(study) : "Direct Sun Hours"}</p>
-      {study && compact ? <span className="sun-hours-direct-legend-unit">{SUN_HOURS_LEGEND_UNITS}</span> : null}
-      {resolution && compact ? (
+      <p className="sun-hours-direct-legend-title">{facadeFootnote ? title.replace("Direct Sun Hours", "Facade sun") : title}</p>
+      {study && compact && !facadeFootnote ? <span className="sun-hours-direct-legend-unit">{SUN_HOURS_LEGEND_UNITS}</span> : null}
+      {resolution && compact && !facadeFootnote ? (
         <div className="sun-hours-direct-legend-scale">
           <div className="sun-hours-direct-legend-bar" style={{ background: gradient }} aria-hidden />
           <ol className="sun-hours-direct-legend-ticks" aria-hidden>
