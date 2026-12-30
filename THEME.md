@@ -502,6 +502,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--arrow-green` | `#3F8F5F` | Diagram arrows: green swatch. |
 | `--arrow-amber` | `#D9A300` | Diagram arrows: amber swatch. |
 | `--arrow-handle` | `#FFF500` | Diagram arrows: handles on the selected arrow's points (same yellow as `--accent`). |
+| `--arrow-ink-halo` | `#ECEAE4` | Diagram arrows: thin outline on ink arrows in 3D and on the menu's style previews, so they read on the dark background (same as `--ink`). |
 | `--section-knife-elevation-fill` | `#C8C8C8` | Section Knife: terrain fill in the live section panel. |
 | `--section-knife-elevation-sky` | `#F5F5F2` | Section Knife: background of the live section panel chart. |
 | `--section-knife-elevation-ground` | `#1E1D1B` | Section Knife: ground poché in the live section panel. |

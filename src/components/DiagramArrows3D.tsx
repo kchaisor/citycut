@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } 
 import * as THREE from "three";
 import type { Pt, CityModel } from "../types";
 import { getColour } from "../lib/colours";
-import { ARROW_COLOUR_TOKENS, clampArrowHeight, visibleIn3d, type DiagramArrow } from "../lib/diagramArrows";
+import { ARROW_COLOUR_TOKENS, arrowNeedsHalo, clampArrowHeight, visibleIn3d, type DiagramArrow } from "../lib/diagramArrows";
 import { distanceToPath, nearestPointIndex, smoothArrowPath } from "../lib/diagramArrowsPath";
 import { buildArrowShape, emptyArrowShape } from "../lib/diagramArrowsShape";
 import {
@@ -61,9 +61,43 @@ type LiveArrow = { arrow: DiagramArrow; base: GroundAt; body: THREE.Mesh; comets
 
 const EMPTY_GEOMETRY = new THREE.BufferGeometry();
 
+const OUTLINE = "arrowOutline";
+const OUTLINE_CREASE_DEG = 60;
+
+function disposeOutline(mesh: THREE.Mesh): void {
+  const outline = mesh.userData[OUTLINE] as THREE.LineSegments | undefined;
+  if (!outline) return;
+  outline.geometry.dispose();
+  mesh.remove(outline);
+  delete mesh.userData[OUTLINE];
+}
+
+function addOutline(mesh: THREE.Mesh, material: THREE.LineBasicMaterial): void {
+  disposeOutline(mesh);
+  if (mesh.geometry === EMPTY_GEOMETRY) return;
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, OUTLINE_CREASE_DEG), material);
+  outline.renderOrder = mesh.renderOrder + 1;
+  outline.userData.noScenePick = true;
+  markScreenOnly(outline);
+  mesh.add(outline);
+  mesh.userData[OUTLINE] = outline;
+}
+
+function outlineMaterial(arrow: Pick<DiagramArrow, "colour">, opacity = 1): THREE.LineBasicMaterial | null {
+  if (!arrowNeedsHalo(arrow.colour)) return null;
+  return new THREE.LineBasicMaterial({
+    color: getColour("--arrow-ink-halo"),
+    transparent: opacity < 1,
+    opacity,
+    toneMapped: false,
+  });
+}
+
 function setGeometry(mesh: THREE.Mesh, geometry: THREE.BufferGeometry | null): void {
   if (mesh.geometry !== EMPTY_GEOMETRY) mesh.geometry.dispose();
   mesh.geometry = geometry ?? EMPTY_GEOMETRY;
+  const material = mesh.userData.outlineMaterial as THREE.LineBasicMaterial | undefined;
+  if (material) addOutline(mesh, material);
 }
 
 function updateLive(item: LiveArrow, model: CityModel, seconds: number): void {
@@ -79,6 +113,8 @@ function liveMeshes(arrow: DiagramArrow, model: CityModel, groundAt: GroundAt, s
     new THREE.MeshBasicMaterial({ color: base, side: THREE.DoubleSide, toneMapped: false }),
   );
   body.renderOrder = 40;
+  const halo = outlineMaterial(arrow);
+  if (halo) body.userData.outlineMaterial = halo;
   const comets = new THREE.Mesh(
     EMPTY_GEOMETRY,
     new THREE.MeshBasicMaterial({
@@ -110,6 +146,8 @@ function disposeGroup(group: THREE.Group): void {
     if (child.userData[ARROW_GUMBALL]) disposeGumball(child as THREE.Group);
     else {
       const mesh = child as THREE.Mesh;
+      disposeOutline(mesh);
+      (mesh.userData.outlineMaterial as THREE.Material | undefined)?.dispose();
       if (mesh.geometry !== EMPTY_GEOMETRY) mesh.geometry?.dispose();
       (mesh.material as THREE.Material | undefined)?.dispose();
     }
@@ -142,6 +180,11 @@ function arrowMesh(
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 40;
   mesh.userData.noScenePick = true;
+  const halo = outlineMaterial(arrow, opacity);
+  if (halo) {
+    mesh.userData.outlineMaterial = halo;
+    addOutline(mesh, halo);
+  }
   return mesh;
 }
 
