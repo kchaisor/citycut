@@ -6,37 +6,59 @@ import { GLTFExtensionsPlugin, GoogleCloudAuthPlugin, ReorientationPlugin } from
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import type { LonLat } from "../types";
 import { squareClipPlanes } from "./PhotoMeshLayer";
+import { getColour } from "../lib/colours";
 import { googleTilesState, subscribeGoogleTiles, updateGoogleTiles } from "../lib/googleTilesStore";
 
-const GROUND_PROBES = 5;
+const GROUND_PROBES = 9;
+const MIN_GROUND_HITS = 12;
+const GROUND_PERCENTILE = 0.15;
+const BELOW_BASE_M = 1;
 const PROBE_TOP_Y = 2000;
+const GOOGLE_LOGO_URL = "https://www.gstatic.com/images/branding/googlelogo/svg/googlelogo_clr_74x24px.svg";
 const DRACO_DECODER_PATH = "https://www.gstatic.com/draco/versioned/decoders/1.5.7/";
 
-function lowestGroundY(root: THREE.Object3D, sideM: number): number | null {
+function groundOffset(root: THREE.Object3D, sideM: number, groundAt: (x: number, z: number) => number): number | null {
   const raycaster = new THREE.Raycaster();
   const down = new THREE.Vector3(0, -1, 0);
-  let lowest = Infinity;
+  const gaps: number[] = [];
   for (let i = 0; i < GROUND_PROBES; i++) {
     for (let j = 0; j < GROUND_PROBES; j++) {
-      const x = ((i + 0.5) / GROUND_PROBES - 0.5) * sideM * 0.8;
-      const z = ((j + 0.5) / GROUND_PROBES - 0.5) * sideM * 0.8;
+      const x = ((i + 0.5) / GROUND_PROBES - 0.5) * sideM * 0.9;
+      const z = ((j + 0.5) / GROUND_PROBES - 0.5) * sideM * 0.9;
       raycaster.set(new THREE.Vector3(x, PROBE_TOP_Y, z), down);
       const hit = raycaster.intersectObject(root, true)[0];
-      if (hit) lowest = Math.min(lowest, hit.point.y);
+      if (hit) gaps.push(hit.point.y - groundAt(x, z));
     }
   }
-  return Number.isFinite(lowest) ? lowest : null;
+  if (gaps.length < MIN_GROUND_HITS) return null;
+  gaps.sort((p, q) => p - q);
+  return gaps[Math.floor(gaps.length * GROUND_PERCENTILE)]!;
+}
+
+export function withSectionCap(material: THREE.Material, capColour: THREE.Color): void {
+  material.side = THREE.DoubleSide;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.sectionCap = { value: capColour };
+    shader.fragmentShader = `uniform vec3 sectionCap;\n${shader.fragmentShader}`.replace(
+      "#include <dithering_fragment>",
+      "#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(sectionCap, 1.0);",
+    );
+  };
+  material.customProgramCacheKey = () => "google-section-cap";
+  material.needsUpdate = true;
 }
 
 export function GoogleTilesLayer({
   center,
   sideM,
   groundY,
+  groundAt,
   city,
 }: {
   center: LonLat;
   sideM: number;
   groundY: number;
+  groundAt: (x: number, z: number) => number;
   city: THREE.Object3D;
 }) {
   const gl = useThree((state) => state.gl);
@@ -44,12 +66,16 @@ export function GoogleTilesLayer({
   const invalidate = useThree((state) => state.invalidate);
   const apiKey = useSyncExternalStore(subscribeGoogleTiles, () => googleTilesState().apiKey);
   const failed = useSyncExternalStore(subscribeGoogleTiles, () => googleTilesState().error !== null);
-  const clipPlanes = useMemo(() => squareClipPlanes(sideM), [sideM]);
+  const clipPlanes = useMemo(
+    () => [...squareClipPlanes(sideM), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(groundY - BELOW_BASE_M))],
+    [sideM, groundY],
+  );
+  const capColour = useMemo(() => new THREE.Color(getColour("--sky-section-building")), []);
 
   const tiles = useMemo(() => {
     if (!apiKey) return null;
     const renderer = new TilesRenderer();
-    renderer.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: apiKey, autoRefreshToken: true }));
+    renderer.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: apiKey, autoRefreshToken: true, logoUrl: GOOGLE_LOGO_URL }));
     const draco = new DRACOLoader().setDecoderPath(DRACO_DECODER_PATH);
     renderer.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
     renderer.registerPlugin(
@@ -85,16 +111,19 @@ export function GoogleTilesLayer({
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) material.clippingPlanes = clipPlanes;
+        for (const material of materials) {
+          material.clippingPlanes = clipPlanes;
+          withSectionCap(material, capColour);
+        }
       });
       invalidate();
     };
     const onLoadEnd = () => {
       updateGoogleTiles({ credits: tiles.getAttributions().slice() });
       if (aligned) return;
-      const ground = lowestGroundY(tiles.group, sideM);
-      if (ground === null) return;
-      tiles.group.position.y += groundY - ground;
+      const offset = groundOffset(tiles.group, sideM, groundAt);
+      if (offset === null) return;
+      tiles.group.position.y -= offset;
       tiles.group.updateMatrixWorld(true);
       aligned = true;
       invalidate();
@@ -120,7 +149,7 @@ export function GoogleTilesLayer({
       tiles.removeEventListener("load-root-tileset", onRoot);
       tiles.dispose();
     };
-  }, [tiles, clipPlanes, sideM, groundY, invalidate]);
+  }, [tiles, clipPlanes, capColour, sideM, groundAt, invalidate]);
 
   useFrame(() => {
     if (!tiles) return;
