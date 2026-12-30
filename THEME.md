@@ -493,6 +493,10 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--sky-open` | `#B8B4AA` | Sky angle: walls with no building within 100 m (thin plan line and legend swatch). |
 | `--sky-window` | `#24221C` | Sky angle: picked window dot and dashed section line on the plan, and the window dot in the card section. |
 | `--facade-sun-floor-line` | `#24221C` | Facade sun: thin floor lines on the 3D walls while Facade sun is on. |
+| `--facade-sun-3h` | `#E9A53A` | Facade sun: wall bands with 3 h or more of sun, 21 Jun 9am–3pm. |
+| `--facade-sun-2h` | `#F5DC94` | Facade sun: wall bands with 2 to 3 h. |
+| `--facade-sun-under` | `#B9C2CC` | Facade sun: wall bands with under 2 h. |
+| `--facade-sun-roof` | `#FFFFFF` | Facade sun: roofs of the coloured buildings, kept plain. |
 | `--sky-sight` | `#D7263D` | Sky angle: sight line from the window to the top of the worst obstruction, on the plan and in the card section. |
 | `--sky-rule` | `#1565C0` | Sky angle: dashed 25° line in the card section. |
 | `--sky-section-ground` | `#8A877F` | Sky angle: ground line in the card section. |

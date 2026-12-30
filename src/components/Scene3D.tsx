@@ -115,6 +115,7 @@ import {
   sunHoursGroundShown,
   sunHoursOverlayForBuildings,
 } from "../lib/sunHoursPicked";
+import { proposedBuildingIds } from "../lib/facadeSun";
 import type { SunHoursDirectOverlay } from "../lib/sunHoursDirectAssess";
 import type { SunHoursGroundGrid } from "../lib/sunHoursGroundPlan";
 import { SectionKnifeScene } from "./SectionKnifeScene";
@@ -1125,6 +1126,7 @@ function City({
   solarDiagramOn,
   directSunHoursOn,
   sunHoursPickedOnly,
+  sunHoursColourKey,
   solarNeutralFill,
   solarGreyscale,
   solarShadowsActive,
@@ -1164,6 +1166,7 @@ function City({
   solarDiagramOn: boolean;
   directSunHoursOn: boolean;
   sunHoursPickedOnly: boolean;
+  sunHoursColourKey?: string;
   solarNeutralFill: string;
   solarGreyscale: boolean;
   solarShadowsActive: boolean;
@@ -1680,7 +1683,7 @@ function City({
     waterVisible,
     railVisible,
   ]);
-  const pickedMassingKey = (selectedBuildingIds ?? []).join(",");
+  const pickedMassingKey = sunHoursColourKey ?? (selectedBuildingIds ?? []).join(",");
   useLayoutEffect(() => {
     if (!directSunHoursOn || !sunHoursPickedOnly || !buildingsVisible || pickedMassingKey === "") return;
     const restore = hidePickedMassingForSunHours([group, importedMassing], pickedMassingKey.split(",").map(Number));
@@ -3439,13 +3442,18 @@ export function Scene3D({
   );
   const solarNeutralFill = useMemo(() => getColour("--building-solar-neutral"), [colourTick]);
   const sunSample = useMelbourneSunSample(model.center.lat, model.center.lon, solar);
-  const sunHoursPickedOnly = Boolean(solar.sunHours && solar.sunHoursPickedOnly);
   const sunHoursPickedKey = (selectedBuildingIds ?? []).join(",");
+  const facadeSunOn = Boolean(solar.sunHours && solar.facadeSun);
+  const facadeProposedKey = useMemo(() => proposedBuildingIds(model.buildings).join(","), [model.buildings]);
+  const facadeColourKey = sunHoursPickedKey !== "" ? sunHoursPickedKey : facadeProposedKey;
+  const sunHoursOnlyPicked = Boolean(solar.sunHours && solar.sunHoursPickedOnly);
+  const sunHoursPickedOnly = sunHoursOnlyPicked || (facadeSunOn && facadeColourKey !== "");
+  const sunHoursColourKey = sunHoursOnlyPicked ? sunHoursPickedKey : facadeColourKey;
   const sunHoursFaces = useMemo(() => {
     if (!sunHoursDirectOverlay || !sunHoursPickedOnly) return sunHoursDirectOverlay;
-    const pickedIds = sunHoursPickedKey === "" ? [] : sunHoursPickedKey.split(",").map(Number);
+    const pickedIds = sunHoursColourKey === "" ? [] : sunHoursColourKey.split(",").map(Number);
     return sunHoursOverlayForBuildings(sunHoursDirectOverlay, pickedIds);
-  }, [sunHoursDirectOverlay, sunHoursPickedOnly, sunHoursPickedKey]);
+  }, [sunHoursDirectOverlay, sunHoursPickedOnly, sunHoursColourKey]);
   const [glEpoch, setGlEpoch] = useState(0);
   const [glContextLost, setGlContextLost] = useState(false);
   const onGlContextLost = useCallback(() => setGlContextLost(true), []);
@@ -3543,7 +3551,7 @@ export function Scene3D({
         targetY={shadowTargetY}
         topY={siteTopY + explodeTopLiftM}
       />
-      {sunHoursGroundShown(Boolean(solar.sunHours), sunHoursPickedOnly) && sunHoursGroundGrid ? (
+      {sunHoursGroundShown(Boolean(solar.sunHours), sunHoursPickedOnly || facadeSunOn) && sunHoursGroundGrid ? (
         <SunHoursLayer
           grid={sunHoursGroundGrid}
           overlay={null}
@@ -3561,6 +3569,7 @@ export function Scene3D({
         solarDiagramOn={solar.showPath}
         directSunHoursOn={Boolean(solar.sunHours && sunHoursDirectOverlay)}
         sunHoursPickedOnly={sunHoursPickedOnly}
+        sunHoursColourKey={sunHoursColourKey}
         solarNeutralFill={solarNeutralFill}
         solarGreyscale={monoViewActive(display)}
         solarShadowsActive={solarShadowsActive}

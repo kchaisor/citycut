@@ -251,28 +251,6 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 3px; border-radius:
   min-height: 8px;
   border-radius: 3px;
 }
-.sun-hours-direct-legend.is-compact .sun-hours-direct-legend-bar:has(.sun-hours-direct-legend-mark) {
-  position: relative;
-  margin-top: var(--space-4);
-}
-.sun-hours-direct-legend-mark {
-  position: absolute;
-  top: calc(-1 * var(--space-1));
-  bottom: calc(-1 * var(--space-1));
-  width: 0;
-  border-left: 1px solid var(--ink);
-}
-.sun-hours-direct-legend-mark > span {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  transform: translateX(-50%);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  line-height: var(--lh-caption);
-  color: var(--ink);
-  white-space: nowrap;
-}
 .sun-hours-direct-legend-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .sun-hours-direct-legend.is-compact .sun-hours-direct-legend-ticks {
   display: grid;

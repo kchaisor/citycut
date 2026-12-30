@@ -16,7 +16,7 @@ import { footprintBase } from "./terrain";
 import { SURFACE } from "./surfaceLayers";
 import { sunHoursReceivers } from "./sunHoursBuildings";
 import type { SunHoursFaceRange } from "./sunHoursPicked";
-import { facadeSunMesh, facadeSunRecords, type FacadeSunRecords } from "./facadeSun";
+import { facadeSunMesh, facadeSunRecords, facadeSunRoofColours, type FacadeSunRecords } from "./facadeSun";
 import { DEFAULT_SUN_HOURS_WINDOW, sunHoursStudyMinutes, type SunHoursWindow } from "./sunHoursWindow";
 
 const FACING_DOT_MIN = 0.04;
@@ -280,7 +280,8 @@ export function assessDirectSunHoursOverlay(
   overlay.roofRasterSource = packSunHoursRoofRasterSource(samples, hours);
   if (facadeCells) {
     const wallHours = hours.subarray(samples.length - facadeCells.length);
-    const mesh = facadeSunMesh(facadeCells, wallHours, scale);
+    const mesh = facadeSunMesh(facadeCells, wallHours);
+    overlay.roofColors = facadeSunRoofColours(overlay.roofPositions.length / 3);
     overlay.wallPositions = mesh.wallPositions;
     overlay.wallColors = mesh.wallColors;
     overlay.wallRanges = mesh.wallRanges;

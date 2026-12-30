@@ -7,6 +7,8 @@ import {
   facadeSunBlocksLine,
   facadeSunCellsForBuilding,
   facadeSunParams,
+  facadeSunToneKey,
+  facadeSunToneShares,
   facadeSunRecords,
   facadeSunScope,
   facadeSunStats,
@@ -90,6 +92,17 @@ describe("facade sun numbers", () => {
     expect(stats.none).toBeCloseTo(0.25, 5);
     expect(stats.byFacing).toEqual({ N: 1, E: 1, S: 0, W: 1 });
     expect(facadeSunBlocksLine(stats)).toBe("Facade sun, 21 Jun: 75% at 2 h+");
+  });
+
+  it("sorts bands into three calm tones and shares them out", () => {
+    expect([facadeSunToneKey(5), facadeSunToneKey(2.5), facadeSunToneKey(1.9), facadeSunToneKey(0)]).toEqual([
+      "--facade-sun-3h",
+      "--facade-sun-2h",
+      "--facade-sun-under",
+      "--facade-sun-under",
+    ]);
+    const shares = facadeSunToneShares(facadeSunStats(records)!);
+    expect(shares.map((share) => Math.round(share * 100))).toEqual([50, 25, 25]);
   });
 
   it("returns nothing for a pick with no facades", () => {

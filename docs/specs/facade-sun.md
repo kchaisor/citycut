@@ -38,3 +38,7 @@ Open a 0.5 km cut at Southbank, Solar Study on, Sun hours on, Facade sun on.
 ## Estimated runs
 
 - About 3 runs (floor-band sampling in the existing sun-hours worker, 3D bands and legend marks, card and Blocks numbers with tests), then up to 2–3 polish rounds.
+
+## Kelvin's call (30 Dec 2026): calm pass/fail
+
+Kelvin picked the calm look over the full gradient. With Facade sun on, only the picked buildings (or else the proposed blocks, or else every building in the cut) are coloured, in three tones: 3 h or more, 2 to 3 h, and under 2 h. Their roofs stay plain, every other building keeps its white massing, and the ground is not coloured. The card's legend is the three tones with each one's share of facade.

@@ -1,7 +1,7 @@
 import { openRing } from "./geo";
 import { extrudedFootprintsForBuilding } from "./extrudedBuildingFootprint";
 import { planToWorld } from "./sunHoursWorld";
-import { sunHoursDirectRgb } from "./sunHoursGround";
+import { colourRgb, type ColourKey } from "./colours";
 import type { DirectSunHoursSample } from "./sunHoursDirectSample";
 import type { SunHoursFaceRange } from "./sunHoursPicked";
 import type { SunHoursQualityParams } from "./sunHoursQuality";
@@ -19,6 +19,29 @@ export const FACADE_SUN_DATE = { month: 6, day: 21 } as const;
 const FACADE_WALL_OFFSET_M = 0.08;
 const FACADE_LINE_OFFSET_M = 0.03;
 const MIN_EDGE_M = 0.35;
+
+export const FACADE_SUN_TONES: readonly { key: ColourKey; label: string; minHours: number }[] = [
+  { key: "--facade-sun-3h", label: "3 h or more", minHours: 3 },
+  { key: "--facade-sun-2h", label: "2 to 3 h", minHours: 2 },
+  { key: "--facade-sun-under", label: "Under 2 h", minHours: -Infinity },
+];
+export const FACADE_SUN_ROOF_KEY: ColourKey = "--facade-sun-roof";
+
+function rgb01(key: ColourKey): [number, number, number] {
+  const { r, g, b } = colourRgb(key);
+  return [r / 255, g / 255, b / 255];
+}
+
+export function facadeSunToneKey(hours: number): ColourKey {
+  return FACADE_SUN_TONES.find((tone) => hours >= tone.minHours - 1e-6)!.key;
+}
+
+export function facadeSunRoofColours(vertexCount: number): Float32Array {
+  const rgb = rgb01(FACADE_SUN_ROOF_KEY);
+  const colours = new Float32Array(vertexCount * 3);
+  for (let index = 0; index < vertexCount; index++) colours.set(rgb, index * 3);
+  return colours;
+}
 
 export const FACADE_FACINGS = ["N", "E", "S", "W"] as const;
 export type FacadeFacing = (typeof FACADE_FACINGS)[number];
@@ -147,7 +170,6 @@ export function facadeSunSampleForCell(cell: FacadeSunCell, index: number): Dire
 export function facadeSunMesh(
   cells: readonly FacadeSunCell[],
   hours: ArrayLike<number>,
-  maxHours: number,
 ): {
   wallPositions: Float32Array;
   wallColors: Float32Array;
@@ -167,7 +189,7 @@ export function facadeSunMesh(
     const lineStart = lines.length / 3;
     while (index < cells.length && cells[index]!.buildingId === buildingId) {
       const cell = cells[index]!;
-      const rgb = sunHoursDirectRgb(hours[index] ?? 0, maxHours);
+      const rgb = rgb01(facadeSunToneKey(hours[index] ?? 0));
       const corners = [
         planToWorld(cell.a[0], cell.a[1], cell.y0),
         planToWorld(cell.b[0], cell.b[1], cell.y0),
@@ -252,7 +274,7 @@ export function facadeSunBenchmarkNote(region: string | null | undefined): strin
 
 export function facadeSunFootnote(records: Pick<FacadeSunRecords, "bayM" | "floorM">): string {
   const metres = (value: number) => String(Math.round(value * 10) / 10);
-  return `Floor bands ~${metres(records.floorM)} m · ${metres(records.bayM)} m wide · measured 1 m above each floor`;
+  return `floors ~${metres(records.floorM)} m · bays ${metres(records.bayM)} m · 1 m above floor`;
 }
 
 export function facadeSunBlocksLine(stats: FacadeSunStats | null): string | null {
@@ -280,4 +302,8 @@ export function facadeSunParams(params: SunHoursQualityParams, facadeFloors: boo
   if (!facadeFloors || params.stepMinutes >= FACADE_SUN_STEP_MINUTES) return params;
   const scale = Math.min(FACADE_SUN_WALL_CAP_SCALE, FACADE_SUN_STEP_MINUTES / params.stepMinutes);
   return { ...params, stepMinutes: FACADE_SUN_STEP_MINUTES, wallSampleCap: Math.round(params.wallSampleCap * scale) };
+}
+
+export function facadeSunToneShares(stats: Pick<FacadeSunStats, "at2" | "at3">): number[] {
+  return [stats.at3, Math.max(0, stats.at2 - stats.at3), Math.max(0, 1 - stats.at2)];
 }

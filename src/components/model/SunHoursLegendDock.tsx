@@ -1,7 +1,7 @@
 import { SunHoursGroundLegendList } from "../SunHoursGroundLegendList";
 import { sunHoursProgressStage } from "../../lib/sunHoursProgress";
 import type { useSunHoursGround } from "../useSunHoursGround";
-import { FACADE_SUN_MARKS_H, facadeSunFootnote } from "../../lib/facadeSun";
+import { facadeSunFootnote } from "../../lib/facadeSun";
 
 export function SunHoursLegendDock({
   sunHoursGround,
@@ -32,8 +32,7 @@ export function SunHoursLegendDock({
         stage={sunHoursProgressStage(sunHoursGround.pendingSurfaces)}
         study={sunHoursGround.study}
         pickedOnly={pickedOnly}
-        marks={facade ? FACADE_SUN_MARKS_H : []}
-        extraFootnotes={facade ? [facadeSunFootnote(facade)] : []}
+        facadeFootnote={facade ? facadeSunFootnote(facade) : null}
       />
     </div>
   );

@@ -18,12 +18,15 @@ import { DEFAULT_SUN_HOURS_WINDOW, SUN_HOURS_WINDOWS, SUN_HOURS_WINDOW_IDS } fro
 import {
   FACADE_FACINGS,
   FACADE_SUN_DATE,
+  FACADE_SUN_TONES,
+  facadeSunToneShares,
   facadeSunBenchmarkNote,
   facadeSunPercent,
   facadeSunScope,
   facadeSunStats,
   proposedBuildingIds,
 } from "../../lib/facadeSun";
+import { getColour } from "../../lib/colours";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import { SunHoursLegendDock } from "./SunHoursLegendDock";
 import { sunHoursLegendCardOn } from "./sunHoursLegendCard";
@@ -315,21 +318,24 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
             <div className="ac-section" role="group" aria-label="Facade sun numbers" data-facade-sun-stats>
               <span className="ac-kicker">{facadeScope.label}</span>
               {facadeStats ? (
-                <dl className="ac-kv">
-                  <dt>2 h or more</dt>
-                  <dd>{facadeSunPercent(facadeStats.at2)}</dd>
-                  <dt>3 h or more</dt>
-                  <dd>{facadeSunPercent(facadeStats.at3)}</dd>
-                  <dt>No sun</dt>
-                  <dd>{facadeSunPercent(facadeStats.none)}</dd>
-                  <dt>2 h+ by face</dt>
-                  <dd>
+                <>
+                  <ul className="walk-legend" aria-label="Facade sun bands">
+                    {FACADE_SUN_TONES.map((tone, index) => (
+                      <li key={tone.key}>
+                        <span className="walk-swatch" style={{ background: getColour(tone.key) }} aria-hidden="true" />
+                        <span>{tone.label}</span>
+                        <span className="mono">{facadeSunPercent(facadeSunToneShares(facadeStats)[index]!)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="ac-note mono">
+                    No sun {facadeSunPercent(facadeStats.none)} · 2 h+ by face{" "}
                     {FACADE_FACINGS.map((facing) => {
                       const share = facadeStats.byFacing[facing];
                       return `${facing} ${share == null ? "–" : facadeSunPercent(share)}`;
-                    }).join(" · ")}
-                  </dd>
-                </dl>
+                    }).join(" ")}
+                  </p>
+                </>
               ) : (
                 <p className="ac-note">No facades measured for this pick.</p>
               )}
