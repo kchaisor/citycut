@@ -60,6 +60,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     skyAngle,
     vistas,
     rain,
+    openSpace,
     landmarkNames,
     lineStyles,
     massing,
@@ -416,6 +417,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 vistas={analyses.vistas && drawing === "site" && vistas.result ? vistas : null}
                 onVistaPick={analyses.vistas && drawing === "site" && vistas.protect.picking ? vistas.protect.pick : null}
                 landmarkNames={landmarkNames}
+                openSpace={analyses.open && drawing === "site" && openSpace.result ? openSpace : null}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

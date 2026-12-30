@@ -81,6 +81,7 @@ import { useWindowGaps } from "./useWindowGaps";
 import { useSkyAngle } from "./useSkyAngle";
 import { useVistas } from "./useVistas";
 import { useRain } from "./useRain";
+import { useOpenSpace } from "./useOpenSpace";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -2233,6 +2234,7 @@ export function useModelPage({
   );
   const vistas = useVistas(displayModel, analyses.vistas, landmarkNames);
   const rain = useRain(displayModel, analyses.rain);
+  const openSpace = useOpenSpace(displayModel, analyses.open);
   const landmarkSources = useMemo(
     () => landmarkLabelSources(landmarkByBuilding, displayModel.buildings),
     [landmarkByBuilding, displayModel.buildings],
@@ -2531,6 +2533,7 @@ export function useModelPage({
     skyAngle,
     vistas,
     rain,
+    openSpace,
     landmarkNames,
     analyses,
     annotatedAppliedBuildings,

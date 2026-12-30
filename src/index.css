@@ -1029,7 +1029,8 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   gap: var(--space-1-5);
 }
 .protect-big,
-.rain-big {
+.rain-big,
+.open-space-big {
   font-size: var(--fs-body);
 }
 .protect-list {

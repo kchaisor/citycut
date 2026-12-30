@@ -486,6 +486,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--gap-band-4` | `#3A7CA5` | Window gaps: walls over 24 m from the wall opposite, or meeting the NSW ADG separation. |
 | `--gap-open` | `#B8B4AA` | Window gaps: walls with no facing wall within 40 m (thin plan line and legend swatch). |
 | `--gap-pick` | `#24221C` | Window gaps: picked wall outline, gap labels and their halo text on the plan. |
+| `--open-band-0` | `#2E4A87` | Open space: ground that sees the least (under 500 m² at 100 m reach). Plan cell fill and legend swatch. |
+| `--open-band-1` | `#5B8DBE` | Open space: ground that sees 500 to 2,000 m² at 100 m reach. |
+| `--open-band-2` | `#E6DDB8` | Open space: ground that sees 2,000 to 5,000 m² at 100 m reach. |
+| `--open-band-3` | `#F2A65A` | Open space: ground that sees 5,000 to 12,000 m² at 100 m reach. |
+| `--open-band-4` | `#D9532B` | Open space: ground that sees the most (over 12,000 m² at 100 m reach). Bands scale with the reach. |
+| `--open-spot` | `#24221C` | Open space: the picked spot's dot and view outline. |
 | `--sky-band-0` | `#5FAD8E` | Sky angle: walls whose sky angle is under 25° (BRE test passed). Plan wall line and legend swatch. |
 | `--sky-band-1` | `#F2C14E` | Sky angle: walls with a sky angle of 25 to 35°. |
 | `--sky-band-2` | `#F46036` | Sky angle: walls with a sky angle of 35 to 45°. |
