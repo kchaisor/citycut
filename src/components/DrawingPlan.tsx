@@ -40,6 +40,7 @@ import type { SkyAngle } from "./model/useSkyAngle";
 import { VistasPlan } from "./ProtectedViewPlanOverlay";
 import { RainPlanOverlay, type RainOnPlan } from "./RainPlanOverlay";
 import type { Vistas } from "./model/useVistas";
+import { OpenSpaceHeat, OpenSpaceSpot } from "./OpenSpacePlanOverlay";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
 import { modelFrameSize } from "../lib/modelFrame";
@@ -127,6 +128,7 @@ export function DrawingPlan({
   through,
   needs = null,
   rain = null,
+  openSpace = null,
   bike = null,
   windowGaps = null,
   windowGapsPicked = null,
@@ -169,6 +171,7 @@ export function DrawingPlan({
   through?: ThroughOnPlan | null;
   needs?: Extract<NeedsResult, { status: "ready" }> | null;
   rain?: RainOnPlan | null;
+  openSpace?: import("./model/useOpenSpace").OpenSpace | null;
   bike?: Extract<BikeLoad, { state: "ready" }> | null;
   windowGaps?: WindowGapsResult | null;
   windowGapsPicked?: number | null;
@@ -498,7 +501,7 @@ export function DrawingPlan({
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onBuildingPick && !onGapPick && !onSkyPick && !onVistaPick) return;
+        if (!pickSunStudy && !onImportedPick && !onBuildingPick && !onGapPick && !onSkyPick && !onVistaPick && !openSpace?.picking) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -523,12 +526,9 @@ export function DrawingPlan({
           if (hit) onBuildingPick(hit);
           return;
         }
-        if (onSkyPick) {
-          onSkyPick([x, -y]);
-          return;
-        }
-        if (onGapPick) {
-          onGapPick([x, -y]);
+        const pointPick = (openSpace?.picking ? openSpace.pickAt : null) ?? onSkyPick ?? onGapPick;
+        if (pointPick) {
+          pointPick([x, -y]);
           return;
         }
         if (!pickSunStudy) {
@@ -665,6 +665,7 @@ export function DrawingPlan({
                 scaleMaxHours={sunHoursGroundScaleMax || sunHoursGroundGrid.maxSunHours}
               />
             )}
+            {openSpace?.result ? <OpenSpaceHeat result={openSpace.result} /> : null}
             {walk && !through ? <WalkPlanReach result={walk} /> : null}
             {needs ? <NeedsPlanReach result={needs} framePathD={framePathD} /> : null}
             {plan.buildings.map((building, index) => (
@@ -754,6 +755,7 @@ export function DrawingPlan({
             {skyAngle?.scene ? (
               <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
             ) : null}
+            {openSpace?.spot ? <OpenSpaceSpot spot={openSpace.spot} /> : null}
             {windowGaps ? <WindowGapsPlanOverlay result={windowGaps} picked={windowGapsPicked} planScale={planScale} /> : null}
             <WalkPlanTop walk={walk} through={through} svgRef={svgRef} onMove={onWalkMove} framePathD={framePathD} />
             {needs ? (

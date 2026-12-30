@@ -125,6 +125,7 @@ Nominatim’s usage policy asks for an identifying User-Agent. Browsers set that
 | Window gaps | Real. Analysis bar: every wall on the site plan coloured by the distance to the wall it faces (up to 40 m, within 30° of parallel), against Victoria's 9 m overlooking distance or NSW ADG 3F separations. Window positions are not known, so every wall counts. Gaps under 2 m are treated as party walls |
 | Sky angle | Real. Analysis bar: pick a wall on the site plan for a section to the buildings opposite (up to 100 m) with the angle to the worst obstruction against the BRE 25° line, at a 2, 5, 8 or 11 m window. Can colour every wall by that angle. Party walls are skipped |
 | Terminated vistas | Real. Analysis bar: every straight street run (60, 100 or 200 m, under 10° of bend) looked along from both ends, with what closes the view: a Wikidata landmark, a building, a green area, or nothing before the cut edge. Lists the top 5 terminators; pick one to highlight its sight lines |
+| Open space | Real. Analysis bar: the open ground on the site plan coloured on a 5 m grid by how much you can see from each spot at eye level (an isovist: 72 sight lines stopped by buildings, 50, 100 or 200 m reach). Pick a spot to outline its view. Trees and level changes are ignored |
 | Relief / terrain stats | The model page shows the DEM elevation range when terrain loaded |
 | DXF, DAE, JPG | Not in this version. No placeholder downloads |
 | Site lidar, detected trees | Not in this version. Terrain is the Mapterhorn DEM, not a scan of this block |

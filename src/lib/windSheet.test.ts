@@ -21,7 +21,7 @@ function flags(tab: Flags["tab"], projection: Flags["view"]["projection"], wind:
   return {
     tab,
     view: { projection, corner: "ne", freeRotate: false },
-    analyses: { solar: false, wind, view: false, walk: false, needs: false, bike: false, gaps: false, sky: false, vistas: false, rain: false },
+    analyses: { solar: false, wind, view: false, walk: false, needs: false, bike: false, gaps: false, sky: false, vistas: false, rain: false, open: false },
   };
 }
 
