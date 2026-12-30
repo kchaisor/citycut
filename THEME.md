@@ -451,6 +451,18 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--protect-landmark` | `#2F6FDE` | Protected view: outline of the landmark. |
 | `--protect-front` | `#D7263D` | Protected view: building in front that blocks the landmark. |
 | `--protect-behind` | `#F28C28` | Protected view: building behind that shows above the landmark's skyline. |
+| `--rain-flow-0` | `#9CC9E8` | Rain: smallest flow lines (catchment just over 2,000 m²). |
+| `--rain-flow-1` | `#5DA5DA` | Rain: second step of flow catchment. |
+| `--rain-flow-2` | `#2A7AC2` | Rain: third step of flow catchment. |
+| `--rain-flow-3` | `#0B4F9C` | Rain: largest flow lines. |
+| `--rain-pool-0` | `#F3E08A` | Rain: pool under 0.1 m, nuisance (about kerb height). |
+| `--rain-pool-1` | `#F2A541` | Rain: pool 0.1 to 0.3 m, hard to walk through. |
+| `--rain-pool-2` | `#E0603A` | Rain: pool 0.3 to 0.5 m, unsafe for small cars. |
+| `--rain-pool-3` | `#A3213A` | Rain: pool over 0.5 m, unsafe for cars, children and older people. |
+| `--rain-catchment` | `#CFE0EE` | Rain: area draining to your site. |
+| `--rain-site` | `#1C1C22` | Rain: picked building outline. |
+| `--rain-flood` | `#7B4FA0` | Rain: official flood overlay (Vic SBO, LSIO, FO; NSW flood planning area). |
+| `--rain-wet` | `#D9480F` | Rain: sides of your site where water arrives. |
 | `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
 | `--needs-health` | `#D7263D` | 15-min needs: health places. |
 | `--needs-school` | `#2E6FD8` | 15-min needs: schools. |

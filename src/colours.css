@@ -85,6 +85,18 @@
   --protect-landmark: #2F6FDE;
   --protect-front: #D7263D;
   --protect-behind: #F28C28;
+  --rain-flow-0: #9CC9E8;
+  --rain-flow-1: #5DA5DA;
+  --rain-flow-2: #2A7AC2;
+  --rain-flow-3: #0B4F9C;
+  --rain-pool-0: #F3E08A;
+  --rain-pool-1: #F2A541;
+  --rain-pool-2: #E0603A;
+  --rain-pool-3: #A3213A;
+  --rain-catchment: #CFE0EE;
+  --rain-site: #1C1C22;
+  --rain-flood: #7B4FA0;
+  --rain-wet: #D9480F;
 
   --needs-food: #E07A1F;
   --needs-health: #D7263D;

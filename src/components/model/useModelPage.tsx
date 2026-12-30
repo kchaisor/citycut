@@ -80,6 +80,7 @@ import { cutSizeLabel } from "../../lib/placeLabel";import { SIDEBAR_SECTION_LAB
 import { useWindowGaps } from "./useWindowGaps";
 import { useSkyAngle } from "./useSkyAngle";
 import { useVistas } from "./useVistas";
+import { useRain } from "./useRain";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -2230,6 +2231,7 @@ export function useModelPage({
     [landmarkByBuilding],
   );
   const vistas = useVistas(displayModel, analyses.vistas, landmarkNames);
+  const rain = useRain(displayModel, analyses.rain);
   const landmarkSources = useMemo(
     () => landmarkLabelSources(landmarkByBuilding, displayModel.buildings),
     [landmarkByBuilding, displayModel.buildings],
@@ -2527,6 +2529,7 @@ export function useModelPage({
     windowGaps,
     skyAngle,
     vistas,
+    rain,
     landmarkNames,
     analyses,
     annotatedAppliedBuildings,
