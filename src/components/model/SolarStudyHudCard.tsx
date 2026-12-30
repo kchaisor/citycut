@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   RESCODE_WINDOW_END_HOUR,
   RESCODE_WINDOW_START_HOUR,
@@ -15,6 +15,15 @@ import { analysisCardCollapsed } from "../../lib/analysisCards";
 import { sunDomeSizeFromSlider, sunDomeSizeShare } from "../../lib/heliodonRadius";
 import { SUN_HOURS_PICK_HINT_3D, SUN_HOURS_PICK_HINT_PLAN } from "../../lib/sunHoursPicked";
 import { DEFAULT_SUN_HOURS_WINDOW, SUN_HOURS_WINDOWS, SUN_HOURS_WINDOW_IDS } from "../../lib/sunHoursWindow";
+import {
+  FACADE_FACINGS,
+  FACADE_SUN_DATE,
+  facadeSunBenchmarkNote,
+  facadeSunPercent,
+  facadeSunScope,
+  facadeSunStats,
+  proposedBuildingIds,
+} from "../../lib/facadeSun";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import { SunHoursLegendDock } from "./SunHoursLegendDock";
 import { sunHoursLegendCardOn } from "./sunHoursLegendCard";
@@ -36,6 +45,7 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
     consoleDaylight,
     consolePlaying,
     consoleSun,
+    displayModel,
     drawing,
     setConsolePlaying,
     setSunDomeSizeM,
@@ -68,6 +78,17 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
   });
   const sunHoursWindow = solar.sunHoursWindow ?? DEFAULT_SUN_HOURS_WINDOW;
   const sunHoursPickedOnly = Boolean(solar.sunHoursPickedOnly);
+  const facadeSunOn = Boolean(solar.facadeSun);
+  const facadeRecords = facadeSunOn && tab === "3d" ? sunHoursGround.overlay?.facade : undefined;
+  const facadeProposedKey = useMemo(() => proposedBuildingIds(displayModel.buildings).join(","), [displayModel.buildings]);
+  const facadeScope = useMemo(
+    () => facadeSunScope(sunHoursPickedIds, facadeProposedKey === "" ? [] : facadeProposedKey.split(",").map(Number)),
+    [sunHoursPickedIds, facadeProposedKey],
+  );
+  const facadeStats = useMemo(
+    () => (facadeRecords ? facadeSunStats(facadeRecords, facadeScope.ids) : null),
+    [facadeRecords, facadeScope],
+  );
   const [sheetHighQuality, setSheetHighQuality] = useState(false);
   const [sheetTransparent, setSheetTransparent] = useState(false);
   const sheetProgress = solarSheets.progress;
@@ -266,15 +287,55 @@ export function SolarStudyHudCard({ vm }: { vm: ModelPageViewModel }) {
               );
             })}
           </div>
-          {overlay("Colour only selected", sunHoursPickedOnly, () =>
-            commitSolar({ ...solar, sunHoursPickedOnly: !sunHoursPickedOnly }),
-          )}
+          <div className={tab === "3d" ? "ac-seg ac-seg-2" : "ac-seg"} role="group" aria-label="Sun hours options">
+            {overlay("Colour only selected", sunHoursPickedOnly, () =>
+              commitSolar({ ...solar, sunHoursPickedOnly: !sunHoursPickedOnly }),
+            )}
+            {tab === "3d"
+              ? overlay(
+                  "Facade sun",
+                  facadeSunOn,
+                  () =>
+                    commitSolar(
+                      facadeSunOn
+                        ? { ...solar, facadeSun: false }
+                        : { ...solar, facadeSun: true, sunHoursWindow: "9to3", ...FACADE_SUN_DATE },
+                    ),
+                  { "data-facade-sun-chip": true },
+                )
+              : null}
+          </div>
           {sunHoursPickedOnly && sunHoursPickedIds.length === 0 ? (
             <p className="ac-note" data-sun-hours-pick-hint>
               {tab === "3d" ? SUN_HOURS_PICK_HINT_3D : SUN_HOURS_PICK_HINT_PLAN}
             </p>
           ) : null}
           <SunHoursLegendDock sunHoursGround={sunHoursGround} embedded pickedOnly={sunHoursPickedOnly} />
+          {facadeRecords ? (
+            <div className="ac-section" role="group" aria-label="Facade sun numbers" data-facade-sun-stats>
+              <span className="ac-kicker">{facadeScope.label}</span>
+              {facadeStats ? (
+                <dl className="ac-kv">
+                  <dt>2 h or more</dt>
+                  <dd>{facadeSunPercent(facadeStats.at2)}</dd>
+                  <dt>3 h or more</dt>
+                  <dd>{facadeSunPercent(facadeStats.at3)}</dd>
+                  <dt>No sun</dt>
+                  <dd>{facadeSunPercent(facadeStats.none)}</dd>
+                  <dt>2 h+ by face</dt>
+                  <dd>
+                    {FACADE_FACINGS.map((facing) => {
+                      const share = facadeStats.byFacing[facing];
+                      return `${facing} ${share == null ? "–" : facadeSunPercent(share)}`;
+                    }).join(" · ")}
+                  </dd>
+                </dl>
+              ) : (
+                <p className="ac-note">No facades measured for this pick.</p>
+              )}
+              <p className="ac-note">{facadeSunBenchmarkNote(displayModel.region)}</p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

@@ -74,6 +74,8 @@ export function SunHoursGroundLegendList({
   reducedMotion,
   study = null,
   pickedOnly = false,
+  marks = [],
+  extraFootnotes = [],
 }: {
   maxHours: number;
   resolution: SunHoursResolution | null;
@@ -85,6 +87,8 @@ export function SunHoursGroundLegendList({
   reducedMotion?: boolean;
   study?: SunHoursStudy | null;
   pickedOnly?: boolean;
+  marks?: readonly number[];
+  extraFootnotes?: readonly string[];
 }) {
   useColourRevision();
   const tickCount = compact ? SUN_HOURS_DIRECT_LEGEND_DOCK_TICKS : 11;
@@ -99,8 +103,14 @@ export function SunHoursGroundLegendList({
   const studyWindow = study?.window ?? DEFAULT_SUN_HOURS_WINDOW;
   const windowLegend = SUN_HOURS_WINDOWS[studyWindow].legend;
   const dockFootnotes = resolution
-    ? [sunHoursResolutionLabel(resolution), ...(eased ? [eased] : []), sunHoursLegendSurfacesNote(studyWindow, pickedOnly)]
+    ? [
+        sunHoursResolutionLabel(resolution),
+        ...(eased ? [eased] : []),
+        sunHoursLegendSurfacesNote(studyWindow, pickedOnly),
+        ...extraFootnotes,
+      ]
     : [];
+  const shownMarks = maxHours > 0 ? marks.filter((mark) => mark > 0 && mark < maxHours) : [];
   const sidebarFootnote = resolution
     ? `${windowLegend.charAt(0).toUpperCase()}${windowLegend.slice(1)} · ${sunHoursResolutionLabel(resolution)} on ${
         pickedOnly ? "selected roofs and walls" : "ground, roofs, and walls"
@@ -117,7 +127,18 @@ export function SunHoursGroundLegendList({
       {study && compact ? <span className="sun-hours-direct-legend-unit">{SUN_HOURS_LEGEND_UNITS}</span> : null}
       {resolution && compact ? (
         <div className="sun-hours-direct-legend-scale">
-          <div className="sun-hours-direct-legend-bar" style={{ background: gradient }} aria-hidden />
+          <div className="sun-hours-direct-legend-bar" style={{ background: gradient }} aria-hidden>
+            {shownMarks.map((mark) => (
+              <span
+                key={mark}
+                className="sun-hours-direct-legend-mark"
+                style={{ left: `${(mark / maxHours) * 100}%` }}
+                data-sun-hours-mark={mark}
+              >
+                <span className="mono">{mark} h</span>
+              </span>
+            ))}
+          </div>
           <ol className="sun-hours-direct-legend-ticks" aria-hidden>
             {dockTicks.map((tick, index) => (
               <li key={index}>{tick}</li>

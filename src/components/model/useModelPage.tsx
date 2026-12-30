@@ -1124,6 +1124,7 @@ export function useModelPage({
     Boolean(solar.sunHours),
     renderQuality,
     solar.sunHoursWindow,
+    Boolean(solar.facadeSun),
   );
   const sunHoursPickedIds = useMemo(() => {
     if (hideSelection.length > 0) return hideSelection;

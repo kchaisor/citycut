@@ -114,6 +114,7 @@ export function AnalysisHudHarness({
     designWind: findDesignWind(designWinds, windSettings.designWind),
     drawing: "site",
     model: { buildings: [] },
+    displayModel: { buildings: [] },
     setAnalyses,
     setWindStreaksOn,
     windStreaksOn,

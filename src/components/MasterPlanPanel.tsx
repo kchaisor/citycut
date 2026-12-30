@@ -16,6 +16,25 @@ import { blockFrame, deleteBlock, inSetback, setBlockSize, setBlockStoreys } fro
 import { builtSettings } from "../lib/masterPlanCompare";
 import { APARTMENTS, HOME_TYPES, homeMix, homesWords, type BlockHomes, type PlanHomes } from "../lib/masterPlanApartments";
 import type { MasterPlan } from "./useMasterPlan";
+import { facadeSunBlocksLine, facadeSunReceiver, facadeSunStats, type FacadeSunRecords } from "../lib/facadeSun";
+import type { BuildingFeat } from "../types";
+
+export type MasterPlanFacadeSun = { on: boolean; records: FacadeSunRecords | undefined; buildings: readonly BuildingFeat[] };
+
+function FacadeSunLine({ facadeSun, parcelId }: { facadeSun: MasterPlanFacadeSun; parcelId: string | null }) {
+  const ids = new Set(
+    facadeSun.buildings
+      .filter((b) => b.proposed && facadeSunReceiver(b) && (parcelId == null || b.proposed.parcelId === parcelId))
+      .map((b) => b.id),
+  );
+  if (ids.size === 0) return null;
+  const line = facadeSun.on && facadeSun.records ? facadeSunBlocksLine(facadeSunStats(facadeSun.records, ids)) : null;
+  return (
+    <p className="massing-helper" data-facade-sun-blocks>
+      {line ?? (facadeSun.on ? "Facade sun: measuring…" : "Facade sun: turn on Sun hours and Facade sun in Solar Study to measure.")}
+    </p>
+  );
+}
 
 const FIELDS: { key: BlockNumberKey; label: string; step: number; only?: BlockSettings["type"][] }[] = [
   { key: "storeys", label: "Storeys", step: 1 },
@@ -265,7 +284,7 @@ function SelectedBlock({ plan, parcel, parcelPlan, index }: { plan: MasterPlan; 
   );
 }
 
-export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
+export function MasterPlanPanel({ plan, facadeSun }: { plan: MasterPlan; facadeSun?: MasterPlanFacadeSun }) {
   const selected = plan.parcels.find((p) => p.id === plan.selectedId) ?? null;
   const selectedPlan = selected ? plan.plans.find((p) => p.parcelId === selected.id) ?? null : null;
   const settings = selected ? builtSettings(selected.settings, selected.settings.auto ? selectedPlan : null) : null;
@@ -486,6 +505,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             </p>
           )}
           {selectedPlan && <Stats stats={selectedPlan.stats} />}
+          {selectedPlan && facadeSun ? <FacadeSunLine facadeSun={facadeSun} parcelId={selected.id} /> : null}
           {selectedPlan?.homes && selectedPlan.buildings.length > 0 && <Homes homes={selectedPlan.homes} />}
           {selectedPlan?.homes && <HomeSizes plan={plan} parcel={selected} />}
           {selectedPlan?.note && (
@@ -521,6 +541,7 @@ export function MasterPlanPanel({ plan }: { plan: MasterPlan }) {
             <span className="massing-micro">Whole plan</span>
           </div>
           <Stats stats={plan.total} />
+          {facadeSun ? <FacadeSunLine facadeSun={facadeSun} parcelId={null} /> : null}
           {allHomes && <Homes homes={allHomes} />}
         </div>
       )}
