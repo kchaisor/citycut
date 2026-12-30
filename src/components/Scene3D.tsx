@@ -165,7 +165,7 @@ import {
   EXPLODE_LAYER_LABELS,
   easeInOutCubic as explodeEase,
   boundaryLabelAnchor,
-  explodeClockAt,
+  explodeClockStep,
   explodedBounds,
   explodeFit,
   explodeLabelOpacity,
@@ -319,7 +319,7 @@ const EXPLODE_GROUND_FILL_NAME = "ExplodeGroundFill";
 const EXPLODE_OUTLINES_NAME = "ExplodeOutlines";
 const EXPLODE_CORNERS_NAME = "ExplodeCorners";
 
-type ExplodeRun = { target: 0 | 1; from: number; startedAtMs: number };
+type ExplodeRun = { target: 0 | 1; lastFrameMs: number };
 
 function explodeViewRect(canvas: HTMLCanvasElement, size: { width: number; height: number }): ScreenRect {
   const shown = canvasScreenRect(canvas);
@@ -354,7 +354,13 @@ export function buildExplodeGroundFill(
     if (road.name !== "Roads" || road.userData.exportLayer !== GROUND_ROADS_LAYER || !(road instanceof THREE.Mesh)) continue;
     const position = (road.geometry as THREE.BufferGeometry).getAttribute("position");
     const colours = new Float32Array(position.count * 3);
-    for (let index = 0; index < position.count; index++) colours.set(terrainTint(terrain, position.getY(index)), index * 3);
+    const low = terrainTint(terrain, terrain.min);
+    const high = terrainTint(terrain, terrain.max);
+    const span = Math.max(terrain.max - terrain.min, 0.001);
+    for (let index = 0; index < position.count; index++) {
+      const u = Math.min(1, Math.max(0, (position.getY(index) - terrain.min) / span));
+      for (let channel = 0; channel < 3; channel++) colours[index * 3 + channel] = low[channel] + (high[channel] - low[channel]) * u;
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", position);
     geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
@@ -568,7 +574,7 @@ export function ExplodeLayers({
     seenSnapKey.current = snapKey;
     if (introActive || (snapped && target === 0)) rt.clock = 0;
     else if (snapped && snapKey !== 0 && target === 1) rt.clock = 1;
-    if (introActive || snapped || run.current?.target !== target) run.current = { target, from: rt.clock, startedAtMs: nowMs };
+    if (introActive || snapped || run.current?.target !== target) run.current = { target, lastFrameMs: nowMs };
     if (target === 0 && rt.clock === 0 && rt.progress === 0) {
       dropGroundFill();
       dropOutlines();
@@ -583,7 +589,8 @@ export function ExplodeLayers({
       measured.current = { city, key: measureKey };
     }
     const before = rt.progress;
-    rt.clock = explodeClockAt(run.current.from, target, nowMs - run.current.startedAtMs, prefersReducedMotion());
+    rt.clock = explodeClockStep(rt.clock, target, nowMs - run.current.lastFrameMs, prefersReducedMotion());
+    run.current.lastFrameMs = nowMs;
     rt.progress = explodeEase(rt.clock);
     if (terrain && rt.progress > 0 && groundFill.current?.city !== city) {
       const fill = buildExplodeGroundFill(city, terrain);
