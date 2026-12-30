@@ -13,6 +13,8 @@ import {
 import * as THREE from "three";
 import { buildingDetailMode, photoMeshBaseUrl } from "../lib/buildingDetailMode";
 import { PhotoMeshLayer } from "./PhotoMeshLayer";
+import { GoogleTilesLayer } from "./GoogleTilesLayer";
+import { GoogleTilesOverlay } from "./GoogleTilesOverlay";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
@@ -1755,6 +1757,14 @@ function City({
           center={cityModel.center}
           sideM={cityModel.sideM}
           onTerrain={Boolean(cityModel.terrain)}
+          city={group}
+        />
+      ) : null}
+      {buildingDetailMode() === "google" ? (
+        <GoogleTilesLayer
+          center={cityModel.center}
+          sideM={cityModel.sideM}
+          groundY={cityModel.terrain ? cityModel.terrain.min : 0}
           city={group}
         />
       ) : null}
@@ -3507,6 +3517,7 @@ export function Scene3D({
           </button>
         </div>
       ) : null}
+      {buildingDetailMode() === "google" ? <GoogleTilesOverlay /> : null}
       <Canvas
         key={glEpoch}
         className="scene-canvas"

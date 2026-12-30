@@ -32,7 +32,7 @@ export function photoMeshMatrix(manifest: PhotoMeshManifest, center: LonLat, gro
   );
 }
 
-function squareClipPlanes(sideM: number): THREE.Plane[] {
+export function squareClipPlanes(sideM: number): THREE.Plane[] {
   const half = sideM / 2;
   return [
     new THREE.Plane(new THREE.Vector3(1, 0, 0), half),
