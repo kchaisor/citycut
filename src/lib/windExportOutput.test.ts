@@ -11,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("wind Flow output settings in the named-view capture", () => {
   it("renders the wind material into the linear target and tone-maps and encodes once in the canvas output pass", async () => {
     const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) =>
       callback(new Blob([new Uint8Array([1])], { type: "image/png" })),
     );
