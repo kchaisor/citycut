@@ -2,7 +2,7 @@ import { clientToGround } from "../lib/svgPlan";
 import { useEffect, useMemo, useRef, type Dispatch, type RefObject } from "react";
 import type { CityModel, Pt } from "../types";
 import { getColour } from "../lib/colours";
-import { ARROW_COLOUR_TOKENS, hitArrow, visibleInDrawing, type DiagramArrow } from "../lib/diagramArrows";
+import { ARROW_COLOUR_TOKENS, arrowNeedsHalo, hitArrow, visibleInDrawing, type DiagramArrow } from "../lib/diagramArrows";
 import { nearestPointIndex, smoothArrowPath, type ArrowRibbon } from "../lib/diagramArrowsPath";
 import { buildArrowShape, emptyArrowShape, shapeFills, type ArrowShape } from "../lib/diagramArrowsShape";
 import {
@@ -32,11 +32,30 @@ function svgPoints(points: readonly Pt[]): string {
   return points.map(([east, north]) => `${east},${-north}`).join(" ");
 }
 
-export function ArrowShapePolygons({ shape, fill, opacity = 1 }: { shape: ArrowShape; fill: string; opacity?: number }) {
+export function ArrowShapePolygons({
+  shape,
+  fill,
+  opacity = 1,
+  stroke,
+}: {
+  shape: ArrowShape;
+  fill: string;
+  opacity?: number;
+  stroke?: string;
+}) {
   return (
     <>
       {shapeFills(shape).map(({ polygon, alpha }, index) => (
-        <polygon key={index} points={svgPoints(polygon)} fill={fill} fillOpacity={alpha * opacity} />
+        <polygon
+          key={index}
+          points={svgPoints(polygon)}
+          fill={fill}
+          fillOpacity={alpha * opacity}
+          stroke={stroke}
+          strokeOpacity={stroke ? alpha * opacity : undefined}
+          strokeWidth={stroke ? 1 : undefined}
+          vectorEffect={stroke ? "non-scaling-stroke" : undefined}
+        />
       ))}
     </>
   );
@@ -63,7 +82,11 @@ export function ArrowStyleSwatch({ style, colour }: Pick<DiagramArrow, "style" |
   const tick = useColourRevision();
   return (
     <svg className="arrow-swatch" viewBox="-6 -8 72 16" width="48" height="16" aria-hidden="true" data-tick={tick}>
-      <ArrowShapePolygons shape={shape} fill={getColour(ARROW_COLOUR_TOKENS[colour])} />
+      <ArrowShapePolygons
+        shape={shape}
+        fill={getColour(ARROW_COLOUR_TOKENS[colour])}
+        stroke={arrowNeedsHalo(colour) ? getColour("--arrow-ink-halo") : undefined}
+      />
     </svg>
   );
 }
