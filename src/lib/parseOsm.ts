@@ -398,6 +398,7 @@ export function parseCity(
             ? { service: tags.service || "service" }
             : {}),
           ...(spec.kind === "road" && isMotorwayHighway(tags.highway?.split(";")[0]) ? { motorway: true as const } : {}),
+          ...(spec.kind === "road" && tags.name ? { name: tags.name } : {}),
         });
       }
     }

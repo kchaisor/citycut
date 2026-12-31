@@ -20,6 +20,13 @@ import { ModelPageViewportFooter } from "./ModelPageViewportFooter";
 import { SolarStudyHudCard } from "./SolarStudyHudCard";
 import { ViewshedHudCard } from "./ViewshedHudCard";
 import { WalkHudCard } from "./WalkHudCard";
+import { NeedsHudCard } from "./NeedsHudCard";
+import { BikeHudCard } from "./BikeHudCard";
+import { WindowGapsHudCard } from "./WindowGapsHudCard";
+import { SkyAngleHudCard } from "./SkyAngleHudCard";
+import { RainHudCard } from "./RainHudCard";
+import { OpenSpaceHudCard } from "./OpenSpaceHudCard";
+import { VistasHudCard } from "./VistasHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -108,6 +115,7 @@ export function AnalysisHudHarness({
     designWind: findDesignWind(designWinds, windSettings.designWind),
     drawing: "site",
     model: { buildings: [] },
+    displayModel: { buildings: [] },
     setAnalyses,
     setWindStreaksOn,
     windStreaksOn,
@@ -175,6 +183,13 @@ export function AnalysisHudHarness({
         {cards.wind ? <WindRoseHudCard vm={vm} /> : null}
         {cards.view ? <ViewshedHudCard vm={vm} /> : null}
         {cards.walk ? <WalkHudCard vm={vm} /> : null}
+        {cards.needs ? <NeedsHudCard vm={vm} /> : null}
+        {cards.bike ? <BikeHudCard vm={vm} /> : null}
+        {cards.gaps ? <WindowGapsHudCard vm={vm} /> : null}
+        {cards.sky ? <SkyAngleHudCard vm={vm} /> : null}
+        {cards.vistas ? <VistasHudCard vm={vm} /> : null}
+        {cards.rain ? <RainHudCard vm={vm} /> : null}
+        {cards.open ? <OpenSpaceHudCard vm={vm} /> : null}
       </div>
       <ModelPageViewportFooter vm={vm} />
     </>

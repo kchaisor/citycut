@@ -13,6 +13,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 button, input { font: inherit; color: inherit; }
+select option { background: var(--panel-bg); color: var(--ink); }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .sr-only {
@@ -1027,6 +1028,118 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   align-items: center;
   gap: var(--space-1-5);
 }
+.protect-big,
+.rain-big,
+.open-space-big {
+  font-size: var(--fs-body);
+}
+.protect-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-micro);
+  color: var(--ink-2);
+}
+.protect-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.protect-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.through-top {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-micro);
+  color: var(--ink-2);
+}
+.through-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.through-top li span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.sky-section {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-xs);
+  background: var(--bg-sub);
+}
+.sky-section-rule-label,
+.sky-section-angle {
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  fill: var(--ink-2);
+}
+.sky-section-angle {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  fill: var(--ink);
+}
+.vista-bar {
+  display: flex;
+  height: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+.vista-bar-part {
+  flex: var(--vista-part) 1 0;
+}
+.vista-legend {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vista-legend li span:last-child {
+  margin-left: auto;
+}
+.vista-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vista-top .ac-seg-btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-1-5);
+}
+.vista-top-name {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sky-legend li span:last-child {
+  margin-left: auto;
+}
+.gaps-card .walk-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gaps-card .walk-legend li span:last-child {
+  margin-left: auto;
+}
 .walk-swatch {
   width: var(--space-3);
   height: var(--space-2);
@@ -1052,6 +1165,44 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
   left: var(--walk-meter-mark);
   width: 2px;
   background: var(--ink);
+}
+.needs-rows {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.needs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.needs-row .walk-swatch {
+  flex: none;
+  margin-top: var(--space-1);
+}
+.needs-row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.needs-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--ink);
+}
+.needs-row-min.is-late {
+  color: var(--hud-zone-orange);
+}
+.needs-row-sub {
+  font-size: var(--fs-micro);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ac-section.is-muted {
   opacity: 0.48;
@@ -2883,3 +3034,19 @@ input[type="range"].wind-streaks-input::-moz-range-thumb {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+.bike-bar {
+  display: flex;
+  height: var(--space-2);
+  margin: var(--space-2) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+.bike-bar-part {
+  flex-basis: 0;
+}
+.bike-card .walk-legend {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bike-card .walk-legend li .mono {
+  margin-left: auto;
+}

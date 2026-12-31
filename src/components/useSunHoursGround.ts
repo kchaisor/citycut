@@ -14,6 +14,7 @@ import { modelFrameSize } from "../lib/modelFrame";
 import type { RenderQuality } from "../lib/renderQuality";
 import { sunStudyModelKey } from "../lib/sunStudyPlan";
 import { combineSunHoursProgress } from "../lib/sunHoursProgress";
+import { facadeSunParams } from "../lib/facadeSun";
 import {
   DEFAULT_SUN_HOURS_WINDOW,
   sunHoursScaleMaxHours,
@@ -50,6 +51,7 @@ export function useSunHoursGround(
   enabled: boolean,
   quality: RenderQuality,
   studyWindow: SunHoursWindow = DEFAULT_SUN_HOURS_WINDOW,
+  facadeFloors = false,
 ): {
   grid: SunHoursGroundGrid | null;
   overlay: SunHoursDirectOverlay | null;
@@ -122,7 +124,10 @@ export function useSunHoursGround(
       return;
     }
     const currentModel = modelRef.current;
-    const params: SunHoursQualityParams = sunHoursQualityParams(quality, currentModel.sideM, modelFrameSize(currentModel));
+    const params: SunHoursQualityParams = facadeSunParams(
+      sunHoursQualityParams(quality, currentModel.sideM, modelFrameSize(currentModel)),
+      facadeFloors,
+    );
     const jobResolution = sunHoursResolution(params);
     const workerModel = {
       center: currentModel.center,
@@ -196,6 +201,7 @@ export function useSunHoursGround(
                 setProgress(combineSunHoursProgress(groundFractionRef.current ?? 1, fraction, "surfaces"));
               },
               studyWindow,
+              facadeFloors,
             ),
           );
         });
@@ -229,6 +235,7 @@ export function useSunHoursGround(
         scaleMaxHours: scaleHint,
         params,
         window: studyWindow,
+        facadeFloors,
       };
       directWorker.postMessage(directRequest);
     };
@@ -309,7 +316,7 @@ export function useSunHoursGround(
       for (const worker of workers) worker.terminate();
       for (const cancel of cancelMainThread) cancel();
     };
-  }, [enabled, modelKey, year, month, day, quality, studyWindow]);
+  }, [enabled, modelKey, year, month, day, quality, studyWindow, facadeFloors]);
 
   return {
     grid,

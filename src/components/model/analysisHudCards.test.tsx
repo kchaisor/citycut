@@ -247,6 +247,18 @@ describe("Solar Study card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sun hours" }));
     expect(screen.queryByRole("button", { name: "Colour only selected" })).toBeNull();
   });
+
+  it("turns Facade sun on with the 21 Jun 9am–3pm study", () => {
+    const calls: SolarViewSettings[] = [];
+    render(<Hud initialKinds={["solar"]} sunHoursReady onSolar={(next) => calls.push(next)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sun hours" }));
+    const facade = screen.getByRole("button", { name: "Facade sun" });
+    expect(facade.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(facade);
+    expect(calls.at(-1)).toMatchObject({ facadeSun: true, sunHoursWindow: "9to3", month: 6, day: 21 });
+    fireEvent.click(screen.getByRole("button", { name: "Facade sun" }));
+    expect(calls.at(-1)?.facadeSun).toBe(false);
+  });
 });
 
 describe("Sun dome size slider", () => {

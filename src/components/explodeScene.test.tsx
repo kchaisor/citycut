@@ -259,14 +259,16 @@ describe("exploded axo in the 3D scene", () => {
     expect(rig.topLift).toHaveBeenLastCalledWith(286 + 15 - 60);
   });
 
-  it("lands on time at a low frame rate", async () => {
+  it("still plays the lift when frames are slow or the first frame stalls", async () => {
     const rig = await mountExplode({ exploded: false, gapM: 75 });
     await rig.rerender({ exploded: true, gapM: 75 });
     await frames(1);
-    await frames(2, 0.4);
-    expect(rig.runtime.current.progress).toBeGreaterThan(0.5);
+    await frames(1, 1.5);
+    expect(rig.runtime.current.progress).toBeGreaterThan(0);
+    expect(rig.runtime.current.progress).toBeLessThan(0.1);
+    await frames(6, 0.4);
     expect(rig.runtime.current.progress).toBeLessThan(1);
-    await frames(1, 0.4);
+    await frames(2, 0.4);
     expect(rig.runtime.current.progress).toBe(1);
     expect(layerY(rig.city, "Trees")).toBe(286);
   });

@@ -9,7 +9,7 @@
           "value": "citycut-app.vercel.app"
         }
       ],
-      "destination": "https://citycut.kchaisor.com/$1",
+      "destination": "https://citycut.kelvinchai.com/$1",
       "permanent": true
     }
   ]

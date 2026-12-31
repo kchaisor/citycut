@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { groundWindDrawnWindows, groundWindPixelClass } from "./ground-wind-windows-lib.mjs";
+import { groundWindMasks, groundWindWindows } from "./ground-wind-windows-lib.mjs";
 
 const GROUND = [182, 182, 182];
 const TRAIL = [30, 64, 175];
-const ROOF = [217, 216, 215];
+const SKY = [24, 24, 24];
 
 function frame(width, height, paint) {
   const rgba = new Uint8ClampedArray(width * height * 4);
@@ -20,53 +20,50 @@ function frame(width, height, paint) {
   return rgba;
 }
 
-const striped = (gap) => (x, y) => {
-  if (gap(x, y)) return GROUND;
-  return y % 12 === 0 ? TRAIL : GROUND;
-};
+function audit(width, height, { gap = () => false, sky = () => false }, scale = 1, opts = {}) {
+  const bare = frame(width, height, (x, y) => (sky(x, y) ? SKY : GROUND));
+  const on = frame(width, height, (x, y) => (sky(x, y) ? SKY : !gap(x, y) && y % 12 === 0 ? TRAIL : GROUND));
+  return groundWindWindows(groundWindMasks({ bare, on }, width, height), width, height, scale, opts);
+}
 
-describe("groundWindDrawnWindows", () => {
-  it("counts sheltered, open and speeding-up streak colours as trail", () => {
-    expect(groundWindPixelClass(61, 138, 214)).toBe("trail");
-    expect(groundWindPixelClass(61, 79, 115)).toBe("trail");
-    expect(groundWindPixelClass(226, 96, 30)).toBe("trail");
-    expect(groundWindPixelClass(...GROUND)).toBe("ground");
-    expect(groundWindPixelClass(...ROOF)).toBe("other");
-  });
-
+describe("groundWindWindows", () => {
   it("passes an evenly trailed frame", () => {
-    const rgba = frame(1440, 900, striped(() => false));
-    const audit = groundWindDrawnWindows(rgba, 1440, 900);
-    expect(audit.windows.length).toBeGreaterThan(50);
-    expect(audit.ok).toBe(true);
+    const result = audit(1440, 900, {});
+    expect(result.windows.length).toBeGreaterThan(50);
+    expect(result.ok).toBe(true);
   });
 
   it("fails when the right strip has no drawn trails", () => {
-    const rgba = frame(1440, 900, striped((x) => x >= 1158));
-    const audit = groundWindDrawnWindows(rgba, 1440, 900);
-    expect(audit.ok).toBe(false);
-    expect(audit.worst.x0).toBeGreaterThanOrEqual(1100);
-    expect(audit.worst.ratio).toBeLessThan(0.35);
+    const result = audit(1440, 900, { gap: (x) => x >= 1158 });
+    expect(result.ok).toBe(false);
+    expect(result.worst.x0).toBeGreaterThanOrEqual(1100);
+    expect(result.worst.ratio).toBeLessThan(0.35);
   });
 
-  it("ignores windows that are mostly roof", () => {
-    const rgba = frame(1440, 900, (x, y) => (x < 400 && y < 400 ? ROOF : y % 12 === 0 ? TRAIL : GROUND));
-    const audit = groundWindDrawnWindows(rgba, 1440, 900);
-    expect(audit.windows.some((w) => w.x0 === 0 && w.y0 === 0)).toBe(false);
-    expect(audit.ok).toBe(true);
+  it("ignores windows that are mostly dark background", () => {
+    const result = audit(1440, 900, { sky: (x, y) => x < 400 && y < 400 });
+    expect(result.windows.some((w) => w.x0 === 0 && w.y0 === 0)).toBe(false);
+    expect(result.ok).toBe(true);
   });
 
-  it("skips windows above minYCssPx", () => {
-    const rgba = frame(1440, 900, (x, y) => (y < 300 ? GROUND : y % 12 === 0 ? TRAIL : GROUND));
-    const scoped = groundWindDrawnWindows(rgba, 1440, 900, 1, { minYCssPx: 300 });
-    expect(scoped.windows.every((w) => w.y0 >= 300)).toBe(true);
-    expect(scoped.ok).toBe(true);
+  it("does not count blocked pixels as ground", () => {
+    const width = 1440;
+    const bare = frame(width, 10, () => GROUND);
+    const blocked = Uint8Array.from({ length: width * 10 }, (_, i) => (i % width >= 1200 ? 1 : 0));
+    const masks = groundWindMasks({ bare, on: bare }, width, 10, { blocked });
+    expect(masks.ground[500]).toBe(1);
+    expect(masks.ground[1300]).toBe(0);
+  });
+
+  it("skips windows above minYCssPx and left of minXCssPx", () => {
+    const result = audit(1440, 900, { gap: (x, y) => y < 300 || x < 400 }, 1, { minYCssPx: 300, minXCssPx: 400 });
+    expect(result.windows.every((w) => w.y0 >= 300 && w.x0 >= 400)).toBe(true);
+    expect(result.ok).toBe(true);
   });
 
   it("reports window origins in CSS pixels when the frame is scaled", () => {
-    const rgba = frame(720, 450, striped((x) => x >= 579));
-    const audit = groundWindDrawnWindows(rgba, 720, 450, 0.5);
-    expect(audit.ok).toBe(false);
-    expect(audit.worst.x0).toBeGreaterThanOrEqual(1100);
+    const result = audit(720, 450, { gap: (x) => x >= 579 }, 0.5);
+    expect(result.ok).toBe(false);
+    expect(result.worst.x0).toBeGreaterThanOrEqual(1100);
   });
 });

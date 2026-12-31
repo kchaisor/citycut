@@ -56,6 +56,13 @@ function expectBarIsModesAndQualityOnly() {
     "Wind Rose",
     "Viewshed Walk",
     "Walkability",
+    "15-min needs",
+    "Bike links",
+    "Window gaps",
+    "Sky angle",
+    "Vistas",
+    "Rain",
+    "Open space",
     "High",
     "Fast",
   ]);
@@ -170,6 +177,13 @@ describe("Analysis bar", () => {
       "Wind Rose",
       "Viewshed Walk",
       "Walkability",
+      "15-min needs",
+      "Bike links",
+      "Window gaps",
+      "Sky angle",
+      "Vistas",
+      "Rain",
+      "Open space",
     ]);
     expect(screen.queryByText(/Walk Ripple/)).toBeNull();
     expect(screen.queryByRole("list", { name: "Sun dome key" })).toBeNull();

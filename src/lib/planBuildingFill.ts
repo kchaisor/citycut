@@ -14,7 +14,7 @@ export function planBuildingFill(
   highlightManual: boolean,
 ): string {
   if (building.importedMassing) return importedMassingFill(building);
-  if (building.proposed) return getColour("--proposed-building");
+  if (building.proposed) return getColour(building.proposed.role === "core" ? "--proposed-core" : "--proposed-building");
   if (highlightManual && building.heightManual) return getColour("--building-manual");
   if (isSiteBuilding(model, building.id)) return getColour("--site-building");
   return buildingViewportFill(mode, building.use as BuildingUse, building.source);

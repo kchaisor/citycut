@@ -8,7 +8,8 @@ import {
   easeInOutCubic,
   explodedBounds,
   boundaryLabelAnchor,
-  explodeClockAt,
+  explodeClockStep,
+  EXPLODE_MAX_FRAME_MS,
   explodeFit,
   explodeFreeArea,
   explodeGapRange,
@@ -220,25 +221,25 @@ describe("explode animation clock", () => {
 
   it("takes about 0.9 s each way", () => {
     expect(EXPLODE_DURATION_MS).toBe(900);
-    expect(explodeClockAt(0, 1, 450, false)).toBeCloseTo(0.5, 9);
-    expect(explodeClockAt(0.5, 1, 450, false)).toBe(1);
-    expect(explodeClockAt(1, 0, 450, false)).toBeCloseTo(0.5, 9);
-    expect(explodeClockAt(0.2, 0, 900, false)).toBe(0);
+    let clock = 0;
+    for (let frame = 0; frame < 55; frame++) clock = explodeClockStep(clock, 1, 1000 / 60, false);
+    expect(clock).toBe(1);
+    expect(explodeClockStep(0, 1, 45, false)).toBeCloseTo(0.05, 9);
+    expect(explodeClockStep(1, 0, 45, false)).toBeCloseTo(0.95, 9);
+    expect(explodeClockStep(0.02, 0, 45, false)).toBe(0);
   });
 
-  it("follows elapsed time, so slow frames still land on time", () => {
-    let clock = 0;
-    for (const elapsedMs of [0, 400, 800, 1200]) clock = explodeClockAt(0, 1, elapsedMs, false);
-    expect(clock).toBe(1);
-    expect(explodeClockAt(0, 1, 800, false)).toBeCloseTo(8 / 9, 9);
-    expect(explodeClockAt(0.5, 0, 225, false)).toBeCloseTo(0.25, 9);
-    expect(explodeClockAt(0, 1, -50, false)).toBe(0);
+  it("caps each frame's step, so one slow frame cannot skip the animation", () => {
+    expect(EXPLODE_MAX_FRAME_MS).toBe(112.5);
+    expect(explodeClockStep(0, 1, 1200, false)).toBeCloseTo(0.125, 9);
+    expect(explodeClockStep(0.5, 0, 5000, false)).toBeCloseTo(0.375, 9);
+    expect(explodeClockStep(0.3, 1, -50, false)).toBe(0.3);
   });
 
   it("jumps straight to the end with reduced motion", () => {
-    expect(explodeClockAt(0, 1, 16, true)).toBe(1);
-    expect(explodeClockAt(1, 0, 16, true)).toBe(0);
-    expect(explodeClockAt(0.3, 1, 0, true)).toBe(1);
+    expect(explodeClockStep(0, 1, 16, true)).toBe(1);
+    expect(explodeClockStep(1, 0, 16, true)).toBe(0);
+    expect(explodeClockStep(0.3, 1, 0, true)).toBe(1);
   });
 
   it("shows labels only near the end of the explode and never while collapsing", () => {

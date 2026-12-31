@@ -42,6 +42,7 @@
 
   --site-building: #FFF500;
   --proposed-building: #DCE6F2;
+  --proposed-core: #8A97A8;
   --masterplan-parcel: #2F7DE1;
   --imported-massing: #FFFFFF;
   --imported-massing-upper-stroke: #6E6E6E;
@@ -73,6 +74,85 @@
   --walk-junction-4: #C2185B;
   --walk-circle: #24221C;
   --walk-dial-track: #3A3A3A;
+  --through-shade: #101218;
+  --through-0: #34405E;
+  --through-1: #4A78A8;
+  --through-2: #E8943A;
+  --through-3: #FFE45C;
+  --through-edge: #5C5C5C;
+  --protect-cone: #F5D76E;
+  --protect-edge: #B8901C;
+  --protect-landmark: #2F6FDE;
+  --protect-front: #D7263D;
+  --protect-behind: #F28C28;
+  --rain-flow-0: #9CC9E8;
+  --rain-flow-1: #5DA5DA;
+  --rain-flow-2: #2A7AC2;
+  --rain-flow-3: #0B4F9C;
+  --rain-pool-0: #F3E08A;
+  --rain-pool-1: #F2A541;
+  --rain-pool-2: #E0603A;
+  --rain-pool-3: #A3213A;
+  --rain-catchment: #CFE0EE;
+  --rain-site: #1C1C22;
+  --rain-flood: #7B4FA0;
+  --rain-wet: #D9480F;
+
+  --needs-food: #E07A1F;
+  --needs-health: #D7263D;
+  --needs-school: #2E6FD8;
+  --needs-childcare: #9B5DE5;
+  --needs-park: #3A9A4A;
+  --needs-transport: #0F7C9E;
+  --needs-shops: #B8860B;
+  --needs-band-0: #FFD166;
+  --needs-band-1: #F4A261;
+  --needs-band-2: #E76F51;
+
+  --bike-path: #2E8B57;
+  --bike-protected: #1565C0;
+  --bike-painted: #42A5F5;
+  --bike-shared: #9E9D24;
+  --bike-gap: #E53935;
+  --bike-road-missing: #FF8F00;
+  --gap-band-0: #D7263D;
+  --gap-band-1: #F46036;
+  --gap-band-2: #F2C14E;
+  --gap-band-3: #5FAD8E;
+  --gap-band-4: #3A7CA5;
+  --gap-open: #B8B4AA;
+  --gap-pick: #24221C;
+
+  --facade-sun-floor-line: #24221C;
+  --facade-sun-3h: #E9A53A;
+  --facade-sun-2h: #F5DC94;
+  --facade-sun-under: #B9C2CC;
+  --facade-sun-roof: #FFFFFF;
+  --open-band-0: #2E4A87;
+  --open-band-1: #5B8DBE;
+  --open-band-2: #E6DDB8;
+  --open-band-3: #F2A65A;
+  --open-band-4: #D9532B;
+  --open-spot: #24221C;
+
+  --sky-band-0: #5FAD8E;
+  --sky-band-1: #F2C14E;
+  --sky-band-2: #F46036;
+  --sky-band-3: #D7263D;
+  --sky-open: #B8B4AA;
+  --sky-window: #24221C;
+  --sky-sight: #D7263D;
+  --sky-rule: #1565C0;
+  --sky-section-ground: #8A877F;
+  --sky-section-own: #5A5852;
+  --sky-section-building: #8A877F;
+  --sky-section-worst: #B23A48;
+
+  --vista-landmark: #C2185B;
+  --vista-building: #F2994A;
+  --vista-park: #3A9A4A;
+  --vista-leaves: #7C8FCB;
+  --vista-highlight: #24221C;
 
   --section-knife-cut-edge: #FFF500;
   --section-knife-handle-hover: #FFFFA8;
@@ -86,6 +166,7 @@
   --arrow-green: #3F8F5F;
   --arrow-amber: #D9A300;
   --arrow-handle: #FFF500;
+  --arrow-ink-halo: #ECEAE4;
   --section-knife-elevation-fill: #C8C8C8;
   --section-knife-elevation-sky: #F5F5F2;
   --section-knife-elevation-ground: #1E1D1B;

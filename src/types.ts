@@ -42,6 +42,7 @@ export type UseTierFailure = {
   tier: "zone" | "enrichment_tiles" | "enrichment_coverage";
   id: string;
   message: string;
+  coveredByTiles?: boolean;
 };
 
 export type BuildingHeightTier =
@@ -97,7 +98,7 @@ export type BuildingFeat = {
   osmWayIds?: number[];
   extrusionParts?: BuildingExtrusionPart[];
   meshDrawnBy?: number;
-  proposed?: { parcelId: string; role: "building" | "podium" | "tower" };
+  proposed?: { parcelId: string; role: "building" | "podium" | "tower" | "core"; index?: number };
 };
 
 export type RoadGrade = "arterial" | "local" | "path";
@@ -116,6 +117,7 @@ export type RoadFeat = {
    */
   service?: string;
   motorway?: true;
+  name?: string;
 };
 
 export type CarParkArea = { ring: Ring; holes: Ring[] };
@@ -224,6 +226,7 @@ export type CityModel = {
   sourceNote: string;
   terrain?: TerrainField | null;
   groundless?: boolean;
+  masterPlanBase?: CityModel;
   terrainError?: string | null;
   terrainNotice?: string | null;
   useTierFailures?: UseTierFailure[];
@@ -237,6 +240,7 @@ export type CityModel = {
   siteParcelPfi?: string | null;
   siteParcelSpi?: string | null;
   siteBoundaryLines?: Pt[][];
+  siteParcelRings?: Pt[][];
   siteBuildingIds?: number[];
   siteNote?: string | null;
   siteBuildingQa?: import("./lib/siteBuildings").SiteBuildingOverlap[];

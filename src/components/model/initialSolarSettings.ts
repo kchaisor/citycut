@@ -20,6 +20,7 @@ export function initialSolarSettings(
     sunHours: false,
     sunHoursWindow: DEFAULT_SUN_HOURS_WINDOW,
     sunHoursPickedOnly: false,
+    facadeSun: false,
   };
 }
 

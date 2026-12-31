@@ -1,6 +1,7 @@
 import { SunHoursGroundLegendList } from "../SunHoursGroundLegendList";
 import { sunHoursProgressStage } from "../../lib/sunHoursProgress";
 import type { useSunHoursGround } from "../useSunHoursGround";
+import { facadeSunFootnote } from "../../lib/facadeSun";
 
 export function SunHoursLegendDock({
   sunHoursGround,
@@ -13,6 +14,7 @@ export function SunHoursLegendDock({
 }) {
   const { grid, resolution, targetResolution } = sunHoursGround;
   const pending = sunHoursGround.pending || sunHoursGround.pendingSurfaces;
+  const facade = sunHoursGround.overlay?.facade;
   if (!grid && !pending) return null;
   return (
     <div
@@ -30,6 +32,7 @@ export function SunHoursLegendDock({
         stage={sunHoursProgressStage(sunHoursGround.pendingSurfaces)}
         study={sunHoursGround.study}
         pickedOnly={pickedOnly}
+        facadeFootnote={facade ? facadeSunFootnote(facade) : null}
       />
     </div>
   );

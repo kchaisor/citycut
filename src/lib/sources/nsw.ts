@@ -65,6 +65,20 @@ const planning = (layer: number, id: string, label: string, outFields: string[])
   retry: SCP_RETRY,
 });
 
+export const NSW_FLOOD_PLANNING: ArcgisLayerSpec = {
+  id: "nsw-flood-planning",
+  label: "Flood planning",
+  url: "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Hazard/MapServer/1",
+  outFields: ["LAY_CLASS"],
+  format: "geojson",
+  pageSize: 1000,
+  maxPages: 5,
+  geometryPrecision: 8,
+  outSR: 4283,
+  datum: "gda94",
+  retry: SCP_RETRY,
+};
+
 export const NSW_LAYERS = {
   lots: scp("NSW_Land_Parcel_Property_Theme_multiCRS/FeatureServer/8", "nsw-lots", "NSW lots", [
     "lotidstring",

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } 
 import * as THREE from "three";
 import type { Pt, CityModel } from "../types";
 import { getColour } from "../lib/colours";
-import { ARROW_COLOUR_TOKENS, clampArrowHeight, visibleIn3d, type DiagramArrow } from "../lib/diagramArrows";
+import { ARROW_COLOUR_TOKENS, arrowNeedsHalo, clampArrowHeight, visibleIn3d, type DiagramArrow } from "../lib/diagramArrows";
 import { distanceToPath, nearestPointIndex, smoothArrowPath } from "../lib/diagramArrowsPath";
 import { buildArrowShape, emptyArrowShape } from "../lib/diagramArrowsShape";
 import {
@@ -30,6 +30,7 @@ import {
 } from "../lib/diagramArrows3d";
 import {
   arrowToolClickActions,
+  arrowToolRightClickAction,
   isDoubleClick,
   selectedArrow,
   type ArrowToolAction,
@@ -60,9 +61,43 @@ type LiveArrow = { arrow: DiagramArrow; base: GroundAt; body: THREE.Mesh; comets
 
 const EMPTY_GEOMETRY = new THREE.BufferGeometry();
 
+const OUTLINE = "arrowOutline";
+const OUTLINE_CREASE_DEG = 60;
+
+function disposeOutline(mesh: THREE.Mesh): void {
+  const outline = mesh.userData[OUTLINE] as THREE.LineSegments | undefined;
+  if (!outline) return;
+  outline.geometry.dispose();
+  mesh.remove(outline);
+  delete mesh.userData[OUTLINE];
+}
+
+function addOutline(mesh: THREE.Mesh, material: THREE.LineBasicMaterial): void {
+  disposeOutline(mesh);
+  if (mesh.geometry === EMPTY_GEOMETRY) return;
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, OUTLINE_CREASE_DEG), material);
+  outline.renderOrder = mesh.renderOrder + 1;
+  outline.userData.noScenePick = true;
+  markScreenOnly(outline);
+  mesh.add(outline);
+  mesh.userData[OUTLINE] = outline;
+}
+
+function outlineMaterial(arrow: Pick<DiagramArrow, "colour">, opacity = 1): THREE.LineBasicMaterial | null {
+  if (!arrowNeedsHalo(arrow.colour)) return null;
+  return new THREE.LineBasicMaterial({
+    color: getColour("--arrow-ink-halo"),
+    transparent: opacity < 1,
+    opacity,
+    toneMapped: false,
+  });
+}
+
 function setGeometry(mesh: THREE.Mesh, geometry: THREE.BufferGeometry | null): void {
   if (mesh.geometry !== EMPTY_GEOMETRY) mesh.geometry.dispose();
   mesh.geometry = geometry ?? EMPTY_GEOMETRY;
+  const material = mesh.userData.outlineMaterial as THREE.LineBasicMaterial | undefined;
+  if (material) addOutline(mesh, material);
 }
 
 function updateLive(item: LiveArrow, model: CityModel, seconds: number): void {
@@ -78,6 +113,8 @@ function liveMeshes(arrow: DiagramArrow, model: CityModel, groundAt: GroundAt, s
     new THREE.MeshBasicMaterial({ color: base, side: THREE.DoubleSide, toneMapped: false }),
   );
   body.renderOrder = 40;
+  const halo = outlineMaterial(arrow);
+  if (halo) body.userData.outlineMaterial = halo;
   const comets = new THREE.Mesh(
     EMPTY_GEOMETRY,
     new THREE.MeshBasicMaterial({
@@ -109,6 +146,8 @@ function disposeGroup(group: THREE.Group): void {
     if (child.userData[ARROW_GUMBALL]) disposeGumball(child as THREE.Group);
     else {
       const mesh = child as THREE.Mesh;
+      disposeOutline(mesh);
+      (mesh.userData.outlineMaterial as THREE.Material | undefined)?.dispose();
       if (mesh.geometry !== EMPTY_GEOMETRY) mesh.geometry?.dispose();
       (mesh.material as THREE.Material | undefined)?.dispose();
     }
@@ -141,6 +180,11 @@ function arrowMesh(
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 40;
   mesh.userData.noScenePick = true;
+  const halo = outlineMaterial(arrow, opacity);
+  if (halo) {
+    mesh.userData.outlineMaterial = halo;
+    addOutline(mesh, halo);
+  }
   return mesh;
 }
 
@@ -300,6 +344,7 @@ export function DiagramArrows3D({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let down: { x: number; y: number } | null = null;
+    let rightDown: { x: number; y: number } | null = null;
     let lastClick: ClickStamp | null = null;
     let dragging: DragState | null = null;
 
@@ -361,6 +406,7 @@ export function DiagramArrows3D({
     };
 
     const onDown = (event: PointerEvent) => {
+      if (event.button === 2) rightDown = { x: event.clientX, y: event.clientY };
       if (event.button !== 0) return;
       down = { x: event.clientX, y: event.clientY };
       const current = stateRef.current;
@@ -445,6 +491,14 @@ export function DiagramArrows3D({
     };
 
     const onUp = (event: PointerEvent) => {
+      if (event.button === 2) {
+        const start = rightDown;
+        rightDown = null;
+        if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_MAX_PX) return;
+        const action = arrowToolRightClickAction(stateRef.current);
+        if (action) dispatch(action);
+        return;
+      }
       if (event.button !== 0) return;
       const start = down;
       down = null;
@@ -475,7 +529,12 @@ export function DiagramArrows3D({
       canvas.releasePointerCapture?.(event.pointerId);
     };
 
+    const onContextMenu = (event: MouseEvent) => {
+      if (stateRef.current.draft) event.preventDefault();
+    };
+
     canvas.addEventListener("pointerdown", onDown, { capture: true });
+    canvas.addEventListener("contextmenu", onContextMenu);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onCancel);
@@ -484,6 +543,7 @@ export function DiagramArrows3D({
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onCancel);
+      canvas.removeEventListener("contextmenu", onContextMenu);
       setLock(false);
       canvas.style.cursor = "";
     };

@@ -14,6 +14,7 @@ export type SunHoursDirectWorkerRequest = {
   scaleMaxHours?: number;
   params: SunHoursSampleParams;
   window?: SunHoursWindow;
+  facadeFloors?: boolean;
 };
 
 export type SunHoursDirectWorkerMessage =
@@ -29,12 +30,12 @@ type WorkerScope = {
 const scope = self as unknown as WorkerScope;
 
 scope.onmessage = (event: MessageEvent<SunHoursDirectWorkerRequest>) => {
-  const { id, model, year, month, day, scaleMaxHours, params, window } = event.data;
+  const { id, model, year, month, day, scaleMaxHours, params, window, facadeFloors } = event.data;
   try {
     const onProgress = createThrottledProgress((fraction) => {
       scope.postMessage({ type: "progress", id, fraction: clampSunHoursProgress(fraction) });
     });
-    const overlay = assessDirectSunHoursOverlay(model as CityModel, year, month, day, scaleMaxHours, params, onProgress, window);
+    const overlay = assessDirectSunHoursOverlay(model as CityModel, year, month, day, scaleMaxHours, params, onProgress, window, facadeFloors);
     if (!overlay) scope.postMessage({ type: "empty", id });
     else scope.postMessage({ type: "done", id, overlay });
   } catch {
