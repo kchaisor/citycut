@@ -77,6 +77,10 @@ export const ARROW_COLOUR_TOKENS: Record<ArrowColour, ColourKey> = {
   amber: "--arrow-amber",
 };
 
+export function arrowNeedsHalo(colour: ArrowColour): boolean {
+  return colour === "ink";
+}
+
 export const DEFAULT_ARROW: ArrowDefaults = {
   style: "bold",
   colour: "ink",

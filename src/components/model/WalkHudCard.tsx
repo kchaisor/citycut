@@ -12,6 +12,8 @@ import {
   type WalkabilityResult,
 } from "../../lib/walkability";
 import { WALK_REACH_BANDS } from "../WalkPlanOverlay";
+import { THROUGH_BANDS } from "../ThroughPlanOverlay";
+import { ordinal, throughFace } from "../../lib/streetNetwork";
 import { AnalysisHudCard } from "./AnalysisHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
 
@@ -57,6 +59,93 @@ function Dial({ value, mark, label }: { value: number; mark: number; label: stri
         {value.toFixed(2)}
       </text>
     </svg>
+  );
+}
+
+function percent(share: number): string {
+  const pct = share * 100;
+  return pct >= 1 || pct === 0 ? `${Math.round(pct)}%` : "<1%";
+}
+
+const THROUGH_LABELS = ["Fewest routes", "Some", "Many", "Most routes"];
+
+function ThroughSection({ vm }: { vm: ModelPageViewModel }) {
+  const { walkability, tab } = vm;
+  const { through, throughRadius, site } = walkability;
+  const result = through.result;
+  const face = result && site.kind === "building" ? throughFace(result, site.ring) : null;
+  return (
+    <div className="ac-section through-section">
+      <span className="ac-kicker">Count routes across</span>
+      <div className="ac-seg ac-seg-2" role="group" aria-label="Through-movement radius">
+        {(
+          [
+            ["cut", "Whole cut"],
+            ["circle", "Walk circle"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className={throughRadius === value ? "ac-seg-btn is-on" : "ac-seg-btn"}
+            aria-pressed={throughRadius === value}
+            onClick={() => walkability.setThroughRadius(value)}
+          >
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      {through.counting ? (
+        <p className="ac-hint mono" role="status">
+          Counting routes {Math.round(through.progress * 100)}%
+        </p>
+      ) : null}
+      {result && result.pairs === 0 ? <p className="ac-hint">No routes to count here.</p> : null}
+      {result && result.top.length > 0 ? (
+        <>
+          <span className="ac-kicker">Top streets</span>
+          <ol className="through-top" aria-label="Busiest streets">
+            {result.top.map((street) => (
+              <li key={street.label}>
+                <span>{street.label}</span>
+                <span className="mono">{percent(street.share)} of routes</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+      {result ? (
+        <>
+          <span className="ac-kicker">Your site</span>
+          <p className="ac-note">
+            {face
+              ? `Faces ${face.label}, ${percent(face.share)} of routes, ${ordinal(face.rank)} of ${face.of} street pieces.`
+              : site.kind === "building"
+                ? "No counted street near this building."
+                : tab === "drawing"
+                  ? "Pick a building to see the street it faces."
+                  : "Open Drawing and pick a building to see the street it faces."}
+          </p>
+          <ul className="walk-legend through-legend" aria-label="Route share">
+            {THROUGH_BANDS.map((key, step) => (
+              <li key={key}>
+                <span className="walk-swatch" style={{ background: getColour(key) }} aria-hidden="true" />
+                <span>{THROUGH_LABELS[step]}</span>
+              </li>
+            ))}
+            <li>
+              <span className="walk-swatch" style={{ background: getColour("--through-edge") }} aria-hidden="true" />
+              <span>Edge, not counted</span>
+            </li>
+          </ul>
+          <p className="ac-note">
+            Shortest walks in metres between every pair of street ends{throughRadius === "circle" ? " in the walk circle" : ""}.
+            Street shape only, no footfall counts.
+          </p>
+          <p className="ac-note">Routes that leave the cut are not counted, so streets near the edge read low.</p>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -145,6 +234,16 @@ export function WalkHudCard({ vm }: { vm: ModelPageViewModel }) {
         <p className="ac-note">Both benchmarks are set for a {WALK_RADIUS_M} m walk.</p>
       ) : null}
       {note ? <p className="ac-hint">{note}</p> : null}
+      <label className="arrow-check">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={walkability.throughOn}
+          onChange={(event) => walkability.setThroughOn(event.target.checked)}
+        />
+        <span>Through-movement</span>
+      </label>
+      {walkability.throughOn ? <ThroughSection vm={vm} /> : null}
       {ready ? (
         <>
           <div className="ac-section">
@@ -176,7 +275,7 @@ export function WalkHudCard({ vm }: { vm: ModelPageViewModel }) {
           </div>
         </>
       ) : null}
-      {ready ? (
+      {ready && !walkability.throughOn ? (
         <div className="ac-section">
           <span className="ac-kicker">Walked</span>
           <ul className="walk-legend" aria-label="Walking distance">
@@ -194,7 +293,7 @@ export function WalkHudCard({ vm }: { vm: ModelPageViewModel }) {
       <div className="ac-section">
         <p className="ac-note">
           Pedshed 0.6: WA Liveable Neighbourhoods. Junctions 54 per km²: LEED v4 Neighborhood Development (140 per sq mi,
-          measured there over 800 m). Streets: Overture transportation (OpenStreetMap).
+          measured there over 800 m). Streets and names: Overture transportation (OpenStreetMap).
         </p>
       </div>
     </AnalysisHudCard>

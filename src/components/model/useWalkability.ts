@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BuildingFeat, CityModel, Pt } from "../../types";
+import { useThroughMovement, type ThroughMovement, type ThroughRadius } from "./useThroughMovement";
 import {
   WALK_RADIUS_M,
   clampWalkRadius,
@@ -25,12 +26,19 @@ export type Walkability = {
   pickBuilding: (building: BuildingFeat) => void;
   moveSite: (at: Pt) => void;
   resetSite: () => void;
+  throughOn: boolean;
+  throughRadius: ThroughRadius;
+  through: ThroughMovement;
+  setThroughOn: (on: boolean) => void;
+  setThroughRadius: (radius: ThroughRadius) => void;
 };
 
 export function useWalkability(model: CityModel, on: boolean): Walkability {
   const [site, setSite] = useState<WalkSite>(CENTRE);
   const [radiusM, setRadius] = useState(WALK_RADIUS_M);
   const [picking, setPicking] = useState(false);
+  const [throughOn, setThroughOn] = useState(false);
+  const [throughRadius, setThroughRadius] = useState<ThroughRadius>("cut");
 
   useEffect(() => {
     setSite(CENTRE);
@@ -71,5 +79,24 @@ export function useWalkability(model: CityModel, on: boolean): Walkability {
   const siteLabel = site.kind === "building" ? "Picked building" : moved ? "Moved on plan" : "Cut centre";
   const maxRadiusM = maxWalkRadiusAt(model, site.kind === "building" ? site.at : CENTRE.at);
 
-  return { site, siteLabel, radiusM, maxRadiusM, picking, result, setPicking, setRadiusM, pickBuilding, moveSite, resetSite };
+  const through = useThroughMovement(model, on && throughOn, throughRadius, site.at, radiusM);
+
+  return {
+    site,
+    siteLabel,
+    radiusM,
+    maxRadiusM,
+    picking,
+    result,
+    setPicking,
+    setRadiusM,
+    pickBuilding,
+    moveSite,
+    resetSite,
+    throughOn,
+    throughRadius,
+    through,
+    setThroughOn,
+    setThroughRadius,
+  };
 }

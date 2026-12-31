@@ -37,6 +37,8 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
     setBuildingsAsMesh,
     setFigureScale,
     solar,
+    sunHoursGround,
+    displayModel,
     sunStudyProgress,
     tab,
   } = vm;
@@ -44,7 +46,14 @@ export function ModelPageSidebarLeftB({ vm }: { vm: import("./useModelPage").Mod
   return (
     <>
             <div className="drawer-section" hidden={leftOpen !== "masterplan"}>
-              <MasterPlanPanel plan={masterPlan} />
+              <MasterPlanPanel
+                plan={masterPlan}
+                facadeSun={{
+                  on: Boolean(solar.sunHours && solar.facadeSun) && tab === "3d",
+                  records: sunHoursGround.overlay?.facade,
+                  buildings: displayModel.buildings,
+                }}
+              />
             </div>
 
             <div className="drawer-section" hidden={leftOpen !== "import"}>

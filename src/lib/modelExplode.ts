@@ -106,10 +106,12 @@ export function easeInOutCubic(x: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-export function explodeClockAt(from: number, target: 0 | 1, elapsedMs: number, reducedMotion: boolean): number {
+export const EXPLODE_MAX_FRAME_MS = EXPLODE_DURATION_MS / 8;
+
+export function explodeClockStep(clock: number, target: 0 | 1, frameMs: number, reducedMotion: boolean): number {
   if (reducedMotion) return target;
-  const travelled = Math.max(0, elapsedMs) / EXPLODE_DURATION_MS;
-  return target === 1 ? Math.min(1, from + travelled) : Math.max(0, from - travelled);
+  const travelled = Math.min(EXPLODE_MAX_FRAME_MS, Math.max(0, frameMs)) / EXPLODE_DURATION_MS;
+  return target === 1 ? Math.min(1, clock + travelled) : Math.max(0, clock - travelled);
 }
 
 export function layerOffsets(thicknesses: readonly number[], gapM: number, progress: number): number[] {

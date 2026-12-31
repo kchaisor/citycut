@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import type { Pt } from "../types";
-import { initialArrowToolState, type ArrowToolAction, type ArrowToolState } from "../lib/diagramArrowsTool";
+import { arrowToolRightClickAction, initialArrowToolState, type ArrowToolAction, type ArrowToolState } from "../lib/diagramArrowsTool";
 import { DiagramArrowsDrawing, useDrawingArrowClicks } from "./DiagramArrowsDrawing";
 import {
   haloMm,
@@ -11,7 +11,7 @@ import {
   type StrokeStyle,
 } from "../lib/drawingStyle";
 import { figureGroundModelPaths, scaleBarMetres } from "../lib/figureGround";
-import { circleRing, DEFAULT_SITE_FRAME_SHAPE } from "../lib/siteFrame";
+import { circleRing, DEFAULT_SITE_FRAME_SHAPE, pointInSiteFrame } from "../lib/siteFrame";
 import { openRing } from "../lib/geo";
 import { LINE_MM, screenPx } from "../lib/lineweights";
 import {
@@ -27,8 +27,20 @@ import type { BuildingFeat, CityModel, ImportedBuildingRef } from "../types";
 import type { SectionKnifeToolState } from "../lib/sectionKnife/state";
 import { SectionKnifePlanMarkers } from "./SectionKnifePlanMarkers";
 import { HeliodonPlanOverlay } from "./HeliodonPlanOverlay";
-import { WalkPlanMarks, WalkPlanReach } from "./WalkPlanOverlay";
-import type { WalkabilityResult } from "../lib/walkability";
+import { WalkPlanReach } from "./WalkPlanOverlay";
+import { WalkPlanTop, type ThroughOnPlan, type WalkOnPlan } from "./ThroughPlanOverlay";
+import { NeedsPlanMarks, NeedsPlanReach } from "./NeedsPlanOverlay";
+import { BikePlanOverlay } from "./BikePlanOverlay";
+import type { BikeLoad } from "./model/useBikeLinks";
+import type { NeedsResult } from "../lib/needs";
+import { WindowGapsPlanOverlay } from "./WindowGapsPlanOverlay";
+import type { WindowGapsResult } from "../lib/windowGaps";
+import { SkyAnglePlanOverlay } from "./SkyAnglePlanOverlay";
+import type { SkyAngle } from "./model/useSkyAngle";
+import { VistasPlan } from "./ProtectedViewPlanOverlay";
+import { RainPlanOverlay, type RainOnPlan } from "./RainPlanOverlay";
+import type { Vistas } from "./model/useVistas";
+import { OpenSpaceHeat, OpenSpaceSpot } from "./OpenSpacePlanOverlay";
 import { importedPlanShadowRings, planShadowRings, type PlanShadowInput } from "../lib/buildingShadows";
 import type { HeliodonDiagramInput } from "../lib/heliodonDiagram";
 import { modelFrameSize } from "../lib/modelFrame";
@@ -55,6 +67,7 @@ import type { SunHoursGroundGrid } from "../lib/sunHoursGroundPlan";
 
 const NO_SELECTION: readonly number[] = [];
 const NO_LANDMARKS: readonly LandmarkLabelSource[] = [];
+const NO_LANDMARK_NAMES: ReadonlyMap<number, string> = new Map();
 
 export type DrawingKind = "site" | "figure-ground" | "exploded-axo" | "isometric";
 
@@ -110,8 +123,21 @@ export function DrawingPlan({
   landmarkLabels = NO_LANDMARKS,
   diagramArrows = null,
   walk = null,
-  onWalkPick,
+  onBuildingPick,
   onWalkMove,
+  through,
+  needs = null,
+  rain = null,
+  openSpace = null,
+  bike = null,
+  windowGaps = null,
+  windowGapsPicked = null,
+  onGapPick,
+  skyAngle = null,
+  onSkyPick,
+  vistas = null,
+  onVistaPick,
+  landmarkNames = NO_LANDMARK_NAMES,
 }: {
   model: CityModel;
   kind?: DrawingKind;
@@ -139,9 +165,22 @@ export function DrawingPlan({
   sunHoursRoofPlanRaster?: SunHoursGroundRaster | null;
   landmarkLabels?: readonly LandmarkLabelSource[];
   diagramArrows?: { state: ArrowToolState; dispatch: Dispatch<ArrowToolAction> } | null;
-  walk?: Extract<WalkabilityResult, { status: "ready" }> | null;
-  onWalkPick?: ((building: BuildingFeat) => void) | null;
+  walk?: WalkOnPlan | null;
+  onBuildingPick?: ((building: BuildingFeat) => void) | null;
   onWalkMove?: ((at: Pt) => void) | null;
+  through?: ThroughOnPlan | null;
+  needs?: Extract<NeedsResult, { status: "ready" }> | null;
+  rain?: RainOnPlan | null;
+  openSpace?: import("./model/useOpenSpace").OpenSpace | null;
+  bike?: Extract<BikeLoad, { state: "ready" }> | null;
+  windowGaps?: WindowGapsResult | null;
+  windowGapsPicked?: number | null;
+  onGapPick?: ((at: Pt) => void) | null;
+  skyAngle?: SkyAngle | null;
+  onSkyPick?: ((at: Pt) => void) | null;
+  vistas?: Vistas | null;
+  onVistaPick?: ((at: Pt, building: BuildingFeat | null) => void) | null;
+  landmarkNames?: ReadonlyMap<number, string>;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [arrowHover, setArrowHover] = useState<Pt | null>(null);
@@ -412,6 +451,9 @@ export function DrawingPlan({
       onDoubleClick={() => {
         if (!arrowToolOn) applyView(fitted);
       }}
+      onContextMenu={(event) => {
+        if (arrowToolOn && diagramArrows?.state.draft) event.preventDefault();
+      }}
       onMouseDown={(event) => {
         event.preventDefault();
         window.getSelection?.()?.removeAllRanges?.();
@@ -450,11 +492,16 @@ export function DrawingPlan({
         if (arrowToolOn && isClick(event.clientX - start.px, event.clientY - start.py)) {
           if (onViewportChange) onViewportChange(start.view);
           else setInternalView(start.view);
+          if (event.button === 2) {
+            const action = arrowToolRightClickAction(diagramArrows!.state);
+            if (action) diagramArrows!.dispatch(action);
+            return;
+          }
           arrowClick(event.clientX, event.clientY);
           return;
         }
         const pickSunStudy = study && onSunStudyPick;
-        if (!pickSunStudy && !onImportedPick && !onWalkPick) return;
+        if (!pickSunStudy && !onImportedPick && !onBuildingPick && !onGapPick && !onSkyPick && !onVistaPick && !openSpace?.picking) return;
         if (!isClick(event.clientX - start.px, event.clientY - start.py)) return;
         const ctm = svg.getScreenCTM?.();
         let x: number;
@@ -470,9 +517,18 @@ export function DrawingPlan({
         }
         if (onViewportChange) onViewportChange(start.view);
         else setInternalView(start.view);
-        if (onWalkPick) {
-          const walkHit = pickBuilding(model.buildings, [x, -y]);
-          if (walkHit) onWalkPick(walkHit);
+        if (onVistaPick) {
+          onVistaPick([x, -y], pickBuilding(model.buildings, [x, -y]));
+          return;
+        }
+        if (onBuildingPick) {
+          const hit = pickBuilding(model.buildings, [x, -y]);
+          if (hit) onBuildingPick(hit);
+          return;
+        }
+        const pointPick = (openSpace?.picking ? openSpace.pickAt : null) ?? onSkyPick ?? onGapPick;
+        if (pointPick) {
+          pointPick([x, -y]);
           return;
         }
         if (!pickSunStudy) {
@@ -609,7 +665,9 @@ export function DrawingPlan({
                 scaleMaxHours={sunHoursGroundScaleMax || sunHoursGroundGrid.maxSunHours}
               />
             )}
-            {walk ? <WalkPlanReach result={walk} /> : null}
+            {openSpace?.result ? <OpenSpaceHeat result={openSpace.result} /> : null}
+            {walk && !through ? <WalkPlanReach result={walk} /> : null}
+            {needs ? <NeedsPlanReach result={needs} framePathD={framePathD} /> : null}
             {plan.buildings.map((building, index) => (
               <path
                 key={`b${index}`}
@@ -690,11 +748,25 @@ export function DrawingPlan({
                 viewWidthM={view.w}
               />
             ) : null}
+            {rain ? <RainPlanOverlay rain={rain} model={model} paper={canvas} /> : null}
+            {bike ? <BikePlanOverlay load={bike} framePathD={framePathD} planScale={planScale} /> : null}
             <path d={framePathD} fill="none" {...screenPenAttrs(style.frame, "miter")} />
-            {walk ? <WalkPlanMarks result={walk} svgRef={svgRef} onMove={onWalkMove} /> : null}
-            {heliodon && (
-              <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />
-            )}
+            {vistas ? <VistasPlan vistas={vistas} model={model} landmarkNames={landmarkNames} planScale={planScale} paper={canvas} /> : null}
+            {skyAngle?.scene ? (
+              <SkyAnglePlanOverlay scene={skyAngle.scene} section={skyAngle.section} allWalls={skyAngle.allWalls} />
+            ) : null}
+            {openSpace?.spot ? <OpenSpaceSpot spot={openSpace.spot} /> : null}
+            {windowGaps ? <WindowGapsPlanOverlay result={windowGaps} picked={windowGapsPicked} planScale={planScale} /> : null}
+            <WalkPlanTop walk={walk} through={through} svgRef={svgRef} onMove={onWalkMove} framePathD={framePathD} />
+            {needs ? (
+              <NeedsPlanMarks
+                result={needs}
+                framePathD={framePathD}
+                planScale={planScale}
+                inCut={(place) => pointInSiteFrame(place.at, model.sideM, frameShape, frameSize)}
+              />
+            ) : null}
+            {heliodon && <HeliodonPlanOverlay input={heliodon} planScale={planScale} sideM={model.sideM} sunStudy={study} />}
             {study && annotations}
             {estLabels.length > 0 && (
               <g className="sun-study-est" aria-hidden="true" fontFamily="Helvetica, Arial, sans-serif">

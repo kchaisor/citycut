@@ -291,3 +291,13 @@ describe("polygonOffset", () => {
     expect(pathFilleted).toBeLessThan(pathSharp * 1.1);
   });
 });
+
+describe("square offset joins", () => {
+  it("keeps inside corners square instead of rounding them", () => {
+    const jog: MultiPolygon = [[[[0, 0], [100, 0], [100, 60], [52, 60], [52, 64], [0, 64], [0, 0]]]];
+    const round = offsetMultiPolygon(jog, -14);
+    const square = offsetMultiPolygon(jog, -14, "square");
+    expect(round[0]![0]!.length).toBeGreaterThan(8);
+    expect(square[0]![0]!.length).toBeLessThanOrEqual(7);
+  });
+});

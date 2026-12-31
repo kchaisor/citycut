@@ -4,6 +4,7 @@ import { DEFAULT_ARROW } from "./diagramArrows";
 import {
   arrowKeyContext,
   arrowToolClickActions,
+  arrowToolRightClickAction,
   isDoubleClick,
   arrowToolKeyAction,
   arrowToolReducer,
@@ -121,6 +122,16 @@ describe("arrow tool reducer", () => {
 });
 
 describe("arrow tool clicks", () => {
+  it("right-click finishes a draft, or drops one too short to keep", () => {
+    const drafting = run(ACTIVE, { type: "beginDraft" }, { type: "addPoint", point: [0, 0] });
+    expect(arrowToolRightClickAction(ACTIVE)).toBeNull();
+    expect(arrowToolRightClickAction(drafting)).toEqual({ type: "escape" });
+    const ready = run(drafting, { type: "addPoint", point: [10, 0] });
+    const done = run(ready, arrowToolRightClickAction(ready)!);
+    expect(done.draft).toBeNull();
+    expect(done.arrows).toHaveLength(1);
+  });
+
   it("starts a draft on empty ground when nothing is selected", () => {
     expect(arrowToolClickActions(ACTIVE, { ground: [5, 5], hit: null })).toEqual([{ type: "beginDraft" }, { type: "addPoint", point: [5, 5] }]);
   });

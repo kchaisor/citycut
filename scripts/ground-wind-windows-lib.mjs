@@ -2,32 +2,38 @@ export const GROUND_WIND_WINDOW_CSS_PX = 200;
 export const GROUND_WIND_WINDOW_STEP_CSS_PX = 100;
 export const GROUND_WIND_WINDOW_MIN_GROUND = 0.15;
 export const GROUND_WIND_WINDOW_MIN_RATIO = 0.35;
+export const GROUND_WIND_TRAIL_PX = 48;
+export const GROUND_WIND_MIN_GROUND_LUMA = 60;
 
-export function groundWindPixelClass(r, g, b) {
-  if (b - r > 50 && b > 110) return "trail";
-  if (r - b > 90 && r > 150 && g < r - 40) return "trail";
-  if (Math.abs(r - g) < 12 && Math.abs(g - b) < 14 && r >= 160 && r <= 200) return "ground";
-  return "other";
+export function groundWindMasks(frames, width, height, opts = {}) {
+  const { bare, on } = frames;
+  const trailPx = opts.trailPx ?? GROUND_WIND_TRAIL_PX;
+  const minLuma = opts.minGroundLuma ?? GROUND_WIND_MIN_GROUND_LUMA;
+  const blocked = opts.blocked;
+  const ground = new Uint8Array(width * height);
+  const trail = new Uint8Array(width * height);
+  for (let i = 0, p = 0; i < width * height; i++, p += 4) {
+    if (blocked?.[i] || (bare[p] + bare[p + 1] + bare[p + 2]) / 3 < minLuma) continue;
+    ground[i] = 1;
+    const diff = Math.abs(on[p] - bare[p]) + Math.abs(on[p + 1] - bare[p + 1]) + Math.abs(on[p + 2] - bare[p + 2]);
+    if (diff > trailPx) trail[i] = 1;
+  }
+  return { ground, trail };
 }
 
-export function groundWindDrawnWindows(rgba, width, height, scale = 1, opts = {}) {
+export function groundWindWindows(masks, width, height, scale = 1, opts = {}) {
+  const { ground, trail } = masks;
   const win = Math.round((opts.windowCssPx ?? GROUND_WIND_WINDOW_CSS_PX) * scale);
   const step = Math.round((opts.stepCssPx ?? GROUND_WIND_WINDOW_STEP_CSS_PX) * scale);
   const minGround = opts.minGround ?? GROUND_WIND_WINDOW_MIN_GROUND;
   const minRatio = opts.minRatio ?? GROUND_WIND_WINDOW_MIN_RATIO;
-  const minYCss = opts.minYCssPx ?? 0;
-  const minYBuf = Math.round(minYCss * scale);
-  const trail = new Uint8Array(width * height);
-  const ground = new Uint8Array(width * height);
-  for (let i = 0, p = 0; i < width * height; i++, p += 4) {
-    const cls = groundWindPixelClass(rgba[p], rgba[p + 1], rgba[p + 2]);
-    if (cls === "trail") trail[i] = ground[i] = 1;
-    else if (cls === "ground") ground[i] = 1;
-  }
+  const minYBuf = Math.round((opts.minYCssPx ?? 0) * scale);
+  const minXBuf = Math.round((opts.minXCssPx ?? 0) * scale);
   const windows = [];
   for (let y0 = 0; y0 + win <= height; y0 += step) {
     if (y0 < minYBuf) continue;
     for (let x0 = 0; x0 + win <= width; x0 += step) {
+      if (x0 < minXBuf) continue;
       let g = 0;
       let t = 0;
       for (let y = y0; y < y0 + win; y++) {

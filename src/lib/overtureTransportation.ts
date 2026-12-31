@@ -49,6 +49,7 @@ type LinePart = {
   spec: NonNullable<ReturnType<typeof roadSpecFromOvertureSegment>>;
   service: string | null;
   key: string | null;
+  name?: string;
 };
 
 function partsFromTile(
@@ -88,6 +89,7 @@ function partsFromTile(
     const underground = hidden(props);
     const service = serviceKindOfSegment(props);
     const key = osmWayKey(props);
+    const name = typeof props["@name"] === "string" && props["@name"].trim() ? props["@name"].trim() : undefined;
     const street = spec.kind === "road" && spec.grade !== "path" && !service;
     for (const coordinates of lineStrings) {
       if (key && street) {
@@ -98,7 +100,7 @@ function partsFromTile(
         const visible = clipLineToGroundVisible(line, underground);
         for (const piece of visible) {
           if (polylineLength(piece) < 1) continue;
-          parts.push({ id: `${id}:${x}:${y}:${parts.length}`, line: piece, spec, service, key });
+          parts.push({ id: `${id}:${x}:${y}:${parts.length}`, line: piece, spec, service, key, ...(name ? { name } : {}) });
         }
       }
     }
@@ -160,6 +162,7 @@ export async function fetchOvertureTransportationForCut(
         ...(part.spec.grade ? { grade: part.spec.grade } : {}),
         ...(part.service && part.spec.kind === "road" ? { service: part.service } : {}),
         ...(isMotorwayHighway(part.spec.highway) ? { motorway: true as const } : {}),
+        ...(part.name ? { name: part.name } : {}),
       });
     }
   }

@@ -48,8 +48,13 @@ export function sunHoursOverlayForBuildings(
   const picked = new Set(buildingIds.map((id) => Number(id)));
   const roofs = pickFaceRanges(overlay.roofPositions, overlay.roofColors, overlay.roofRanges, picked);
   const walls = pickFaceRanges(overlay.wallPositions, overlay.wallColors, overlay.wallRanges, picked);
+  const lines =
+    overlay.facadeLinePositions && overlay.facadeLineRanges
+      ? pickFaceRanges(overlay.facadeLinePositions, overlay.facadeLinePositions, overlay.facadeLineRanges, picked)
+      : null;
   return {
     ...overlay,
+    ...(lines ? { facadeLinePositions: lines.positions, facadeLineRanges: lines.ranges } : {}),
     positions: walls.positions,
     colors: walls.colors,
     roofPositions: roofs.positions,

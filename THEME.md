@@ -85,6 +85,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--lh-title` | Title step of the type scale: Site Intelligence Overview KPI values. | `20px` |
 | `--control-sm` | 28 px control: the Set use select in the imported building popover. Also: Control heights: date options and the time readout (24), mode and overlay chips and the play button (28). | `28px` |
 | `--control-md` | 32 px control: eye toggles in Buildings › Import, the imported-building checkbox row. | `32px` |
+| `--control-lg` | 44 px control: the full-width Create model button on a phone (640 px wide or less). | `44px` |
 | `--row-imported-building` | Height of one imported building row in Buildings › Import. | `48px` |
 | `--hud-card-head` | Height of the header row on every right-hand analysis card (Solar Study, Wind Rose, Viewshed Walk) and of folded Site Intelligence; the row is also the card's fold toggle. | `48px` |
 | `--radius-xs` | Swatches and checkboxes / rows and segments / segment tracks and selects, in Buildings › Import and the imported building popover. | `4px` |
@@ -217,6 +218,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--height-band-6` | `#243B52` | 3D Height view style and its key: buildings 51+ storeys (recorded storeys, else height ÷ 3 m). |
 | `--site-building` | `#FFF500` | Buildings on the searched property: site plan, 3D, Rhino `Buildings::Site`, and Illustrator Site buildings layer. Manual-height amber and uniform colour apply to non-site buildings only; site buildings stay yellow unless manual-height tint is on for that building (manual wins in 3D). |
 | `--proposed-building` | `#DCE6F2` | Master plan buildings generated in a parcel: 3D, site plan, Rhino `Proposed` layer and the Illustrator Proposed layer. |
+| `--proposed-core` | `#8A97A8` | Lift and stair cores in master plan blocks, rising above the roof in 3D, the site plan and exports. |
 | `--masterplan-parcel` | `#2F7DE1` | Master plan parcel outlines and the corners of a parcel being drawn, in 3D and on the site plan. |
 | `--imported-massing` | `#FFFFFF` | Fallback fill for imported .3dm massing in 3D, Drawing (site plan, figure-ground, exploded axo, isometric), .ai and .3dm, used only when a building has no colour set. Imported buildings normally take their use colour (`--use-unclassified` with no use), or the file colour from the Colour picker in Import (stored with the model). |
 | `--imported-massing-upper-stroke` | `#6E6E6E` | Solid linework for upper roof/setback outlines inside imported footprints. |
@@ -438,6 +440,80 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--walk-junction-4` | `#C2185B` | Walkability: 4+ way junction dots on the plan. |
 | `--walk-circle` | `#24221C` | Walkability: dashed walk circle and the draggable site marker on the plan. |
 | `--walk-dial-track` | `#3A3A3A` | Walkability: unfilled track of the pedshed half-dial on the card. |
+| `--through-shade` | `#101218` | Through-movement: dark wash laid over the plan while route shares show. |
+| `--through-0` | `#34405E` | Through-movement: fewest routes (dimmest street). |
+| `--through-1` | `#4A78A8` | Through-movement: second step of route share. |
+| `--through-2` | `#E8943A` | Through-movement: third step of route share. |
+| `--through-3` | `#FFE45C` | Through-movement: most routes (brightest street). |
+| `--through-edge` | `#5C5C5C` | Through-movement: streets within 100 m of the cut edge, not shaded. |
+| `--protect-cone` | `#F5D76E` | Protected view: light wedge of the view cone on the plan. |
+| `--protect-edge` | `#B8901C` | Protected view: cone edges and viewer dot. |
+| `--protect-landmark` | `#2F6FDE` | Protected view: outline of the landmark. |
+| `--protect-front` | `#D7263D` | Protected view: building in front that blocks the landmark. |
+| `--protect-behind` | `#F28C28` | Protected view: building behind that shows above the landmark's skyline. |
+| `--rain-flow-0` | `#9CC9E8` | Rain: smallest flow lines (catchment just over 2,000 m²). |
+| `--rain-flow-1` | `#5DA5DA` | Rain: second step of flow catchment. |
+| `--rain-flow-2` | `#2A7AC2` | Rain: third step of flow catchment. |
+| `--rain-flow-3` | `#0B4F9C` | Rain: largest flow lines. |
+| `--rain-pool-0` | `#F3E08A` | Rain: pool under 0.1 m, nuisance (about kerb height). |
+| `--rain-pool-1` | `#F2A541` | Rain: pool 0.1 to 0.3 m, hard to walk through. |
+| `--rain-pool-2` | `#E0603A` | Rain: pool 0.3 to 0.5 m, unsafe for small cars. |
+| `--rain-pool-3` | `#A3213A` | Rain: pool over 0.5 m, unsafe for cars, children and older people. |
+| `--rain-catchment` | `#CFE0EE` | Rain: area draining to your site. |
+| `--rain-site` | `#1C1C22` | Rain: picked building outline. |
+| `--rain-flood` | `#7B4FA0` | Rain: official flood overlay (Vic SBO, LSIO, FO; NSW flood planning area). |
+| `--rain-wet` | `#D9480F` | Rain: sides of your site where water arrives. |
+| `--needs-food` | `#E07A1F` | 15-min needs: food places on the plan and their card icon. |
+| `--needs-health` | `#D7263D` | 15-min needs: health places. |
+| `--needs-school` | `#2E6FD8` | 15-min needs: schools. |
+| `--needs-childcare` | `#9B5DE5` | 15-min needs: childcare. |
+| `--needs-park` | `#3A9A4A` | 15-min needs: parks and playgrounds. |
+| `--needs-transport` | `#0F7C9E` | 15-min needs: stations and stops. |
+| `--needs-shops` | `#B8860B` | 15-min needs: everyday shops. |
+| `--needs-band-0` | `#FFD166` | 15-min needs: streets within a 5 minute walk (plan tint) and its legend swatch. |
+| `--needs-band-1` | `#F4A261` | 15-min needs: streets within 10 minutes. |
+| `--needs-band-2` | `#E76F51` | 15-min needs: streets within 15 minutes. |
+| `--bike-path` | `#2E8B57` | Bike links: off-road bike paths on the plan and the card bar. |
+| `--bike-protected` | `#1565C0` | Bike links: protected lanes. |
+| `--bike-painted` | `#42A5F5` | Bike links: painted lanes. |
+| `--bike-shared` | `#9E9D24` | Bike links: shared or quiet streets. |
+| `--bike-gap` | `#E53935` | Bike links: breaks between bike routes, drawn as short lines with their length. |
+| `--bike-road-missing` | `#FF8F00` | Bike links: main roads with no bike lane (dashed). |
+| `--gap-band-0` | `#D7263D` | Window gaps: walls under 9 m from the wall opposite (inside Victoria's 9 m overlooking distance), or below the NSW ADG separation. Plan wall line, gap line and legend swatch. |
+| `--gap-band-1` | `#F46036` | Window gaps: walls 9 to 12 m from the wall opposite. |
+| `--gap-band-2` | `#F2C14E` | Window gaps: walls 12 to 18 m from the wall opposite. |
+| `--gap-band-3` | `#5FAD8E` | Window gaps: walls 18 to 24 m from the wall opposite. |
+| `--gap-band-4` | `#3A7CA5` | Window gaps: walls over 24 m from the wall opposite, or meeting the NSW ADG separation. |
+| `--gap-open` | `#B8B4AA` | Window gaps: walls with no facing wall within 40 m (thin plan line and legend swatch). |
+| `--gap-pick` | `#24221C` | Window gaps: picked wall outline, gap labels and their halo text on the plan. |
+| `--open-band-0` | `#2E4A87` | Open space: ground that sees the least (under 500 m² at 100 m reach). Plan cell fill and legend swatch. |
+| `--open-band-1` | `#5B8DBE` | Open space: ground that sees 500 to 2,000 m² at 100 m reach. |
+| `--open-band-2` | `#E6DDB8` | Open space: ground that sees 2,000 to 5,000 m² at 100 m reach. |
+| `--open-band-3` | `#F2A65A` | Open space: ground that sees 5,000 to 12,000 m² at 100 m reach. |
+| `--open-band-4` | `#D9532B` | Open space: ground that sees the most (over 12,000 m² at 100 m reach). Bands scale with the reach. |
+| `--open-spot` | `#24221C` | Open space: the picked spot's dot and view outline. |
+| `--sky-band-0` | `#5FAD8E` | Sky angle: walls whose sky angle is under 25° (BRE test passed). Plan wall line and legend swatch. |
+| `--sky-band-1` | `#F2C14E` | Sky angle: walls with a sky angle of 25 to 35°. |
+| `--sky-band-2` | `#F46036` | Sky angle: walls with a sky angle of 35 to 45°. |
+| `--sky-band-3` | `#D7263D` | Sky angle: walls with a sky angle over 45°. |
+| `--sky-open` | `#B8B4AA` | Sky angle: walls with no building within 100 m (thin plan line and legend swatch). |
+| `--sky-window` | `#24221C` | Sky angle: picked window dot and dashed section line on the plan, and the window dot in the card section. |
+| `--facade-sun-floor-line` | `#24221C` | Facade sun: thin floor lines on the 3D walls while Facade sun is on. |
+| `--facade-sun-3h` | `#E9A53A` | Facade sun: wall bands with 3 h or more of sun, 21 Jun 9am–3pm. |
+| `--facade-sun-2h` | `#F5DC94` | Facade sun: wall bands with 2 to 3 h. |
+| `--facade-sun-under` | `#B9C2CC` | Facade sun: wall bands with under 2 h. |
+| `--facade-sun-roof` | `#FFFFFF` | Facade sun: roofs of the coloured buildings, kept plain. |
+| `--sky-sight` | `#D7263D` | Sky angle: sight line from the window to the top of the worst obstruction, on the plan and in the card section. |
+| `--sky-rule` | `#1565C0` | Sky angle: dashed 25° line in the card section. |
+| `--sky-section-ground` | `#8A877F` | Sky angle: ground line in the card section. |
+| `--sky-section-own` | `#5A5852` | Sky angle: the picked building in the card section. |
+| `--sky-section-building` | `#8A877F` | Sky angle: buildings along the section in the card. |
+| `--sky-section-worst` | `#B23A48` | Sky angle: the building that sets the sky angle, in the card section. |
+| `--vista-landmark` | `#C2185B` | Vistas: sight lines closed by a Wikidata landmark, the landmark's fill on the plan and its swatch. |
+| `--vista-building` | `#F2994A` | Vistas: sight lines closed by a building, and the building's fill. |
+| `--vista-park` | `#3A9A4A` | Vistas: sight lines closed by a green area, and its outline. |
+| `--vista-leaves` | `#7C8FCB` | Vistas: sight lines that reach the cut edge, with an arrow. |
+| `--vista-highlight` | `#24221C` | Vistas: the picked terminator's outline and sight lines, and landmark names on the plan. |
 | `--section-knife-cut-edge` | `#FFF500` | Section Knife: live cut edge outline in the 3D view (same yellow as `--accent`). |
 | `--section-knife-handle-hover` | `#FFFFA8` | Section Knife: gizmo handle and rotate ring hover highlight. |
 | `--section-knife-poche` | `#000000` | Section Knife: solid poché on clipped cap faces. |
@@ -449,6 +525,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--arrow-green` | `#3F8F5F` | Diagram arrows: green swatch. |
 | `--arrow-amber` | `#D9A300` | Diagram arrows: amber swatch. |
 | `--arrow-handle` | `#FFF500` | Diagram arrows: handles on the selected arrow's points (same yellow as `--accent`). |
+| `--arrow-ink-halo` | `#ECEAE4` | Diagram arrows: thin outline on ink arrows in 3D and on the menu's style previews, so they read on the dark background (same as `--ink`). |
 | `--section-knife-elevation-fill` | `#C8C8C8` | Section Knife: terrain fill in the live section panel. |
 | `--section-knife-elevation-sky` | `#F5F5F2` | Section Knife: background of the live section panel chart. |
 | `--section-knife-elevation-ground` | `#1E1D1B` | Section Knife: ground poché in the live section panel. |

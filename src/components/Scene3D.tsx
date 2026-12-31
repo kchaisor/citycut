@@ -13,8 +13,9 @@ import {
 import * as THREE from "three";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
 import { addBuildingEdges } from "../lib/buildingEdges";
-import { attachScenePointPick } from "../lib/buildingPick";
+import { attachScenePointHover, attachScenePointPick } from "../lib/buildingPick";
 import { attachSceneInspectPick, type SceneInspectWorld, type SceneSelection } from "../lib/sceneInspectPick";
 import { buildCityGroup, disposeObject } from "../lib/buildCity";
 import { basePlinthBottomY, terrainTint } from "../lib/terrain";
@@ -114,6 +115,7 @@ import {
   sunHoursGroundShown,
   sunHoursOverlayForBuildings,
 } from "../lib/sunHoursPicked";
+import { proposedBuildingIds } from "../lib/facadeSun";
 import type { SunHoursDirectOverlay } from "../lib/sunHoursDirectAssess";
 import type { SunHoursGroundGrid } from "../lib/sunHoursGroundPlan";
 import { SectionKnifeScene } from "./SectionKnifeScene";
@@ -164,7 +166,7 @@ import {
   EXPLODE_LAYER_LABELS,
   easeInOutCubic as explodeEase,
   boundaryLabelAnchor,
-  explodeClockAt,
+  explodeClockStep,
   explodedBounds,
   explodeFit,
   explodeLabelOpacity,
@@ -318,7 +320,7 @@ const EXPLODE_GROUND_FILL_NAME = "ExplodeGroundFill";
 const EXPLODE_OUTLINES_NAME = "ExplodeOutlines";
 const EXPLODE_CORNERS_NAME = "ExplodeCorners";
 
-type ExplodeRun = { target: 0 | 1; from: number; startedAtMs: number };
+type ExplodeRun = { target: 0 | 1; lastFrameMs: number };
 
 function explodeViewRect(canvas: HTMLCanvasElement, size: { width: number; height: number }): ScreenRect {
   const shown = canvasScreenRect(canvas);
@@ -353,7 +355,13 @@ export function buildExplodeGroundFill(
     if (road.name !== "Roads" || road.userData.exportLayer !== GROUND_ROADS_LAYER || !(road instanceof THREE.Mesh)) continue;
     const position = (road.geometry as THREE.BufferGeometry).getAttribute("position");
     const colours = new Float32Array(position.count * 3);
-    for (let index = 0; index < position.count; index++) colours.set(terrainTint(terrain, position.getY(index)), index * 3);
+    const low = terrainTint(terrain, terrain.min);
+    const high = terrainTint(terrain, terrain.max);
+    const span = Math.max(terrain.max - terrain.min, 0.001);
+    for (let index = 0; index < position.count; index++) {
+      const u = Math.min(1, Math.max(0, (position.getY(index) - terrain.min) / span));
+      for (let channel = 0; channel < 3; channel++) colours[index * 3 + channel] = low[channel] + (high[channel] - low[channel]) * u;
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", position);
     geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
@@ -567,7 +575,7 @@ export function ExplodeLayers({
     seenSnapKey.current = snapKey;
     if (introActive || (snapped && target === 0)) rt.clock = 0;
     else if (snapped && snapKey !== 0 && target === 1) rt.clock = 1;
-    if (introActive || snapped || run.current?.target !== target) run.current = { target, from: rt.clock, startedAtMs: nowMs };
+    if (introActive || snapped || run.current?.target !== target) run.current = { target, lastFrameMs: nowMs };
     if (target === 0 && rt.clock === 0 && rt.progress === 0) {
       dropGroundFill();
       dropOutlines();
@@ -582,7 +590,8 @@ export function ExplodeLayers({
       measured.current = { city, key: measureKey };
     }
     const before = rt.progress;
-    rt.clock = explodeClockAt(run.current.from, target, nowMs - run.current.startedAtMs, prefersReducedMotion());
+    rt.clock = explodeClockStep(rt.clock, target, nowMs - run.current.lastFrameMs, prefersReducedMotion());
+    run.current.lastFrameMs = nowMs;
     rt.progress = explodeEase(rt.clock);
     if (terrain && rt.progress > 0 && groundFill.current?.city !== city) {
       const fill = buildExplodeGroundFill(city, terrain);
@@ -920,15 +929,33 @@ function SceneInspectPickLayer({
   return null;
 }
 
-function ScenePointLayer({ onScenePoint }: { onScenePoint: (east: number, north: number, up: number) => void }) {
+function ScenePointLayer({
+  onScenePoint,
+  onSceneHover,
+}: {
+  onScenePoint: (east: number, north: number, up: number) => void;
+  onSceneHover?: ((at: [number, number] | null) => void) | null;
+}) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
+  const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(
     () =>
       attachScenePointPick(gl.domElement, camera, scene, (point) => onScenePoint(point.x, -point.z, point.y)),
     [camera, gl.domElement, scene, onScenePoint],
   );
+  useLayoutEffect(() => {
+    if (!onSceneHover) return;
+    const detach = attachScenePointHover(gl.domElement, camera, scene, (point) => {
+      onSceneHover(point ? [point.x, -point.z] : null);
+      invalidate();
+    });
+    return () => {
+      detach();
+      onSceneHover(null);
+    };
+  }, [camera, gl.domElement, scene, onSceneHover, invalidate]);
   return null;
 }
 
@@ -976,6 +1003,41 @@ function HeightEditOverlayLayer({
       mounted.restore();
     };
   }, [buildingIds, cityRoot, colourMode, model, invalidate]);
+  return null;
+}
+
+function BlockDragLayer({ handles, onCommit }: { handles: BlockEditHandles; onCommit: (drag: BlockDrag) => void }) {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const get = useThree((state) => state.get);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(
+    () =>
+      attachBlockDrag(
+        gl.domElement,
+        camera,
+        handles,
+        (on) => {
+          const controls = get().controls as OrbitControlsImpl | null;
+          if (controls) controls.enabled = on;
+        },
+        onCommit,
+        invalidate,
+      ),
+    [gl.domElement, camera, handles, get, onCommit, invalidate],
+  );
+  useEffect(() => invalidate(), [handles.shape, invalidate]);
+  return <primitive object={handles.root} />;
+}
+
+function PlaybackTicker({ playback, playing }: { playback: { tick: (nowMs: number) => boolean }; playing: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (playing) invalidate();
+  }, [playing, invalidate]);
+  useFrame(() => {
+    if (playback.tick(performance.now())) invalidate();
+  });
   return null;
 }
 
@@ -1064,6 +1126,7 @@ function City({
   solarDiagramOn,
   directSunHoursOn,
   sunHoursPickedOnly,
+  sunHoursColourKey,
   solarNeutralFill,
   solarGreyscale,
   solarShadowsActive,
@@ -1103,6 +1166,7 @@ function City({
   solarDiagramOn: boolean;
   directSunHoursOn: boolean;
   sunHoursPickedOnly: boolean;
+  sunHoursColourKey?: string;
   solarNeutralFill: string;
   solarGreyscale: boolean;
   solarShadowsActive: boolean;
@@ -1149,7 +1213,9 @@ function City({
     [uniformBuildings, colourBySource, colourByHeight],
   );
   const cutKey = modelCutSiteId(model.center, model.sideM);
-  const group = useMemo(() => {
+  const cityModel = model.masterPlanBase ?? model;
+  const baseCity = useMemo(() => {
+    const model = cityModel;
     const introStagger = shouldRunIntroTransition() && !introSkip;
     const city = buildCityGroup(model, { uniformBuildings, colourBySource, colourByHeight, highlightManual, introStagger });
     const plinth = city.getObjectByName("BasePlinth");
@@ -1191,32 +1257,65 @@ function City({
       markScreenOnly(cutRing);
       city.add(cutRing);
     }
-    return city;
+    return { city, kids: [...city.children] };
   }, [
     cutKey,
-    model.center,
-    model.sideM,
-    model.frameShape,
-    model.layers,
-    model.buildings,
-    model.roads,
-    model.tramLines,
-    model.areas,
-    model.carParks,
-    model.trees,
-    model.terrain,
-    model.contours,
-    model.contourLayer,
-    model.siteBoundaryLines,
-    model.siteBuildingIds,
-    model.blocks,
-    model.nswRoadSurface,
+    cityModel.center,
+    cityModel.sideM,
+    cityModel.frameShape,
+    cityModel.layers,
+    cityModel.buildings,
+    cityModel.roads,
+    cityModel.tramLines,
+    cityModel.areas,
+    cityModel.carParks,
+    cityModel.trees,
+    cityModel.terrain,
+    cityModel.contours,
+    cityModel.contourLayer,
+    cityModel.siteBoundaryLines,
+    cityModel.siteBuildingIds,
+    cityModel.blocks,
+    cityModel.nswRoadSurface,
     uniformBuildings,
     colourBySource,
     colourByHeight,
     highlightManual,
     introSkip,
   ]);
+  const proposedKids = useMemo(() => {
+    if (!model.masterPlanBase) return [];
+    const base = model.masterPlanBase;
+    const baseIds = new Set(base.areas.map((area) => area.id));
+    const proposed = buildCityGroup(
+      {
+        ...base,
+        buildings: model.buildings.filter((building) => building.proposed),
+        areas: model.areas.filter((area) => !baseIds.has(area.id)),
+        roads: [],
+        tramLines: [],
+        trees: [],
+        blocks: [],
+        siteBoundaryLines: [],
+        groundless: true,
+      },
+      { uniformBuildings, colourBySource, colourByHeight, highlightManual },
+    );
+    addBuildingEdges(proposed);
+    return [...proposed.children];
+  }, [model.masterPlanBase, model.buildings, model.areas, uniformBuildings, colourBySource, colourByHeight, highlightManual]);
+  const assembled = useRef<{ base: typeof baseCity; proposed: THREE.Object3D[]; group: THREE.Group } | null>(null);
+  const group = useMemo(() => {
+    const last = assembled.current;
+    if (last && last.base === baseCity && last.proposed === proposedKids) return last.group;
+    const wrapper = new THREE.Group();
+    wrapper.name = baseCity.city.name;
+    wrapper.userData = baseCity.city.userData;
+    if (baseCity.kids.length > 0) wrapper.add(...baseCity.kids);
+    if (proposedKids.length > 0) wrapper.add(...proposedKids);
+    assembled.current = { base: baseCity, proposed: proposedKids, group: wrapper };
+    return wrapper;
+  }, [baseCity, proposedKids]);
   useLayoutEffect(() => {
     onBoundsRef.current(measureCity(group));
   }, [group]);
@@ -1493,7 +1592,7 @@ function City({
     snapshotPrimaryViewportColors(group, colourMode);
     snapshotWhiteCardTerrainColors(group);
     applySunStudySurfaceTint(group, false);
-    applyBuildingSolarNeutral(group, solarDiagramOn || directSunHoursOn, solarNeutralFill);
+    applyBuildingSolarNeutral(group, (solarDiagramOn && !colourMode.colourByHeight) || directSunHoursOn, solarNeutralFill);
     applyPrimaryViewportTint(group, display.primaryView);
     if (display.primaryView) {
       applyWhiteCardGroundTint(group, false);
@@ -1584,7 +1683,7 @@ function City({
     waterVisible,
     railVisible,
   ]);
-  const pickedMassingKey = (selectedBuildingIds ?? []).join(",");
+  const pickedMassingKey = sunHoursColourKey ?? (selectedBuildingIds ?? []).join(",");
   useLayoutEffect(() => {
     if (!directSunHoursOn || !sunHoursPickedOnly || !buildingsVisible || pickedMassingKey === "") return;
     const restore = hidePickedMassingForSunHours([group, importedMassing], pickedMassingKey.split(",").map(Number));
@@ -1626,7 +1725,8 @@ function City({
       contours.removeFromParent();
     };
   }, [contours, group, invalidate]);
-  useLayoutEffect(() => () => disposeObject(group), [group]);
+  useLayoutEffect(() => () => baseCity.kids.forEach((kid) => disposeObject(kid)), [baseCity]);
+  useLayoutEffect(() => () => proposedKids.forEach((kid) => disposeObject(kid)), [proposedKids]);
   const explodeFrame = useMemo(() => siteFrameFromModel(model), [model]);
   const explodeMeasureKey = [
     buildingsVisible,
@@ -3174,11 +3274,15 @@ export function Scene3D({
   importedExtent = null,
   walkLayer = null,
   masterPlanLayer = null,
+  masterPlanPlayback = null,
+  masterPlanEdit = null,
+  masterPlanPlaying = false,
   walkRippleLayer = null,
   walkRippleTint = null,
   walkRippleArrivals = null,
   walkRipplePlaying = false,
   onScenePoint = null,
+  onSceneHover = null,
   diagramArrows = null,
   sectionKnife = null,
   onSectionKnifePoseChange = undefined,
@@ -3235,11 +3339,15 @@ export function Scene3D({
   importedExtent?: MassingExtent | null;
   walkLayer?: THREE.Object3D | null;
   masterPlanLayer?: THREE.Object3D | null;
+  masterPlanPlayback?: { root: THREE.Object3D; tick: (nowMs: number) => boolean } | null;
+  masterPlanEdit?: { handles: BlockEditHandles; onCommit: (drag: BlockDrag) => void } | null;
+  masterPlanPlaying?: boolean;
   walkRippleLayer?: THREE.Object3D | null;
   walkRippleTint?: WalkRippleBuildingTint | null;
   walkRippleArrivals?: Map<number, number> | null;
   walkRipplePlaying?: boolean;
   onScenePoint?: ((east: number, north: number, up: number) => void) | null;
+  onSceneHover?: ((at: [number, number] | null) => void) | null;
   diagramArrows?: DiagramArrowsBinding | null;
   sectionKnife?: SectionKnifeToolState | null;
   onSectionKnifePoseChange?: (pose: SectionKnifePose) => void;
@@ -3334,13 +3442,18 @@ export function Scene3D({
   );
   const solarNeutralFill = useMemo(() => getColour("--building-solar-neutral"), [colourTick]);
   const sunSample = useMelbourneSunSample(model.center.lat, model.center.lon, solar);
-  const sunHoursPickedOnly = Boolean(solar.sunHours && solar.sunHoursPickedOnly);
   const sunHoursPickedKey = (selectedBuildingIds ?? []).join(",");
+  const facadeSunOn = Boolean(solar.sunHours && solar.facadeSun);
+  const facadeProposedKey = useMemo(() => proposedBuildingIds(model.buildings).join(","), [model.buildings]);
+  const facadeColourKey = sunHoursPickedKey !== "" ? sunHoursPickedKey : facadeProposedKey;
+  const sunHoursOnlyPicked = Boolean(solar.sunHours && solar.sunHoursPickedOnly);
+  const sunHoursPickedOnly = sunHoursOnlyPicked || (facadeSunOn && facadeColourKey !== "");
+  const sunHoursColourKey = sunHoursOnlyPicked ? sunHoursPickedKey : facadeColourKey;
   const sunHoursFaces = useMemo(() => {
     if (!sunHoursDirectOverlay || !sunHoursPickedOnly) return sunHoursDirectOverlay;
-    const pickedIds = sunHoursPickedKey === "" ? [] : sunHoursPickedKey.split(",").map(Number);
+    const pickedIds = sunHoursColourKey === "" ? [] : sunHoursColourKey.split(",").map(Number);
     return sunHoursOverlayForBuildings(sunHoursDirectOverlay, pickedIds);
-  }, [sunHoursDirectOverlay, sunHoursPickedOnly, sunHoursPickedKey]);
+  }, [sunHoursDirectOverlay, sunHoursPickedOnly, sunHoursColourKey]);
   const [glEpoch, setGlEpoch] = useState(0);
   const [glContextLost, setGlContextLost] = useState(false);
   const onGlContextLost = useCallback(() => setGlContextLost(true), []);
@@ -3438,7 +3551,7 @@ export function Scene3D({
         targetY={shadowTargetY}
         topY={siteTopY + explodeTopLiftM}
       />
-      {sunHoursGroundShown(Boolean(solar.sunHours), sunHoursPickedOnly) && sunHoursGroundGrid ? (
+      {sunHoursGroundShown(Boolean(solar.sunHours), sunHoursPickedOnly || facadeSunOn) && sunHoursGroundGrid ? (
         <SunHoursLayer
           grid={sunHoursGroundGrid}
           overlay={null}
@@ -3456,6 +3569,7 @@ export function Scene3D({
         solarDiagramOn={solar.showPath}
         directSunHoursOn={Boolean(solar.sunHours && sunHoursDirectOverlay)}
         sunHoursPickedOnly={sunHoursPickedOnly}
+        sunHoursColourKey={sunHoursColourKey}
         solarNeutralFill={solarNeutralFill}
         solarGreyscale={monoViewActive(display)}
         solarShadowsActive={solarShadowsActive}
@@ -3503,8 +3617,11 @@ export function Scene3D({
       </group>
       {walkLayer ? <primitive object={walkLayer} /> : null}
       {masterPlanLayer ? <primitive object={masterPlanLayer} /> : null}
+      {masterPlanPlayback ? <primitive object={masterPlanPlayback.root} /> : null}
+      {masterPlanPlayback ? <PlaybackTicker playback={masterPlanPlayback} playing={masterPlanPlaying} /> : null}
+      {masterPlanEdit ? <BlockDragLayer handles={masterPlanEdit.handles} onCommit={masterPlanEdit.onCommit} /> : null}
       {walkRippleLayer ? <primitive object={walkRippleLayer} /> : null}
-      {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} /> : null}
+      {onScenePoint ? <ScenePointLayer onScenePoint={onScenePoint} onSceneHover={onSceneHover} /> : null}
       <SolarHeliodon
         lat={model.center.lat}
         lon={model.center.lon}

@@ -22,3 +22,5 @@ public/wikidata-landmarks-manifest.json
 match-ref-out/
 pr-screenshots/
 *.tsbuildinfo
+public/bike-network.pmtiles
+public/bike-network-manifest.json

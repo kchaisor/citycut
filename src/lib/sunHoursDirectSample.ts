@@ -11,6 +11,14 @@ import {
   type SunHoursSampleParams,
 } from "./sunHoursQuality";
 import { footprintBase } from "./terrain";
+import {
+  FACADE_SUN_BAY_M,
+  FACADE_SUN_MAX_BAY_M,
+  facadeSunCellsForBuilding,
+  facadeSunSampleForCell,
+  ringSignedArea,
+  type FacadeSunCell,
+} from "./facadeSun";
 import { pointInPolygon } from "./useCascade";
 import type { BuildingFeat, CityModel, Pt, Ring } from "../types";
 
@@ -50,16 +58,6 @@ export type DirectSunHoursSample = {
   outwardNorth: number;
   spanM: number;
 };
-
-function ringSignedArea(ring: Ring): number {
-  let area = 0;
-  for (let i = 0; i < ring.length - 1; i++) {
-    const [x0, y0] = ring[i]!;
-    const [x1, y1] = ring[i + 1]!;
-    area += x0 * y1 - x1 * y0;
-  }
-  return area / 2;
-}
 
 function edgeOutwardNormal(a: Pt, b: Pt, outwardSign: number): Pt {
   const dx = b[0] - a[0];
@@ -191,17 +189,38 @@ export type DirectSunHoursSampleSet = {
   samples: DirectSunHoursSample[];
   wallCellM: number;
   roofCellM: number;
+  facadeCells?: FacadeSunCell[];
 };
+
+function facadeCellsAll(model: CityModel, bayM: number): FacadeSunCell[] {
+  const frame = siteFrameFromModel(model);
+  return sunHoursReceivers(model)
+    .flatMap((building) => facadeSunCellsForBuilding(building, footprintBaseY(model, building.ring), bayM))
+    .filter((cell) =>
+      containsPoint(frame, [(cell.a[0] + cell.b[0]) / 2, (cell.a[1] + cell.b[1]) / 2], FRAME_EDGE_WALL_MARGIN_M),
+    );
+}
 
 export function directSunHoursSampleSet(
   model: CityModel,
   params: SunHoursSampleParams = FAST_SUN_HOURS_PARAMS,
+  facadeFloors = false,
 ): DirectSunHoursSampleSet {
   let roofCellM = params.roofCellM;
   let roofs = roofSamplesAll(model, roofCellM);
   while (roofs.length > params.roofSampleCap && roofCellM < SUN_HOURS_MAX_WALL_CELL_M) {
     roofCellM = Math.min(SUN_HOURS_MAX_WALL_CELL_M, roofCellM * 2);
     roofs = roofSamplesAll(model, roofCellM);
+  }
+  if (facadeFloors) {
+    let bayM = FACADE_SUN_BAY_M;
+    let cells = facadeCellsAll(model, bayM);
+    while (cells.length > params.wallSampleCap && bayM < FACADE_SUN_MAX_BAY_M) {
+      bayM = Math.min(FACADE_SUN_MAX_BAY_M, bayM * 2);
+      cells = facadeCellsAll(model, bayM);
+    }
+    const walls = cells.map((cell, index) => facadeSunSampleForCell(cell, index));
+    return { samples: roofs.concat(walls), wallCellM: bayM, roofCellM, facadeCells: cells };
   }
   let wallCellM = sunHoursStartWallCellM(params, model.buildings.length);
   let walls = wallSamplesAll(model, wallCellM);

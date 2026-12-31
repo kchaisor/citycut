@@ -5,6 +5,7 @@ import { rasterizeSunHoursGroundGridFor3d } from "../lib/sunHoursGroundRaster";
 import type { SunHoursDirectOverlay } from "../lib/sunHoursDirectAssess";
 import type { SunHoursGroundGrid } from "../lib/sunHoursGroundPlan";
 import type { CityModel } from "../types";
+import { getColour } from "../lib/colours";
 
 const SUN_HOURS_ROOF_RENDER_ORDER = 1600;
 
@@ -85,6 +86,16 @@ export function SunHoursLayer({
     [overlay, planView, showSurfaces],
   );
 
+  const floorLineGeometry = useMemo(() => {
+    const positions = showSurfaces && !planView ? overlay?.facadeLinePositions : undefined;
+    if (!positions || positions.length === 0) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    return geometry;
+  }, [overlay, planView, showSurfaces]);
+  const floorLineColour = useMemo(() => getColour("--facade-sun-floor-line"), []);
+
+  useEffect(() => () => floorLineGeometry?.dispose(), [floorLineGeometry]);
   useEffect(() => () => roofGeometry?.dispose(), [roofGeometry]);
   useEffect(() => () => wallGeometry?.dispose(), [wallGeometry]);
 
@@ -140,6 +151,11 @@ export function SunHoursLayer({
             side={THREE.DoubleSide}
           />
         </mesh>
+      ) : null}
+      {floorLineGeometry ? (
+        <lineSegments geometry={floorLineGeometry} renderOrder={SUN_HOURS_ROOF_RENDER_ORDER + 1} data-facade-sun-floor-lines>
+          <lineBasicMaterial color={floorLineColour} transparent opacity={0.35} depthTest depthWrite={false} toneMapped={false} />
+        </lineSegments>
       ) : null}
     </>
   );

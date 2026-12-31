@@ -16,6 +16,7 @@ import { footprintBase } from "./terrain";
 import { SURFACE } from "./surfaceLayers";
 import { sunHoursReceivers } from "./sunHoursBuildings";
 import type { SunHoursFaceRange } from "./sunHoursPicked";
+import { facadeSunMesh, facadeSunRecords, facadeSunRoofColours, type FacadeSunRecords } from "./facadeSun";
 import { DEFAULT_SUN_HOURS_WINDOW, sunHoursStudyMinutes, type SunHoursWindow } from "./sunHoursWindow";
 
 const FACING_DOT_MIN = 0.04;
@@ -39,6 +40,9 @@ export type SunHoursDirectOverlay = {
   stepMinutes: number;
   roofPlanRaster: SunHoursGroundRaster | null;
   roofRasterSource: SunHoursRoofRasterSource | null;
+  facade?: FacadeSunRecords;
+  facadeLinePositions?: Float32Array;
+  facadeLineRanges?: SunHoursFaceRange[];
 };
 
 function isLitAtStep(
@@ -243,6 +247,12 @@ export function directSunHoursAtSamples(
   return Float32Array.from(litCounts, (count) => sunHoursGroundFromLitSteps(count, stepMinutes));
 }
 
+function typicalFloorM(cells: readonly { y0: number; y1: number }[]): number {
+  if (cells.length === 0) return 0;
+  const heights = cells.map((cell) => cell.y1 - cell.y0).sort((a, b) => a - b);
+  return heights[Math.floor(heights.length / 2)]!;
+}
+
 export function assessDirectSunHoursOverlay(
   model: CityModel,
   year: number,
@@ -252,8 +262,9 @@ export function assessDirectSunHoursOverlay(
   params: SunHoursSampleParams = FAST_SUN_HOURS_PARAMS,
   onProgress?: SunHoursProgressCallback,
   window: SunHoursWindow = DEFAULT_SUN_HOURS_WINDOW,
+  facadeFloors = false,
 ): SunHoursDirectOverlay | null {
-  const { samples, wallCellM, roofCellM } = directSunHoursSampleSet(model, params);
+  const { samples, wallCellM, roofCellM, facadeCells } = directSunHoursSampleSet(model, params, facadeFloors);
   const { stepMinutes } = params;
   const hours = directSunHoursAtSamples(model, samples, year, month, day, stepMinutes, onProgress, window);
   if (!hours) return null;
@@ -267,5 +278,18 @@ export function assessDirectSunHoursOverlay(
     stepMinutes,
   });
   overlay.roofRasterSource = packSunHoursRoofRasterSource(samples, hours);
+  if (facadeCells) {
+    const wallHours = hours.subarray(samples.length - facadeCells.length);
+    const mesh = facadeSunMesh(facadeCells, wallHours);
+    overlay.roofColors = facadeSunRoofColours(overlay.roofPositions.length / 3);
+    overlay.wallPositions = mesh.wallPositions;
+    overlay.wallColors = mesh.wallColors;
+    overlay.wallRanges = mesh.wallRanges;
+    overlay.positions = mesh.wallPositions;
+    overlay.colors = mesh.wallColors;
+    overlay.facadeLinePositions = mesh.linePositions;
+    overlay.facadeLineRanges = mesh.lineRanges;
+    overlay.facade = facadeSunRecords(facadeCells, wallHours, wallCellM, typicalFloorM(facadeCells));
+  }
   return overlay;
 }

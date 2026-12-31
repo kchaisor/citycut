@@ -122,6 +122,10 @@ Nominatim’s usage policy asks for an identifying User-Agent. Browsers set that
 | Terrain | Real when the toggle is on (the default). Mapterhorn Terrarium tiles, heightfield mesh named Terrain in the glTF and on a Terrain layer in the 3DM. Off falls back to a flat ground surface |
 | Contours | Real on the site plan, the site-plan Illustrator file, and the Rhino `Contours` layer. Vicmap Elevation inside Victoria (metro 1–5 m, otherwise 10 m). Metro 1 m lines draw at 5 m from 1:2500. The terrain DEM is the fallback. The Rhino file keeps every contour |
 | Walkability | Real. Analysis bar: pedshed ratio and junction density for a 200–600 m walk from a point you drag on the site plan or a picked building, with the reach shaded by walking distance. The circle must fit inside the cut |
+| Window gaps | Real. Analysis bar: every wall on the site plan coloured by the distance to the wall it faces (up to 40 m, within 30° of parallel), against Victoria's 9 m overlooking distance or NSW ADG 3F separations. Window positions are not known, so every wall counts. Gaps under 2 m are treated as party walls |
+| Sky angle | Real. Analysis bar: pick a wall on the site plan for a section to the buildings opposite (up to 100 m) with the angle to the worst obstruction against the BRE 25° line, at a 2, 5, 8 or 11 m window. Can colour every wall by that angle. Party walls are skipped |
+| Terminated vistas | Real. Analysis bar: every straight street run (60, 100 or 200 m, under 10° of bend) looked along from both ends, with what closes the view: a Wikidata landmark, a building, a green area, or nothing before the cut edge. Lists the top 5 terminators; pick one to highlight its sight lines |
+| Open space | Real. Analysis bar: the open ground on the site plan coloured on a 5 m grid by how much you can see from each spot at eye level (an isovist: 72 sight lines stopped by buildings, 50, 100 or 200 m reach). Pick a spot to outline its view. Trees and level changes are ignored |
 | Relief / terrain stats | The model page shows the DEM elevation range when terrain loaded |
 | DXF, DAE, JPG | Not in this version. No placeholder downloads |
 | Site lidar, detected trees | Not in this version. Terrain is the Mapterhorn DEM, not a scan of this block |
@@ -178,6 +182,6 @@ CityCut is an original interface. Kelvin Chai, Melbourne.
 
 ## Privacy & analytics
 
-CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It only loads in production builds on citycut.kchaisor.com and citycut-kchai.vercel.app (never in tests, the dev server or preview deploys). The site ID is built in; `VITE_UMAMI_WEBSITE_ID` overrides it.
+CityCut uses cookie-free Umami Cloud analytics. It records page views and export/import counts by format (for example `3dm`, `ai`, `png`), nothing else, and respects Do Not Track. It only loads in production builds on citycut.kelvinchai.com, the old citycut.kchaisor.com and citycut-kchai.vercel.app (never in tests, the dev server or preview deploys). The site ID is built in; `VITE_UMAMI_WEBSITE_ID` overrides it.
 
-The old GitHub Pages address forwards to citycut.kchaisor.com. To switch the forwarding off, set the repo variable `CITYCUT_PAGES_REDIRECT=0` and push to main (or re-run the Pages workflow once that is possible). Tile and JSON files on Pages are never forwarded.
+The old GitHub Pages address forwards to citycut.kelvinchai.com. To switch the forwarding off, set the repo variable `CITYCUT_PAGES_REDIRECT=0` and push to main (or re-run the Pages workflow once that is possible). Tile and JSON files on Pages are never forwarded.

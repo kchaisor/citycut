@@ -65,6 +65,7 @@ export type SolarViewSettings = {
   sunHours?: boolean;
   sunHoursWindow?: SunHoursWindow;
   sunHoursPickedOnly?: boolean;
+  facadeSun?: boolean;
 };
 
 const OVERLAY_ORDER = 1000;

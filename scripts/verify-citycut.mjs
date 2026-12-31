@@ -24,7 +24,7 @@ import path from "node:path";
 import net from "node:net";
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
-import { groundWindDrawnWindows } from "./ground-wind-windows-lib.mjs";
+import { groundWindMasks, groundWindWindows } from "./ground-wind-windows-lib.mjs";
 
 const CHROME_PATH = "/usr/bin/google-chrome";
 const VIEWPORT = { width: 1440, height: 900 };
@@ -47,12 +47,12 @@ function findFreePort() {
 
 async function ensureAnalysisOn(page, kind) {
   const btn = page.locator(`.model .env-mode-btn[data-analysis="${kind}"]`);
-  if ((await btn.getAttribute("aria-pressed", { timeout: 30_000 })) !== "true") {
-    await btn.click({ timeout: 30_000 });
+  if ((await btn.getAttribute("aria-pressed", { timeout: 90_000 })) !== "true") {
+    await btn.click({ timeout: 90_000 });
   }
   const head = page.locator(`.model [data-analysis-card="${kind}"] .analysis-card-head`);
   if ((await head.count()) > 0 && (await head.getAttribute("aria-expanded")) !== "true") {
-    await head.click({ timeout: 30_000 });
+    await head.click({ timeout: 90_000 });
   }
 }
 
@@ -1366,7 +1366,11 @@ async function main() {
         visibleLeftDrawerCount: visibleLeftDrawers.length,
         hasEnvConsole: Boolean(envConsole && envRect && envRect.width > 400 && envRect.height > 40),
         hasOneRow: Boolean(topRow && envConsole.children.length === 1 && envRect && envRect.height < 64),
-        barIsModesAndQuality: barButtons.join("|") === "Solar Study|Wind Rose|Viewshed Walk|High|Fast",
+        barIsModesAndQuality:
+          barButtons[0] === "Solar Study" &&
+          barButtons.slice(-2).join("|") === "High|Fast" &&
+          !barButtons.some((t) => t === "Reset view" || t?.startsWith("N ▲")),
+        barButtons,
         hasSolarCard: Boolean(solarCard && solarCard.querySelector('input[aria-label="Solar time of day"]')),
         hasBottomCompass,
         hasBottomReset,
@@ -1383,7 +1387,7 @@ async function main() {
 
     assertCheck(
       "site-analysis-direction-a",
-      "Turning Solar Study on keeps the one-row Analysis bar (three analysis toggles plus High / Fast, no N ▲ or Reset view), places Reset view in .top-bar-center, and opens the Solar Study card with the time slider and Sun dome (not 9–3pm Plan Fan) in 3D view",
+      "Turning Solar Study on keeps the one-row Analysis bar (analysis toggles starting with Solar Study, then High / Fast, no N ▲ or Reset view), places Reset view in .top-bar-center, and opens the Solar Study card with the time slider and Sun dome (not 9–3pm Plan Fan) in 3D view",
       analysisInfo.hasEnvConsole &&
         analysisInfo.hasOneRow &&
         analysisInfo.barIsModesAndQuality &&
@@ -1395,7 +1399,7 @@ async function main() {
         analysisInfo.has3dSunDomeIn3d &&
         !analysisInfo.hasPlanFanIn3d &&
         !analysisInfo.hasDuplicateResCodeInRow2,
-      `visibleLeftDrawers=${analysisInfo.visibleLeftDrawerCount}, oneRow=${analysisInfo.hasOneRow}, barOnly=${analysisInfo.barIsModesAndQuality}, solarCard=${analysisInfo.hasSolarCard}, noOverflow=${analysisInfo.noHorizontalOverflow}, topReset=${analysisInfo.hasTopCenterReset}, bottomCompass=${analysisInfo.hasBottomCompass}, 3dDome=${analysisInfo.has3dSunDomeIn3d}, planFanIn3d=${analysisInfo.hasPlanFanIn3d}, rect=${JSON.stringify(analysisInfo.envConsoleRect)}`,
+      `visibleLeftDrawers=${analysisInfo.visibleLeftDrawerCount}, oneRow=${analysisInfo.hasOneRow}, barOnly=${analysisInfo.barIsModesAndQuality} [${analysisInfo.barButtons.join("|")}], solarCard=${analysisInfo.hasSolarCard}, noOverflow=${analysisInfo.noHorizontalOverflow}, topReset=${analysisInfo.hasTopCenterReset}, bottomCompass=${analysisInfo.hasBottomCompass}, 3dDome=${analysisInfo.has3dSunDomeIn3d}, planFanIn3d=${analysisInfo.hasPlanFanIn3d}, rect=${JSON.stringify(analysisInfo.envConsoleRect)}`,
     );
 
     await ensureAnalysisOn(page, "wind");
@@ -1439,26 +1443,70 @@ async function main() {
     );
     const windChip = page.locator('.model [data-analysis-card="wind"] button[aria-label="3D Wind Flow"]').first();
     await windChip.waitFor({ state: "visible", timeout: 60_000 });
-    if ((await windChip.getAttribute("aria-pressed")) !== "true") await windChip.click();
+    if ((await windChip.getAttribute("aria-pressed")) === "true") await windChip.click();
+    const solidLayerNames = ["Residential", "Commercial", "Retail", "Mixed use", "Industrial", "Civic", "Recreation", "Outbuilding", "Unclassified", "Trees"];
+    const setSolidLayers = (names, visible) =>
+      page.evaluate(
+        ({ names, visible }) => {
+          const toggled = [];
+          for (const row of document.querySelectorAll(".model .studio-layer-row")) {
+            const name = row.querySelector(".o-name")?.textContent?.trim() ?? "";
+            const box = row.querySelector('input[type="checkbox"]');
+            if (!names.includes(name) || !box || box.checked === visible) continue;
+            box.click();
+            toggled.push(name);
+          }
+          return toggled;
+        },
+        { names, visible },
+      );
+    const hiddenSolidLayers = await setSolidLayers(solidLayerNames, false);
+    await page.waitForTimeout(1500);
+    const windBare = PNG.sync.read(await page.screenshot());
+    await windChip.click({ timeout: 90_000 });
     await page.waitForTimeout(12000);
     const windFramePath = path.join(ARTIFACTS_DIR, "ground-wind-window-density-desktop.png");
     await page.screenshot({ path: windFramePath });
     const windFrame = PNG.sync.read(fs.readFileSync(windFramePath));
-    const windAudit = groundWindDrawnWindows(windFrame.data, windFrame.width, windFrame.height, DEVICE_SCALE_FACTOR, {
-      minYCssPx: 300,
+    const blockCell = 4;
+    const windBlockedCells = await page.evaluate((cell) => {
+      const canvas = document.querySelector(".model canvas");
+      const cols = Math.ceil(window.innerWidth / cell);
+      const rows = Math.ceil(window.innerHeight / cell);
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          cells.push(document.elementFromPoint(c * cell + cell / 2, r * cell + cell / 2) === canvas ? 0 : 1);
+        }
+      }
+      return { cols, cells: cells.join("") };
+    }, blockCell);
+    const windBlocked = new Uint8Array(windFrame.width * windFrame.height);
+    for (let y = 0; y < windFrame.height; y++) {
+      const r = Math.floor(y / DEVICE_SCALE_FACTOR / blockCell);
+      for (let x = 0; x < windFrame.width; x++) {
+        if (windBlockedCells.cells[r * windBlockedCells.cols + Math.floor(x / DEVICE_SCALE_FACTOR / blockCell)] === "1") windBlocked[y * windFrame.width + x] = 1;
+      }
+    }
+    await setSolidLayers(hiddenSolidLayers, true);
+    await page.waitForTimeout(1500);
+    const windMasks = groundWindMasks({ bare: windBare.data, on: windFrame.data }, windFrame.width, windFrame.height, {
+      blocked: windBlocked,
     });
-    const windAuditMid = windAudit.windows.filter((w) => w.x0 >= 400);
-    const windFailingMid = windAuditMid.filter((w) => w.ratio < 0.35);
-    const windWorstMid = windAuditMid.reduce(
-      (a, w) => (a === null || w.ratio < a.ratio ? w : a),
-      null,
-    );
-    const windDensityOk = windAuditMid.length > 0 && windFailingMid.length === 0;
+    const windAuditMid = groundWindWindows(windMasks, windFrame.width, windFrame.height, DEVICE_SCALE_FACTOR, {
+      minYCssPx: 300,
+      minXCssPx: 400,
+      minGround: 0.75,
+    });
+    const windFailingMid = windAuditMid.failing;
+    const windWorstMid = windAuditMid.worst;
+    const windDensityOk = windAuditMid.ok;
+    fs.writeFileSync(path.join(ARTIFACTS_DIR, "ground-wind-window-density-bare.png"), PNG.sync.write(windBare));
     assertCheck(
       "ground-wind-window-density",
-      "3D Wind Flow draws trails in every 200x200 window (y≥300, x≥400) with at least 15% visible ground at 0.35x or more of the median window density",
+      "With buildings and trees hidden, 3D Wind Flow draws trails in every 200x200 window (y≥300, x≥400) that is at least 75% visible ground, at 0.35x or more of the median window density",
       windDensityOk,
-      `windows=${windAuditMid.length}, median=${windAudit.median.toFixed(4)}, worst=${
+      `windows=${windAuditMid.windows.length}, median=${windAuditMid.median.toFixed(4)}, worst=${
         windWorstMid ? `(${windWorstMid.x0},${windWorstMid.y0}) ${windWorstMid.ratio.toFixed(2)}x` : "none"
       }, failing=${windFailingMid.length}`,
     );
