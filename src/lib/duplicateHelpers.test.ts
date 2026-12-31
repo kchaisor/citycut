@@ -8,7 +8,6 @@ const MIN_BODY_LENGTH = 60;
 
 const BASELINE: string[] = [
   "aiRgb/psRgb@src/lib/aiNative.ts,src/lib/aiNativePdfFallback.ts",
-  "annularSectorPath@src/lib/windRoseChart.ts,src/lib/windRoseSvg.ts",
   "applyByLayerAttributes@src/lib/planRhinoExport.ts,src/lib/rhinoExport.ts",
   "area/signedArea@src/lib/geo.ts,src/lib/rhinoExtrusion.ts",
   "asLonLat@src/lib/useCascade.ts,src/lib/vicmapWfs.ts",
@@ -27,7 +26,7 @@ const BASELINE: string[] = [
   "inRing/pointInRing/ringContains@src/lib/nswLayers.ts,src/lib/nswModel.ts,src/lib/viewshed.ts",
   "iso@src/lib/explodedAxoCanopies.ts,src/lib/explodedAxoMassing.ts",
   "layerBlock@src/lib/aiNative.ts,src/lib/aiNativePdfFallback.ts",
-  "mapPoint/sheetPoint@src/lib/heliodonPlanExport.ts,src/lib/nswPlanExport.ts,src/lib/planFrameAnnotations.ts,src/lib/sectionKnife/sectionMarkerPlanChunk.ts,src/lib/windExport.ts",
+  "mapPoint/sheetPoint@src/lib/heliodonPlanExport.ts,src/lib/planFrameAnnotations.ts,src/lib/sectionKnife/sectionMarkerPlanChunk.ts,src/lib/windExport.ts",
   "matchesBuildingId@src/lib/buildingHeightEditVisibility.ts,src/lib/buildingSelectionAudit.ts",
   "nextFrame@src/components/model/useNamedViews.ts,src/components/model/useSolarSheetExport.ts,src/components/model/useWindSheetExport.ts",
   "prefersReducedMotion/systemPrefersReducedMotion@src/lib/modelExplode.ts,src/lib/sunHoursProgress.ts,src/lib/windStreakMotion.ts",

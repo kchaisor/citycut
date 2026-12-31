@@ -77,8 +77,6 @@ export const AXO_LAYER_IDS = [
 ] as const;
 export type AxoLayerId = (typeof AXO_LAYER_IDS)[number];
 
-export const AXO_LEGACY_LAYER_IDS = ["water", "roads", "green", "buildings", "aerial"] as const satisfies readonly AxoLayerId[];
-
 export const AXO_LAYER_LABELS: Record<AxoLayerId, string> = {
   planning: "PLANNING",
   water: "FLOODPLAIN",
@@ -351,10 +349,6 @@ export function referenceExplodedAxoSettings(sideM: number, current?: ExplodedAx
 
 export function axoLayersForPaint(layers: AxoLayerGeometry[]): AxoLayerGeometry[] {
   return [...layers].sort((a, b) => a.liftM - b.liftM);
-}
-
-export function axoLayerLabelAnchorBase(sideM: number): { x: number; y: number; rotateDeg: number } {
-  return axoLayerLabelAnchor(sideM, 0);
 }
 
 export function axoLabelRotationDeg(edgeDx: number, edgeDy: number): number {

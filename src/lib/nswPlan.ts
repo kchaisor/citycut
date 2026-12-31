@@ -1,27 +1,8 @@
 import { signedArea } from "./geo";
-import { fsrLabel, hobLabel, type NswLayers, type NswPolygon, type NswRecordInfo } from "./nswLayers";
-import { nswZoneColourKey } from "./nswPlanStyle";
-import type { ColourKey } from "./colours";
-import type { CityModel, Pt } from "../types";
+import { fsrLabel, hobLabel, type NswLayers, type NswPolygon } from "./nswLayers";
+import type { Pt } from "../types";
 
 export type NswPlanLabel = { at: Pt; text: string; kind: "zone" | "hob" | "fsr" };
-
-export type NswPlanItems = {
-  zoning: { rings: Pt[][]; colour: ColourKey }[];
-  corridors: Pt[][][];
-  lots: Pt[][][];
-  easements: Pt[][][];
-  easementHatch: [Pt, Pt][];
-  heritage: Pt[][][];
-  heritageHatch: [Pt, Pt][];
-  centrelines: Pt[][];
-  labels: NswPlanLabel[];
-  records: { rings: Pt[][]; text: string }[];
-};
-
-export function recordText(info: NswRecordInfo): string {
-  return [info.title, ...info.rows.map(([label, value]) => `${label}: ${value}`)].join("\n");
-}
 
 const rings = (poly: NswPolygon): Pt[][] => [poly.outer, ...poly.holes];
 
@@ -112,23 +93,3 @@ export function placeNswLabels(nsw: NswLayers, sizeM: number, sideM: number): { 
   }
   return { labels: placed.map((item) => item.label), dropped: total - placed.length };
 }
-
-export function nswPlanItems(model: Pick<CityModel, "nsw" | "sideM">, hatchM = 4, labelSizeM = model.sideM * NSW_PLAN_LABEL_SHARE): NswPlanItems | null {
-  const nsw: NswLayers | null | undefined = model.nsw;
-  if (!nsw) return null;
-  const { labels } = placeNswLabels(nsw, labelSizeM, model.sideM);
-  return {
-    zoning: nsw.zoning.map((zone) => ({ rings: rings(zone), colour: nswZoneColourKey(zone.code) })),
-    corridors: nsw.roadCorridors.map(rings),
-    lots: nsw.lots.map(rings),
-    easements: nsw.easements.map(rings),
-    easementHatch: nsw.easements.flatMap((poly) => hatchSegments(poly, hatchM / 2, -45)),
-    heritage: nsw.heritage.map(rings),
-    heritageHatch: nsw.heritage.flatMap((poly) => hatchSegments(poly, hatchM, 45)),
-    centrelines: nsw.roadCentrelines.map((item) => item.line),
-    labels,
-    records: [...nsw.lots, ...nsw.easements, ...nsw.roadCorridors].map((item) => ({ rings: rings(item), text: recordText(item.info) })),
-  };
-}
-
-export const NSW_PLAN_LABEL_SHARE = 0.0115;

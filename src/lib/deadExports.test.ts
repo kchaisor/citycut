@@ -8,28 +8,9 @@ const SOURCE_DIRS = ["src", "scripts", "shared", "tests", "pipeline", "e2e"];
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 
 const BASELINE: string[] = [
-  "src/lib/aiNative.ts::nativeAiHeaderExcerpt",
-  "src/lib/buildingSelectionAudit.ts::selectionAuditOk",
   "src/lib/colours.ts::COLOUR_GROUPS",
   "src/lib/colours.ts::COLOUR_LABELS",
   "src/lib/colours.ts::colourCssText",
-  "src/lib/comBuildingHeightsMatch.ts::applyComBuildingHeightsClipOnly",
-  "src/lib/comBuildingHeightsMatch.ts::applyComBuildingHeightsLegacyOsmOnlyFastPath",
-  "src/lib/comBuildingHeightsMatch.ts::classifyComHeightApplication",
-  "src/lib/comBuildingHeightsMatch.ts::classifyComHeightApplicationLegacy",
-  "src/lib/download.ts::ExportId",
-  "src/lib/download.ts::downloadSectionDrawing",
-  "src/lib/download.ts::downloadViewAi",
-  "src/lib/explodedAxo.ts::AXO_LEGACY_LAYER_IDS",
-  "src/lib/explodedAxo.ts::axoLayerLabelAnchorBase",
-  "src/lib/nswPlanExport.ts::nswPlanChunks",
-  "src/lib/terrain.ts::TERRAIN_ATTRIBUTION_URL",
-  "src/lib/terrain.ts::TERRAIN_TILE_TEMPLATE",
-  "src/lib/windRoseSvg.ts::renderWindRoseSvgMarkup",
-  "src/lib/windRoseSvg.ts::windRoseArrowLines",
-  "src/lib/windRoseSvg.ts::windRoseWedgePaths",
-  "src/lib/windSheet.ts::WindSheetKind",
-  "src/lib/windSheet.ts::readWindSheetStyle",
 ];
 
 const isTest = (file: string) => /\.test\.[cm]?[jt]sx?$/.test(file);
