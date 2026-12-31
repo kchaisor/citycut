@@ -1030,7 +1030,8 @@ html.is-shift-pick .building-detail-panel.inspect-hud * {
 }
 .protect-big,
 .rain-big,
-.open-space-big {
+.open-space-big,
+.heat-stress-big {
   font-size: var(--fs-body);
 }
 .protect-list {

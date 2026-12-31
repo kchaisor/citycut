@@ -33,7 +33,7 @@ Card, top to bottom:
 
 Plan overlay:
 
-- Each cell filled in its band colour from new design tokens (`--heat-*`, five bands from a calm neutral to a deep red), under the buildings and above the base map, slightly transparent so streets still read, smoothed for display like the wind map.
+- Each cell filled from a smooth ramp through the five band colours (new design tokens `--heat-band-*`, from a calm neutral to a deep red), under the buildings and above the base map, slightly transparent so streets still read. A smooth ramp, not flat band fills, because on a hot afternoon sun (about 44 °C) and shade (about 38 °C) often both land in the very strong band and would read the same.
 - Building and tree shade read as cooler bands without extra lines.
 
 What the numbers should look like (worked with the library): at 38 °C air, 20% humidity and 3 m/s wind, a spot in full sun (sun 45° up, 750 W/m² direct) reads about 45 °C UTCI (very strong), and the same spot in shade reads about 37 °C (strong). That matches the Melbourne street tree study (Coutts, White and Tapper 2016), where tree shade took summer afternoons from very strong to strong heat stress, mainly by cutting radiant heat.
@@ -68,7 +68,7 @@ Open the Melbourne CBD at 0.5 km in Drawing and click Heat.
 
 Plan: bake two summer days of hourly weather per station into the existing wind station files, then measure UTCI per 2 m cell from the existing sun-hours shadow test, Sky angle's ray index, the wind plan field and the tree layer, then add the card and plan colouring.
 
-- Run 1: weather data. Extend the wind rose build to also store Hot day and Summer day hours (temperature, humidity, sun, wind) for every station, and rebuild the station files. Blast-radius check first, as this touches a data source.
-- Run 2: the measuring, with tests: shade (buildings and trees), sky seen, radiant temperature, local wind and UTCI, off the main thread.
+- Run 1: weather data. A new build step stores Hot day and Summer day hours (temperature, humidity, sun, wind) for every wind station, from the same TMYx file, in `public/heat/stations/` (the wind files are left unchanged). Blast-radius check first, as this touches a data source.
+- Run 2: the measuring, with tests: shade (buildings and trees), sky seen, radiant temperature, local wind and UTCI. The sky-seen grid and wind field are worked out in small slices so the page stays responsive; each hour then takes well under a second.
 - Run 3: the card, the plan colouring and tokens, and one desktop screenshot.
 - About 3 runs, plus up to 2 to 3 polish rounds.

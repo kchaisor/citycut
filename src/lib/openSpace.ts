@@ -11,7 +11,8 @@ export const OPEN_MAX_POINTS = 24000;
 export const OPEN_BAND_EDGES_100_M2 = [500, 2000, 5000, 12000] as const;
 export const OPEN_HEADLINE_BAND = 2;
 
-const CELL_M = 10;
+export const OPEN_CELL_M = 10;
+const CELL_M = OPEN_CELL_M;
 
 export type OpenSpaceBand = { fromM2: number; toM2: number | null; cells: number; share: number };
 
@@ -89,6 +90,10 @@ export function openSpaceScene(buildings: readonly BuildingFeat[]): OpenSpaceSce
     }
   });
   return { walls, cells, buildings: solid, buildingCells };
+}
+
+export function openCellWalls(scene: OpenSpaceScene, cx: number, cy: number): readonly number[] | undefined {
+  return scene.cells.get(key(cx, cy));
 }
 
 export function insideBuilding(scene: OpenSpaceScene, p: Pt): boolean {

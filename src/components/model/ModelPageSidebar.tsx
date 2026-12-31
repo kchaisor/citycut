@@ -28,6 +28,7 @@ import { WindowGapsHudCard } from "./WindowGapsHudCard";
 import { SkyAngleHudCard } from "./SkyAngleHudCard";
 import { RainHudCard } from "./RainHudCard";
 import { OpenSpaceHudCard } from "./OpenSpaceHudCard";
+import { HeatHudCard } from "./HeatHudCard";
 import { VistasHudCard } from "./VistasHudCard";
 import { ArrowsHudCard } from "./ArrowsHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
@@ -146,6 +147,7 @@ export function ModelPageSidebar({ vm }: { vm: import("./useModelPage").ModelPag
                   {analysisCards.vistas ? <VistasHudCard vm={vm} /> : null}
                   {analysisCards.rain ? <RainHudCard vm={vm} /> : null}
                   {analysisCards.open ? <OpenSpaceHudCard vm={vm} /> : null}
+                  {analysisCards.heat ? <HeatHudCard vm={vm} /> : null}
                   {sunHoursLegendAlone ? <SunHoursLegendDock sunHoursGround={vm.sunHoursGround} /> : null}
                 </>
               ) : undefined
