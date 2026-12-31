@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readRepoFile, sourceFiles } from "./ratchet.testutil";
 
@@ -56,5 +56,55 @@ describe("verify scripts only query classes that exist in src/", () => {
   it("extracts classes from compound selectors and ignores attribute values", () => {
     const script = `page.locator(".a .b.c:hover"); document.querySelector('button.d[aria-label="x.y"]'); page.$$(\`.e-\${n} .f\`)`;
     expect(selectorClasses(script).map((s) => s.className)).toEqual(["a", "b", "c", "d", "e-", "f"]);
+  });
+});
+
+const CLEANED_CSS = ["src/index.css", "src/colours.css", "src/drawing-style.css", "src/phone.css"];
+
+const KEPT_UNUSED_CLASSES: Record<string, string> = {
+  "height-bar": "container of the height-bar-* tier swatches, which ModelPageSidebarRight builds as height-bar-${tier}",
+};
+
+const CODE_FILE = /\.(?:[cm]?[jt]sx?|html)$/;
+
+function codeFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = `${dir}/${name}`;
+    if (name === "node_modules" || name === "dist" || name.startsWith(".")) return [];
+    if (statSync(full).isDirectory()) return codeFiles(full);
+    return CODE_FILE.test(name) ? [full] : [];
+  });
+}
+
+export function cssClasses(css: string): string[] {
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const noBodies = noComments.replace(/\{[^{}]*\}/g, "{}").replace(/\{[^{}]*\}/g, "{}");
+  const names = new Set<string>();
+  for (const match of noBodies.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(match[1]);
+  return [...names];
+}
+
+describe("CSS classes are used by something", () => {
+  it("every class defined in index.css, colours.css, drawing-style.css and phone.css appears in src/, scripts/ or index.html", () => {
+    const code = [...codeFiles("src"), ...codeFiles("scripts"), "index.html"].map((file) => readFileSync(file, "utf8")).join("\n");
+    const dynamicPrefixes = new Set(
+      [...code.matchAll(/(?<![\w-])([a-z][\w-]*-)(?:\$\{|["'`]\s*\+)/g)].map((match) => match[1]),
+    );
+    const problems: string[] = [];
+    for (const file of CLEANED_CSS) {
+      for (const className of cssClasses(readRepoFile(file))) {
+        if (className in KEPT_UNUSED_CLASSES) continue;
+        if (Object.keys(THIRD_PARTY_CLASS_PREFIXES).some((prefix) => className.startsWith(prefix))) continue;
+        if (definedInSrc(className, code)) continue;
+        if ([...dynamicPrefixes].some((prefix) => className.startsWith(prefix))) continue;
+        problems.push(`${file} defines .${className} but no code uses it. Delete the rule, or add the class to KEPT_UNUSED_CLASSES with the reason.`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("extracts class names from selectors and skips declaration values", () => {
+    const css = `/* .gone */ .a, .b > .c:hover { margin: 0.5px; } @media (max-width: 600px) { .d .e { color: red; } }`;
+    expect(cssClasses(css)).toEqual(["a", "b", "c", "d", "e"]);
   });
 });

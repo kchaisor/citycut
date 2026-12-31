@@ -27,14 +27,14 @@ const WEIGHT_BASELINE: Record<string, number> = {
   "src/components/HeliodonPlanOverlay.tsx": 1,
   "src/components/WindRoseSvgChart.tsx": 1,
   "src/floating.css": 5,
-  "src/index.css": 11,
+  "src/index.css": 7,
 };
 const SMALL_TEXT_BASELINE: Record<string, number> = {
   "src/floating.css": 14,
 };
 const RAW_COLOUR_BASELINE: Record<string, number> = {
   "src/floating.css": 64,
-  "src/index.css": 50,
+  "src/index.css": 46,
 };
 const FONT_FAMILY_BASELINE: Record<string, number> = {
   "src/components/DrawingExplodedAxo.tsx": 4,
