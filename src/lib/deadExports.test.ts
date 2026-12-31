@@ -10,9 +10,6 @@ const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const BASELINE: string[] = [
   "src/lib/aiNative.ts::nativeAiHeaderExcerpt",
   "src/lib/buildingSelectionAudit.ts::selectionAuditOk",
-  "src/lib/colours.ts::COLOUR_GROUPS",
-  "src/lib/colours.ts::COLOUR_LABELS",
-  "src/lib/colours.ts::colourCssText",
   "src/lib/comBuildingHeightsMatch.ts::applyComBuildingHeightsClipOnly",
   "src/lib/comBuildingHeightsMatch.ts::applyComBuildingHeightsLegacyOsmOnlyFastPath",
   "src/lib/comBuildingHeightsMatch.ts::classifyComHeightApplication",

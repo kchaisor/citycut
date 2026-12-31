@@ -55,7 +55,6 @@
     display: none;
   }
 
-  .select-chrome .omnibox .search-input,
   .select-chrome .omnibox .omnibox-input {
     font-size: 16px;
   }
@@ -73,10 +72,6 @@
 
   .select-chrome .quick-chips.landing-recent-row::-webkit-scrollbar {
     display: none;
-  }
-
-  .select-chrome .quick-chips .recent-chips {
-    flex-wrap: nowrap;
   }
 
   .select-chrome .quick-chips .q-chip,
@@ -416,13 +411,11 @@
     gap: var(--space-0-5);
   }
 
-  .model .left-tool-rail .rail-btn,
-  .model .left-tool-rail .rail-btn.icon-rail-btn {
+  .model .left-tool-rail .rail-btn {
     height: 36px;
   }
 
-  .model .left-tool-rail .rail-btn svg,
-  .model .left-tool-rail .rail-btn.icon-rail-btn svg {
+  .model .left-tool-rail .rail-btn svg {
     width: 13px;
     height: 13px;
   }
