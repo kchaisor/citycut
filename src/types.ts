@@ -56,11 +56,16 @@ export type BuildingHeightTier =
   | "zone_default"
   | "real_source_unmatched";
 
+export type RoofShape = "gable" | "hip" | "pyramid" | "shed";
+
+export type PartRoof = { shape: RoofShape; maxRiseM: number };
+
 export type BuildingExtrusionPart = {
   ring: Ring;
   holes: Ring[];
   height: number;
   base?: number;
+  roof?: PartRoof;
 };
 
 export type ImportedBuildingRef = { fileId: string; buildingId: string };

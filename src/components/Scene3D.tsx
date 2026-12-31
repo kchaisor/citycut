@@ -11,6 +11,10 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
+import { buildingDetailMode, photoMeshBaseUrl } from "../lib/buildingDetailMode";
+import { PhotoMeshLayer } from "./PhotoMeshLayer";
+import { GoogleTilesLayer } from "./GoogleTilesLayer";
+import { GoogleTilesOverlay } from "./GoogleTilesOverlay";
 import { MOUSE, TOUCH } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
@@ -18,7 +22,7 @@ import { addBuildingEdges } from "../lib/buildingEdges";
 import { attachScenePointHover, attachScenePointPick } from "../lib/buildingPick";
 import { attachSceneInspectPick, type SceneInspectWorld, type SceneSelection } from "../lib/sceneInspectPick";
 import { buildCityGroup, disposeObject } from "../lib/buildCity";
-import { basePlinthBottomY, terrainTint } from "../lib/terrain";
+import { basePlinthBottomY, sampleTerrain, terrainTint } from "../lib/terrain";
 import { GROUND_ROADS_LAYER } from "../lib/groundRoads";
 import { hudSafeArea, type ScreenRect } from "../lib/heliodonSunDome";
 import { siteFrameFromModel } from "../lib/modelFrame";
@@ -1217,7 +1221,14 @@ function City({
   const baseCity = useMemo(() => {
     const model = cityModel;
     const introStagger = shouldRunIntroTransition() && !introSkip;
-    const city = buildCityGroup(model, { uniformBuildings, colourBySource, colourByHeight, highlightManual, introStagger });
+    const city = buildCityGroup(model, {
+      uniformBuildings,
+      colourBySource,
+      colourByHeight,
+      highlightManual,
+      introStagger,
+      buildingDetail: buildingDetailMode() === "detailed",
+    });
     const plinth = city.getObjectByName("BasePlinth");
     const ground = city.getObjectByName("Ground");
     if (plinth && plinth instanceof THREE.Mesh && plinth.userData.plinthEdgePositions instanceof Float32Array) {
@@ -1740,9 +1751,31 @@ function City({
     display.showOutlines,
     importedMassing ? `${importedMassing.uuid}:${importedMassing.visible}:${importedMassing.children.length}` : "",
   ].join("|");
+  const googleGroundAt = useCallback(
+    (x: number, z: number) => (cityModel.terrain ? sampleTerrain(cityModel.terrain, x, -z, cityModel.sideM) : 0),
+    [cityModel.terrain, cityModel.sideM],
+  );
   return (
     <>
       <primitive object={group} />
+      {buildingDetailMode() === "photo" ? (
+        <PhotoMeshLayer
+          baseUrl={photoMeshBaseUrl()}
+          center={cityModel.center}
+          sideM={cityModel.sideM}
+          onTerrain={Boolean(cityModel.terrain)}
+          city={group}
+        />
+      ) : null}
+      {buildingDetailMode() === "google" ? (
+        <GoogleTilesLayer
+          center={cityModel.center}
+          sideM={cityModel.sideM}
+          groundY={cityModel.terrain ? cityModel.terrain.min : 0}
+          groundAt={googleGroundAt}
+          city={group}
+        />
+      ) : null}
       <ExplodeLayers
         city={group}
         overlayRef={explodeOverlayRef}
@@ -3497,6 +3530,7 @@ export function Scene3D({
           </button>
         </div>
       ) : null}
+      {buildingDetailMode() === "google" ? <GoogleTilesOverlay /> : null}
       <Canvas
         key={glEpoch}
         className="scene-canvas"

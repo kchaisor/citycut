@@ -1,4 +1,4 @@
-import type { Ring } from "../types";
+import type { PartRoof, Ring } from "../types";
 
 export type BBox = { south: number; west: number; north: number; east: number };
 
@@ -11,4 +11,5 @@ export type ComBuildingFootprint = {
   minY: number;
   maxX: number;
   maxY: number;
+  roof?: PartRoof;
 };
