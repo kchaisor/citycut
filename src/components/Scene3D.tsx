@@ -12,6 +12,8 @@ import {
 } from "react";
 import * as THREE from "three";
 import { MOUSE, TOUCH } from "three";
+import { SCAN_ROOFS_CREDIT, scanRoofsBaseUrl, scanRoofsEnabled } from "../lib/scanRoofs";
+import { ScanRoofsLayer } from "./ScanRoofsLayer";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { attachBlockDrag, type BlockDrag, type BlockEditHandles } from "../lib/masterPlanEditHandles";
 import { addBuildingEdges } from "../lib/buildingEdges";
@@ -1743,6 +1745,9 @@ function City({
   return (
     <>
       <primitive object={group} />
+      {scanRoofsEnabled() ? (
+        <ScanRoofsLayer baseUrl={scanRoofsBaseUrl()} center={cityModel.center} onTerrain={Boolean(cityModel.terrain)} city={group} />
+      ) : null}
       <ExplodeLayers
         city={group}
         overlayRef={explodeOverlayRef}
@@ -3497,6 +3502,7 @@ export function Scene3D({
           </button>
         </div>
       ) : null}
+      {scanRoofsEnabled() ? <div className="scan-roofs-credit">{SCAN_ROOFS_CREDIT}</div> : null}
       <Canvas
         key={glEpoch}
         className="scene-canvas"

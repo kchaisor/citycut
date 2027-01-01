@@ -510,6 +510,7 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--facade-sun-2h` | `#F5DC94` | Facade sun: wall bands with 2 to 3 h. |
 | `--facade-sun-under` | `#B9C2CC` | Facade sun: wall bands with under 2 h. |
 | `--facade-sun-roof` | `#FFFFFF` | Facade sun: roofs of the coloured buildings, kept plain. |
+| `--scan-roof-wall` | `#E8E4DC` | Scanned roofs trial: walls. |
 | `--sky-sight` | `#D7263D` | Sky angle: sight line from the window to the top of the worst obstruction, on the plan and in the card section. |
 | `--sky-rule` | `#1565C0` | Sky angle: dashed 25° line in the card section. |
 | `--sky-section-ground` | `#8A877F` | Sky angle: ground line in the card section. |
