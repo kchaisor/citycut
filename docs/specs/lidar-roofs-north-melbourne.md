@@ -53,3 +53,7 @@ Sketch or screenshot: one screenshot of the square from a 45° view, beside toda
 - roofer, 3DBAG / 3DGI, GPLv3 (run offline; the tool is not shipped in the app).
 
 Risk: this point cloud comes from photos, not laser, so walls and dark roofs are noisier than in the Dutch LiDAR. If roofer struggles, that is itself the answer on whether to ask the state for its laser scans.
+
+## Change, 1 Jan 2027
+
+Kelvin found the roofer roofs and outlines too jagged after two polish rounds, and chose to rebuild from the aerial photos. Outlines now come from the council footprints, squared and snapped to the City of Melbourne 2018 aerial photos (10 cm, CC BY). Roofs are standard flat, gable, hip or shed shapes from the council's roof type, with heights and ridge direction from the 2018 scan. roofer is no longer used. Outside the City of Melbourne there is no free aerial photo, so a statewide version would square the Overture outlines and pick the roof type from the scan.

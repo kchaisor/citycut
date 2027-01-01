@@ -12,7 +12,7 @@ export type ScanRoofsManifest = {
 
 export type ScanRoofsStats = { buildings: number; fitted: number; triangles: number; bytes: number; loadMs: number };
 
-export const SCAN_ROOFS_CREDIT = "Roofs fitted with roofer (3DBAG) from City of Melbourne 3D Point Cloud 2018, CC BY. Windows and floor lines are drawn by rule.";
+export const SCAN_ROOFS_CREDIT = "Outlines and roof types: City of Melbourne 2023 Building Footprints, squared and snapped to its 2018 aerial photos. Heights and roof colour: City of Melbourne 3D Point Cloud 2018 and 2018 Aerial Imagery. All CC BY. Windows and floor lines are drawn by rule.";
 
 function params(search: string): URLSearchParams {
   return new URLSearchParams(search);

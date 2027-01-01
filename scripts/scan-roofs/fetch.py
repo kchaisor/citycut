@@ -44,3 +44,17 @@ for name in ('2018-building-footprints','2020-building-footprints'):
     urllib.request.urlretrieve(f'{API}/{name}/exports/geojson?where={where}',f'/tmp/nm/{name}.geojson')
 overture_buildings(lo0,la0,lo1,la1).to_file('/tmp/nm/overture.gpkg')
 print(len(names),'point cloud tiles')
+
+ORTHO='https://s3-ap-southeast-2.amazonaws.com/opendata-aerial-imagery/mga55_gda94_10cm_2018_CoM_true_ortho.zip'
+if '--ortho' in sys.argv:
+    import os,subprocess,zipfile_deflate64,rasterio
+    from rasterio.windows import from_bounds
+    os.makedirs('/tmp/ortho',exist_ok=True)
+    if not os.path.exists('/tmp/ortho/ortho.zip'): subprocess.run(['curl','-sfo','/tmp/ortho/ortho.zip',ORTHO],check=True)
+    zipfile_deflate64.ZipFile('/tmp/ortho/ortho.zip').extractall('/tmp/ortho/x')
+    src='/tmp/ortho/x/mga55_gda94_10cm_2018_CoM_true_ortho/mga55_gda94_10cm_2018_CoM_true_ortho.jp2'
+    with rasterio.open(src) as ds:
+        w=from_bounds(X0-20,Y0-20,X1+20,Y1+20,ds.transform).round_offsets().round_lengths()
+        a=ds.read([1,2,3],window=w); t=ds.window_transform(w)
+        p=dict(driver='GTiff',width=a.shape[2],height=a.shape[1],count=3,dtype='uint8',crs=ds.crs,transform=t,compress='deflate',tiled=True)
+    with rasterio.open('/tmp/ortho/nm.tif','w',**p) as o: o.write(a)
