@@ -57,7 +57,7 @@ function stubCanvas(): Stub {
       stub.fills.push(value);
     },
   };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) =>
     callback(new Blob([new Uint8Array([1])], { type: "image/png" })),
   );
@@ -359,7 +359,7 @@ describe("high quality capture", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
       sizes.push([this.width, this.height]);
       return context as unknown as CanvasRenderingContext2D;
-    });
+    } as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) =>
       callback(new Blob([new Uint8Array([1])], { type: "image/png" })),
     );
@@ -410,7 +410,7 @@ describe("high quality capture", () => {
       set fillStyle(value: string) {
         fills.push(value);
       },
-    } as unknown as CanvasRenderingContext2D);
+    } as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => callback(new Blob([new Uint8Array([1])])));
     const scaled = hqRenderer();
     await captureViewportPng(scaled.gl, new THREE.Scene(), new THREE.PerspectiveCamera(), { background: "rgb(250, 250, 250)", labels: [] }, { transparent: false, scale: 3 });
@@ -429,7 +429,7 @@ describe("high quality capture", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       fillRect: vi.fn(),
       drawImage: vi.fn(),
-    } as unknown as CanvasRenderingContext2D);
+    } as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) =>
       callback(new Blob([new Uint8Array([1])], { type: "image/png" })),
     );

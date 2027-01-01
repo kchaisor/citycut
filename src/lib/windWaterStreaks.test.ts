@@ -106,7 +106,7 @@ describe("Flow streaks over water", () => {
 describe("linear capture depth buffer", () => {
   it("uses a 24-bit unsigned-int depth texture at the buffer size, like the canvas depth", async () => {
     const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) =>
       callback(new Blob([new Uint8Array([1])], { type: "image/png" })),
     );
