@@ -492,6 +492,12 @@ A name the app does not load, such as a font from your computer only, will show 
 | `--open-band-3` | `#F2A65A` | Open space: ground that sees 5,000 to 12,000 m² at 100 m reach. |
 | `--open-band-4` | `#D9532B` | Open space: ground that sees the most (over 12,000 m² at 100 m reach). Bands scale with the reach. |
 | `--open-spot` | `#24221C` | Open space: the picked spot's dot and view outline. |
+| `--heat-band-0` | `#E8E4D6` | Heat stress: no heat stress (UTCI under 26 °C). Plan cell fill and legend swatch. |
+| `--heat-band-1` | `#F3D27A` | Heat stress: moderate heat stress (UTCI 26 to 32 °C). |
+| `--heat-band-2` | `#F2A65A` | Heat stress: strong heat stress (UTCI 32 to 38 °C). |
+| `--heat-band-3` | `#D9532B` | Heat stress: very strong heat stress (UTCI 38 to 46 °C). |
+| `--heat-band-4` | `#8E1B2A` | Heat stress: extreme heat stress (UTCI 46 °C and over). |
+| `--heat-spot` | `#24221C` | Heat stress: the picked spot's dot. |
 | `--sky-band-0` | `#5FAD8E` | Sky angle: walls whose sky angle is under 25° (BRE test passed). Plan wall line and legend swatch. |
 | `--sky-band-1` | `#F2C14E` | Sky angle: walls with a sky angle of 25 to 35°. |
 | `--sky-band-2` | `#F46036` | Sky angle: walls with a sky angle of 35 to 45°. |

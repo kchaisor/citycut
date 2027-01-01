@@ -82,6 +82,7 @@ import { useSkyAngle } from "./useSkyAngle";
 import { useVistas } from "./useVistas";
 import { useRain } from "./useRain";
 import { useOpenSpace } from "./useOpenSpace";
+import { useHeatStress } from "./useHeatStress";
 import { buildDataSources, countLoaded } from "../../lib/dataSources";
 import { useWikidataLandmarks } from "../useWikidataLandmarks";
 import {
@@ -501,7 +502,7 @@ export function useModelPage({
     setWindSettings(next);
   }
 
-  const wantWindTable = windSettings.enabled || analyses.wind;
+  const wantWindTable = windSettings.enabled || analyses.wind || analyses.heat;
   useEffect(() => {
     if (!wantWindTable) return;
     let cancelled = false;
@@ -2235,6 +2236,7 @@ export function useModelPage({
   const vistas = useVistas(displayModel, analyses.vistas, landmarkNames);
   const rain = useRain(displayModel, analyses.rain);
   const openSpace = useOpenSpace(displayModel, analyses.open);
+  const heatStress = useHeatStress(displayModel, analyses.heat, siteWind?.station.id ?? null);
   const landmarkSources = useMemo(
     () => landmarkLabelSources(landmarkByBuilding, displayModel.buildings),
     [landmarkByBuilding, displayModel.buildings],
@@ -2534,6 +2536,7 @@ export function useModelPage({
     vistas,
     rain,
     openSpace,
+    heatStress,
     landmarkNames,
     analyses,
     annotatedAppliedBuildings,

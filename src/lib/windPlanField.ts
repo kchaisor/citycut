@@ -600,6 +600,24 @@ export function buildWindPlanRatio(
   return { geometry: windPlanGeometry(flow.inner, flow.water, flow.outside), ratio: job.ratio()!, directions: job.directions()! };
 }
 
+export function createWindPlanRatioJob(
+  model: CityModel,
+  sector: number,
+): WindPlanJob<{ geometry: WindPlanGeometry; ratio: Float32Array }> {
+  const job = createPlanRatioJob(model, groundWindSector(sector));
+  let result: { geometry: WindPlanGeometry; ratio: Float32Array } | null = null;
+  return {
+    step(budgetMs) {
+      if (result) return true;
+      if (!job.step(budgetMs)) return false;
+      const flow = job.flow()!;
+      result = { geometry: windPlanGeometry(flow.inner, flow.water, flow.outside), ratio: job.ratio()! };
+      return true;
+    },
+    result: () => result,
+  };
+}
+
 export function createWindPlanSpeedJob(
   model: CityModel,
   seasonKey: string,

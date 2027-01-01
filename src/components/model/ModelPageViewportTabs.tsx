@@ -20,6 +20,7 @@ import { solarSettingsForActiveAnalysis, solarStudyViewActive, windDiagramActive
 
 
 import { shouldShowIntroBridgePill } from "./shouldShowIntroBridgePill";
+import { planGroundOverlay, planPointPick } from "./planPointOverlays";
 
 export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").ModelPageViewModel }) {
   const {
@@ -61,6 +62,7 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     vistas,
     rain,
     openSpace,
+    heatStress,
     landmarkNames,
     lineStyles,
     massing,
@@ -120,6 +122,10 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
     windPlan,
     siteWind,
   } = vm;
+  const planTools = {
+    openSpace: analyses.open && drawing === "site" && openSpace.result ? openSpace : null,
+    heatStress: analyses.heat && drawing === "site" && heatStress.result ? heatStress : null,
+  };
   const viewSolar = solarSettingsForActiveAnalysis(solar, analyses);
   const selectedBlock = masterPlan.selectedBlock;
   const selectedBlockId = selectedBlock
@@ -417,7 +423,8 @@ export function ModelPageViewportTabs({ vm }: { vm: import("./useModelPage").Mod
                 vistas={analyses.vistas && drawing === "site" && vistas.result ? vistas : null}
                 onVistaPick={analyses.vistas && drawing === "site" && vistas.protect.picking ? vistas.protect.pick : null}
                 landmarkNames={landmarkNames}
-                openSpace={analyses.open && drawing === "site" && openSpace.result ? openSpace : null}
+                groundOverlay={planGroundOverlay(planTools)}
+                onPointPick={planPointPick(planTools)}
                 landmarkLabels={drawing === "site" || drawing === "figure-ground" ? drawingLandmarkSources : []}
                 onImportedPick={(ref, clientX, clientY) =>
                   selectImportedBuilding(ref.fileId, ref.buildingId, clientX, clientY)

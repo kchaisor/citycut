@@ -80,7 +80,7 @@ export function windPlanScaleViews(
   return views;
 }
 
-function runJobs(jobs: Array<WindPlanJob<unknown>>, onDone: () => void): () => void {
+export function runJobs(jobs: Array<WindPlanJob<unknown>>, onDone: () => void): () => void {
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const tick = () => {

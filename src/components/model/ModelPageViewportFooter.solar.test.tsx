@@ -63,6 +63,7 @@ function expectBarIsModesAndQualityOnly() {
     "Vistas",
     "Rain",
     "Open space",
+    "Heat",
     "High",
     "Fast",
   ]);
@@ -184,6 +185,7 @@ describe("Analysis bar", () => {
       "Vistas",
       "Rain",
       "Open space",
+      "Heat",
     ]);
     expect(screen.queryByText(/Walk Ripple/)).toBeNull();
     expect(screen.queryByRole("list", { name: "Sun dome key" })).toBeNull();

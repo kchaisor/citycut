@@ -26,6 +26,7 @@ import { WindowGapsHudCard } from "./WindowGapsHudCard";
 import { SkyAngleHudCard } from "./SkyAngleHudCard";
 import { RainHudCard } from "./RainHudCard";
 import { OpenSpaceHudCard } from "./OpenSpaceHudCard";
+import { HeatHudCard } from "./HeatHudCard";
 import { VistasHudCard } from "./VistasHudCard";
 import { WindRoseHudCard } from "./WindRoseHudCard";
 import type { ModelPageViewModel } from "./useModelPage";
@@ -190,6 +191,7 @@ export function AnalysisHudHarness({
         {cards.vistas ? <VistasHudCard vm={vm} /> : null}
         {cards.rain ? <RainHudCard vm={vm} /> : null}
         {cards.open ? <OpenSpaceHudCard vm={vm} /> : null}
+        {cards.heat ? <HeatHudCard vm={vm} /> : null}
       </div>
       <ModelPageViewportFooter vm={vm} />
     </>
