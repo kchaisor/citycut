@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildingExtrusionParts } from "./buildingParts";
 import { footprintBase } from "./terrain";
 import { terrainMeshHeight } from "./terrainDrape";
 import type { CityModel, Pt, Ring } from "../types";
@@ -59,31 +60,34 @@ export function buildHeightGrid(
   }
   for (const building of model.buildings) {
     if (building.importedMassing) continue;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const [x, y] of building.ring) {
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
-    }
-    if (maxX < box.x0 || minX > box.x1 || maxY < box.y0 || minY > box.y1) continue;
-    const top = (model.terrain ? footprintBase(model.terrain, building.ring, model.sideM) : 0) + building.height;
-    const c0 = Math.max(0, Math.floor((minX - box.x0) / cell));
-    const c1 = Math.min(cols - 1, Math.floor((maxX - box.x0) / cell));
-    const r0 = Math.max(0, Math.floor((minY - box.y0) / cell));
-    const r1 = Math.min(rows - 1, Math.floor((maxY - box.y0) / cell));
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
-        const x = box.x0 + (c + 0.5) * cell;
-        const y = box.y0 + (r + 0.5) * cell;
-        if (!inRing(x, y, building.ring)) continue;
-        if (building.holes.some((hole) => inRing(x, y, hole))) continue;
-        const k = r * cols + c;
-        covered[k] = 1;
-        surface[k] = Math.max(surface[k]!, top);
+    const foot = model.terrain ? footprintBase(model.terrain, building.ring, model.sideM) : 0;
+    for (const part of buildingExtrusionParts(building, foot)) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const [x, y] of part.ring) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+      if (maxX < box.x0 || minX > box.x1 || maxY < box.y0 || minY > box.y1) continue;
+      const top = part.base + part.height;
+      const c0 = Math.max(0, Math.floor((minX - box.x0) / cell));
+      const c1 = Math.min(cols - 1, Math.floor((maxX - box.x0) / cell));
+      const r0 = Math.max(0, Math.floor((minY - box.y0) / cell));
+      const r1 = Math.min(rows - 1, Math.floor((maxY - box.y0) / cell));
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const x = box.x0 + (c + 0.5) * cell;
+          const y = box.y0 + (r + 0.5) * cell;
+          if (!inRing(x, y, part.ring)) continue;
+          if (part.holes.some((hole) => inRing(x, y, hole))) continue;
+          const k = r * cols + c;
+          covered[k] = 1;
+          surface[k] = Math.max(surface[k]!, top);
+        }
       }
     }
   }
