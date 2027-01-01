@@ -2,7 +2,25 @@ import json,re,sys,urllib.parse,urllib.request
 from pyproj import Transformer
 from remotezip import RemoteZip
 from shapely.geometry import Polygon,box
+import gzip,mercantile,mapbox_vector_tile,requests,geopandas as gpd,shapely
+from pmtiles.reader import Reader
+from shapely.geometry import shape
+OVERTURE='https://tiles.overturemaps.org/2026-12-16.0/buildings.pmtiles'
 X0,Y0,X1,Y1=318500,5813800,319500,5814800
+
+def overture_buildings(w,s,e,n):
+    reader=Reader(lambda off,ln: requests.get(OVERTURE,headers={'Range':f'bytes={off}-{off+ln-1}'}).content)
+    rows=[]
+    for t in mercantile.tiles(w,s,e,n,14):
+        data=reader.get(14,t.x,t.y)
+        if not data: continue
+        if data[:2]==b'\x1f\x8b': data=gzip.decompress(data)
+        b=mercantile.bounds(t)
+        for f in mapbox_vector_tile.decode(data).get('building',{'features':[],'extent':4096})['features']:
+            ext=4096
+            g=shapely.transform(shape(f['geometry']),lambda c: c*[(b.east-b.west)/ext,(b.north-b.south)/ext]+[b.west,b.south])
+            rows.append(dict(id=f['properties'].get('id'),geometry=g))
+    return gpd.GeoDataFrame(rows,crs=4326).dissolve(by='id',as_index=False).to_crs(28355)
 ZIP='https://opendatasoft-s3.s3.ap-southeast-2.amazonaws.com/attachments/CoM_Point_Cloud_2018_LAS.zip'
 API='https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets'
 to_mga=Transformer.from_crs(4326,28355,always_xy=True)
@@ -21,4 +39,8 @@ for name,field,out in (('2023-building-footprints','geo_point_2d','fp2023.geojso
     fmt='geojson' if out.endswith('geojson') else 'json'
     where=urllib.parse.quote(f'in_bbox({field},{la0},{lo0},{la1},{lo1})')
     urllib.request.urlretrieve(f'{API}/{name}/exports/{fmt}?where={where}',f'/tmp/nm/{out}')
+for name in ('2018-building-footprints','2020-building-footprints'):
+    where=urllib.parse.quote(f'in_bbox(geo_point_2d,{la0},{lo0},{la1},{lo1})')
+    urllib.request.urlretrieve(f'{API}/{name}/exports/geojson?where={where}',f'/tmp/nm/{name}.geojson')
+overture_buildings(lo0,la0,lo1,la1).to_file('/tmp/nm/overture.gpkg')
 print(len(names),'point cloud tiles')

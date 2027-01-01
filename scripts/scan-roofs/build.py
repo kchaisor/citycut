@@ -37,7 +37,8 @@ def use_class(u,pitched):
     if u in ('Workshop/Studio','Storage','Manufacturing','Wholesale','Equipment Installation','Parking - Private Covered','Retail - Cars','Transport'): return 2
     if u=='House/Townhouse': return 0
     return 0 if pitched else 1
-lines=open('/tmp/nm/out/318488_5813785.city.jsonl').read().splitlines()
+import glob
+lines=open(glob.glob((sys.argv[3] if len(sys.argv)>3 else '/tmp/nm/out')+'/*.city.jsonl')[0]).read().splitlines()
 hdr=json.loads(lines[0]); sc=np.array(hdr['transform']['scale']); tr=np.array(hdr['transform']['translate'])
 pos=[];col=[];attr=[];idx=[]
 rows=[]
@@ -64,6 +65,7 @@ for line in lines[1:]:
         if not geo: continue
         g=geo[0]; sem=g['semantics']; stypes=[s['type'] for s in sem['surfaces']]
         faces=g['boundaries'][0]; vals=sem['values'][0]
+        if pa.get('rf_h_ground') is None and pa.get('h_min') is None: continue
         ground=float(pa.get('rf_h_ground') or pa['h_min'])
         roofs=[]; allf=[]
         for face,sv in zip(faces,vals):

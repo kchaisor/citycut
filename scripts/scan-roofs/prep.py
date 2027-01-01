@@ -14,6 +14,12 @@ for sid,g in fp.groupby('structure_id'):
     # council roof type of the largest piece
     big=g.iloc[g.geometry.area.argmax()]
     rows.append(dict(sid=str(sid),roof_type=big.roof_type,h_max=float(g.structure_max_elevation.max()),h_min=float(g.structure_min_elevation.min()),geometry=shapely.set_precision(geom,0.001)))
+council=unary_union([gpd.read_file(f'/tmp/nm/{n}').to_crs(28355).geometry.union_all() for n in ('fp2023.geojson','2018-building-footprints.geojson','2020-building-footprints.geojson')])
+ov=gpd.read_file('/tmp/nm/overture.gpkg')
+ov=ov[(ov.geometry.area>=30)&(ov.geometry.intersection(council).area<0.05*ov.geometry.area)]
+for i,geom in enumerate(ov.geometry):
+    if geom.geom_type=='MultiPolygon': geom=max(geom.geoms,key=lambda p:p.area)
+    rows.append(dict(sid=f'ov-{i}',roof_type=None,h_max=None,h_min=None,geometry=shapely.set_precision(geom,0.001)))
 rp=gpd.GeoDataFrame(rows,crs=28355)
 rp=rp[rp.geometry.centroid.within(shapely.box(x0,y0,x1,y1))]
 rp.to_file('/tmp/nm/roofprints.gpkg',driver='GPKG')
