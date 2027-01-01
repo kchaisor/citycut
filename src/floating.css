@@ -5900,3 +5900,18 @@ body,
   white-space: nowrap;
   pointer-events: none;
 }
+
+.scan-roofs-credit {
+  position: absolute;
+  right: calc(var(--space-3) * 2);
+  bottom: calc(var(--control-lg) * 2);
+  z-index: var(--z-hud);
+  max-width: var(--sidebar-panel-w);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg);
+  color: var(--muted-text);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  pointer-events: none;
+}
