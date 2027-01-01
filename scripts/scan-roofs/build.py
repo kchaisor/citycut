@@ -163,8 +163,8 @@ def cells(kind,F):
         return [P([(-A,-B),(A,-B),(r,0),(-r,0)]),P([(A,B),(-A,B),(-r,0),(r,0)]),P([(-A,B),(-A,-B),(-r,0)]),P([(A,-B),(A,B),(r,0)])]
     return [P([(-A,-B),(A,-B),(A,B),(-A,B)])]
 
-def fit(kinds,F,poly,ground):
-    inner=poly.buffer(-0.4)
+def fit(kinds,F,poly,ground,region=None):
+    inner=(region if region is not None else poly).buffer(-0.4)
     if inner.is_empty: inner=poly
     x0,y0,x1,y1=poly.bounds
     cand=btree.query_ball_point(((x0+x1)/2,(y0+y1)/2),math.hypot(x1-x0,y1-y0)/2)
@@ -185,10 +185,10 @@ def fit(kinds,F,poly,ground):
     best[1]=max(best[1],ground+2.2)
     return best,cand
 
-def auto_kind(F,poly,ground):
-    f=fit(['flat'],F,poly,ground)
+def auto_kind(F,poly,ground,region=None):
+    f=fit(['flat'],F,poly,ground,region)
     if f is None: return None
-    p=fit(['gable_u','gable_v','hip','shed_n','shed_s','shed_e','shed_w'],F,poly,ground)
+    p=fit(['gable_u','gable_v','hip','shed_n','shed_s','shed_e','shed_w'],F,poly,ground,region)
     if p[0][2]>0.8 and p[0][3]<0.65*f[0][3]: return p
     return f
 
@@ -215,7 +215,7 @@ def roof_mesh(geom,zf,c3,fa):
         T=np.asarray(earcut.triangulate_float64(V,ends)).reshape(-1,3)
         if len(T): emit(V,zf(V[:,0],V[:,1]),T,c3,fa)
 
-def wall_mesh(poly,zf,breaks,ground,fa):
+def wall_mesh(poly,zf,breaks,ground,fa,bottom=-0.3):
     for ring in [poly.exterior,*poly.interiors]:
         c=np.asarray(ring.coords)
         for a,b in zip(c[:-1],c[1:]):
@@ -227,40 +227,54 @@ def wall_mesh(poly,zf,breaks,ground,fa):
             ts=sorted(set(round(t,6) for t in ts))
             P=np.array([a+(b-a)*t for t in ts]); zt=zf(P[:,0],P[:,1])
             for i in range(len(P)-1):
-                xy=np.array([P[i],P[i+1],P[i+1],P[i]]); z=np.array([-0.3,-0.3,zt[i+1]-ground,zt[i]-ground])
+                xy=np.array([P[i],P[i+1],P[i+1],P[i]]); z=np.array([bottom,bottom,zt[i+1]-ground,zt[i]-ground])
                 emit(xy,z,[[0,1,2],[0,2,3]],(1.0,1.0,1.0),(*fa[:2],0.0,fa[3]))
 
 by_sid={}
 for p in pieces: by_sid.setdefault(p['sid'],[]).append(p)
 agree=Counter()
 for sid,ps in by_sid.items():
+    ps=sorted(ps,key=lambda q:-(q['top'] if q['top'] is not None else 0))
+    kept=[]
+    for q in ps:
+        if q['geom'].area<4: continue
+        if any(q['geom'].intersection(o['geom']).area>0.9*q['geom'].union(o['geom']).area for o in kept): continue
+        kept.append(q)
+    ps=kept
+    if not ps: continue
     th=theta_of([p['geom'] for p in ps])
     union=shapely.union_all([p['geom'].buffer(0.05) for p in ps])
-    others=[q['geom'] for q in ps]
     ground=ground_of(union)
     cen=census.get(sid,{})
-    for p in ps:
-        rest=shapely.union_all([g for g in others if g is not p['geom']]) if len(others)>1 else None
+    for n,p in enumerate(ps):
+        others=[q['geom'] for q in ps if q is not p]
+        rest=shapely.union_all(others) if others else None
         def shared(a,b,rest=rest): return rest is not None and rest.distance(LineString([a,b]).interpolate(0.5,normalized=True))<0.4
-        if p['geom'].area<4: continue
         poly=square(p['geom'],th,shared)
         F=frame(poly,th)
+        higher=shapely.union_all([q['geom'] for q in ps[:n]]).buffer(0.5) if n else None
+        region=poly.difference(higher) if higher is not None else poly
+        covered=region.area<0.3*poly.area
+        base=p['eave'] if p['eave'] is not None and p['eave']-ground>1 else ground
         council=p['roof']
-        if council:
-            kinds={'Flat':['flat'],'Gable':['gable_u','gable_v'],'Hip':['hip'],'Shed':['shed_n','shed_s','shed_e','shed_w']}[council]
-            f=fit(kinds,F,poly,ground); auto=auto_kind(F,poly,ground)
+        kinds={'Flat':['flat'],'Gable':['gable_u','gable_v'],'Hip':['hip'],'Shed':['shed_n','shed_s','shed_e','shed_w']}.get(council,['flat'])
+        if covered: f=auto=None
+        elif council:
+            f=fit(kinds,F,poly,ground,region); auto=auto_kind(F,poly,ground,region)
             if auto: agree[(council=='Flat')==(auto[0][0]=='flat')]+=1
         else:
-            f=auto_kind(F,poly,ground); auto=f
+            f=auto_kind(F,poly,ground,region); auto=f
+        fitted=f is not None
+        _,run=hfun(f[0][0] if f else kinds[0],F,np.array([F[0]]),np.array([F[1]]))
         if f is None:
-            top=p['top'] if p['top'] is not None else ground+6
-            eave=p['eave'] if p['eave'] is not None else top
-            k=kinds[0] if council else 'flat'
-            _,run=hfun(k,F,np.array([F[0]]),np.array([F[1]]))
-            r=float(np.clip(top-eave,MIN_PITCH*run,MAX_PITCH*run)) if k!='flat' else 0.0
-            f=([k,(top-r) if k!='flat' else top,r,0],np.array([],int)); fitted=False
-        else: fitted=True
-        (k,e,r,_),cand=f
+            k=kinds[0] if council else 'flat'; ridge=p['top'] if p['top'] is not None else base+6; cand=np.array([],int)
+            r=0.0 if k=='flat' else MIN_PITCH*run*2
+        else:
+            (k,e,r,_),cand=f; ridge=e+r
+            if p['top'] is not None and abs(ridge-p['top'])>3: ridge=p['top']
+        if k!='flat': r=float(np.clip(r,MIN_PITCH*run,min(MAX_PITCH*run,0.4*(ridge-base),6.0)))
+        e=max(ridge-r,base+2.2); r=ridge-e if k!='flat' else 0.0
+        if k!='flat' and r<0.3: k,r='flat',0.0
         zf=lambda x,y,k=k,e=e,r=r,F=F: e+r*hfun(k,F,x,y)[0]
         if img is not None:
             inner=poly.buffer(-0.5)
@@ -276,9 +290,9 @@ for sid,ps in by_sid.items():
         for cell in cells(k,F):
             roof_mesh(poly.intersection(cell),lambda x,y,zf=zf,g=ground:zf(x,y)-g,tuple(c3),fa)
         breaks=[LineString(c.exterior.coords) for c in cells(k,F)] if k!='flat' else []
-        wall_mesh(poly,zf,breaks,ground,fa)
+        wall_mesh(poly,zf,breaks,ground,fa,base-ground-0.3 if base>ground else -0.3)
         outlines.append((sid,poly))
-        rows.append(dict(sid=sid,council=council,kind=k,auto=auto[0][0] if auto else None,fitted=fitted,height=round(height,1),verts_before=len(p['geom'].exterior.coords)-1,verts_after=len(poly.exterior.coords)-1))
+        rows.append(dict(e=e,r=r,ground=ground,ctop=p['top'],ceave=p['eave'],npts=len(cand),area=poly.area,cx=poly.centroid.x,cy=poly.centroid.y,A=F[5],B=F[6],sid=sid,council=council,kind=k,auto=auto[0][0] if auto else None,fitted=fitted,height=round(height,1),verts_before=len(p['geom'].exterior.coords)-1,verts_after=len(poly.exterior.coords)-1))
 
 P=np.asarray(pos,np.float32); C=np.asarray(col,np.float32); A=np.asarray(attr,np.float32); I=np.asarray(idx,np.uint32)
 print('pieces',len(rows),'structures',len(by_sid),'tris',len(I)//3,'fitted',sum(r['fitted'] for r in rows))
