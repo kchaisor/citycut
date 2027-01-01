@@ -78,8 +78,6 @@ export function ScanRoofsLayer({
       const material = scanRoofsMaterial(
         {
           wall: new THREE.Color(getColour("--scan-roof-wall")),
-          glass: new THREE.Color(getColour("--scan-roof-glass")),
-          line: new THREE.Color(getColour("--scan-roof-floor-line")),
         },
         onTerrain,
         squarePlanes(offset, scanRoofsHalfSide(loaded), "in"),
