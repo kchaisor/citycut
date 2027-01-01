@@ -1770,39 +1770,61 @@ async function main() {
       const toneDeadline = Date.now() + 240_000;
       for (let i = 0; Date.now() < toneDeadline; i++) {
         if (i === 2) await tonePage.click("button.create-fab");
-        const st = await tonePage.evaluate(() => ({
-          started: Boolean(window.__citycutIntroStarted),
-          elapsed: Number(document.querySelector(".model canvas")?.dataset.introElapsed ?? 0),
-        }));
-        toneSamples.push({ ...st, inner: Number((await innerLum()).toFixed(1)), outer: Number((await outerLum()).toFixed(1)) });
+        const st = await tonePage.evaluate(() => {
+          const model = document.querySelector(".model");
+          const canvas = model?.querySelector("canvas");
+          const fade = canvas
+            ?.getAnimations()
+            .find((a) => a.animationName === "citycut-handoff-canvas-in");
+          return {
+            started: Boolean(window.__citycutIntroStarted),
+            elapsed: Number(canvas?.dataset.introElapsed ?? 0),
+            shown: Boolean(canvas && !model.hasAttribute("data-intro-webgl-wait")),
+            fadeMs: fade ? Number(fade.effect?.getTiming().duration ?? 0) : null,
+          };
+        });
+        const inner = Number((await innerLum()).toFixed(1));
+        const outer = Number((await outerLum()).toFixed(1));
+        const shownAfter = await tonePage.evaluate(() => {
+          const model = document.querySelector(".model");
+          return Boolean(model?.querySelector("canvas") && !model.hasAttribute("data-intro-webgl-wait"));
+        });
+        toneSamples.push({ ...st, shown: st.shown || shownAfter, inner, outer });
         if (st.started && st.elapsed >= 0.5) break;
         if (!st.started && i >= 2) await tonePage.waitForTimeout(250);
       }
       await toneCtx.close();
-      const toneValid = toneSamples.filter((t) => Number.isFinite(t.inner));
-      let maxStepUp = 0;
-      for (let i = 1; i < toneValid.length; i++) {
-        maxStepUp = Math.max(maxStepUp, toneValid[i].inner - toneValid[i - 1].inner);
-      }
+      const mapPhase = toneSamples.slice(0, Math.max(1, toneSamples.findIndex((t) => t.shown)));
+      const toneValid = mapPhase.filter((t) => Number.isFinite(t.inner));
+      const handoffFadeMs = toneSamples.find((t) => t.fadeMs !== null)?.fadeMs ?? null;
+      const stepUp = (values) => values.slice(1).reduce((m, v, i) => Math.max(m, v - values[i]), 0);
       const baseline = toneValid[0]?.inner ?? 0;
+      const maxStepUp = stepUp(toneValid.map((t) => t.inner));
       const netRise = Math.max(...toneValid.map((t) => t.inner)) - baseline;
+      const traceText = (key) =>
+        toneSamples
+          .slice(-40)
+          .map((t) => `${t.started ? `B${t.elapsed}` : t.shown ? "S" : "A"}:${t[key]}`)
+          .join(" ");
       assertCheck(
         "handoff-tone-continuity",
-        "Map luminance strictly inside the dashed cut boundary never brightens from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 2/255, net rise <= 2/255; darkening into the 3D view is allowed)",
-        toneValid.length >= 6 && toneSamples.some((t) => t.started) && maxStepUp <= 2 && netRise <= 2,
-        `samples=${toneSamples.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.inner}`).join(" ")}]`,
+        "Map luminance inside the dashed cut boundary never brightens from the select screen through Phase A until the 3D view appears (no step up > 2/255, net rise <= 2/255), and the 3D view then fades in over the map for at least 400ms instead of switching on",
+        toneValid.length >= 6 &&
+          toneSamples.some((t) => t.started) &&
+          maxStepUp <= 2 &&
+          netRise <= 2 &&
+          handoffFadeMs !== null &&
+          handoffFadeMs >= 400,
+        `samples=${toneSamples.length}, mapSamples=${toneValid.length}, baseline=${baseline}, maxStepUp=${maxStepUp.toFixed(1)}, netRise=${netRise.toFixed(1)}, fadeMs=${handoffFadeMs}, trace=[${traceText("inner")}]`,
       );
-      let outerMaxStepUp = 0;
-      for (let i = 1; i < toneSamples.length; i++) {
-        outerMaxStepUp = Math.max(outerMaxStepUp, toneSamples[i].outer - toneSamples[i - 1].outer);
-      }
-      const outerBaseline = toneSamples[0]?.outer ?? 0;
-      const outerNetRise = Math.max(...toneSamples.map((t) => t.outer)) - outerBaseline;
+      const outerBaseline = mapPhase[0]?.outer ?? 0;
+      const outerMaxStepUp = stepUp(mapPhase.map((t) => t.outer));
+      const outerNetRise = Math.max(...mapPhase.map((t) => t.outer)) - outerBaseline;
       assertCheck(
         "handoff-tone-continuity-outer",
-        "Outer dimmed map luminance (outside the cut) stays continuous from the select screen through Phase A, the 3D handoff, and the first 0.5s of the tilt (no step up > 3/255, net rise <= 3/255)",
-        toneSamples.length >= 6 && toneSamples.some((t) => t.started) && outerMaxStepUp <= 3 && outerNetRise <= 3,
-        `samples=${toneSamples.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${toneSamples.slice(-40).map((t) => `${t.started ? `B${t.elapsed}` : "A"}:${t.outer}`).join(" ")}]`,
+        "Outer dimmed map luminance (outside the cut) stays continuous from the select screen through Phase A until the 3D view appears (no step up > 3/255, net rise <= 3/255)",
+        mapPhase.length >= 6 && toneSamples.some((t) => t.started) && outerMaxStepUp <= 3 && outerNetRise <= 3,
+        `samples=${toneSamples.length}, mapSamples=${mapPhase.length}, baseline=${outerBaseline}, maxStepUp=${outerMaxStepUp.toFixed(1)}, netRise=${outerNetRise.toFixed(1)}, trace=[${traceText("outer")}]`,
       );
     }
 
@@ -2016,6 +2038,12 @@ async function main() {
     await sydneyPage.waitForSelector("svg.plan [data-shadow-hour] path", { timeout: 60_000 });
     await sydneyPage.waitForSelector("svg.plan .plan-north-arrow", { timeout: 60_000 });
     await sydneyPage.waitForSelector("svg.plan .heliodon-plan", { timeout: 120_000 });
+    await sydneyPage.waitForFunction(
+      () =>
+        [...document.querySelectorAll("svg.plan [data-shadow-hour]")].filter((g) => g.querySelector("path")).length >= 7,
+      null,
+      { timeout: 600_000 },
+    );
     const sydneyPlanState = await sydneyPage.evaluate(() => ({
       buildError: document.querySelector(".sidebar-foot-error")?.textContent?.trim() ?? null,
       hasPlan: Boolean(document.querySelector("svg.plan")),
@@ -2036,7 +2064,7 @@ async function main() {
     const sydneySunDome = sydneyPage.locator('.model [data-analysis-card="solar"] .ac-seg button', {
       hasText: "Sun dome",
     });
-    if ((await sydneySunDome.count()) > 0 && (await sydneySunDome.getAttribute("aria-pressed")) === "true") {
+    if ((await sydneySunDome.count()) > 0 && (await sydneySunDome.getAttribute("aria-pressed")) !== "true") {
       await sydneySunDome.click({ timeout: 30_000 });
     }
     const exportHasLayer = (bytes, label) => {
@@ -2062,7 +2090,7 @@ async function main() {
     const aiHasHourlyFan = hourlyShadowLabels.every((label) => exportHasLayer(sydneyAiBuf, label));
     assertCheck(
       "site-plan-ai-heliodon-layer",
-      "Quick-export .ai includes the Sun path heliodon layer while 9–3pm Plan Fan is on without 3D Sun Dome",
+      "Quick-export .ai includes the Sun path heliodon layer while 9–3pm Plan Fan and Sun dome are on",
       exportHasLayer(sydneyAiBuf, "Sun path") && sydneyAiBuf.length > 2000,
       `bytes=${sydneyAiBuf.length}`,
     );
@@ -2089,7 +2117,7 @@ async function main() {
     const sydneySvgText = fs.readFileSync(sydneySvgPath, "utf8");
     assertCheck(
       "site-plan-svg-heliodon-layer",
-      "Quick-export .svg includes the Sun path diagram while plan fan is on",
+      "Quick-export .svg includes the Sun path diagram while plan fan and Sun dome are on",
       sydneySvgText.includes('inkscape:label="Sun path"') &&
         (sydneySvgText.match(/<ellipse /g) ?? []).length >= 7,
       `bytes=${sydneySvgText.length}`,

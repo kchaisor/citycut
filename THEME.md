@@ -111,6 +111,7 @@ Every setting in `src/theme.css`, in file order. The value column must match the
 | `--z-hud` | Stacking band of the HUD islands. | `30` |
 | `--z-landmark-labels` | Landmark label pills in 3D and plan, just below `--z-hud`. | `29` |
 | `--dur-fast` | Landmark label fade in and out. | `120ms` |
+| `--dur-handoff` | Fade of the 3D view in over the dark map when a model opens, so the light ground does not flash on. | `600ms` |
 | `--z-studio-inspector` | Stacking order of the fixed Site Intelligence panel. | `30` |
 | `--z-studio-topbar` | Stacking order of the floating top-bar HUD (menus paint above the inspector). | `40` |
 | `--studio-intelligence-meta` | MGA / cut-size line in the Site Intelligence header (`~6.3:1` on `--bg-card`). | `#A39F96` |

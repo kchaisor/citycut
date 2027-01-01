@@ -83,6 +83,7 @@
   --z-hud: 30;
   --z-landmark-labels: 29;
   --dur-fast: 120ms;
+  --dur-handoff: 600ms;
   --z-studio-inspector: 30;
   --z-studio-topbar: 40;
   --studio-intelligence-meta: #A39F96;
